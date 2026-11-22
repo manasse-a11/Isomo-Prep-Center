@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Award, BookOpen, Check, CheckCircle2, ChevronRight, Download, Flame, Heart, LockKeyhole, RotateCcw, Sparkles, Star, Volume2, Zap } from 'lucide-react';
 import './LanguageLearning.css';
+import FluencyStudio from './FluencyStudio';
 
 type Lang = 'rw'|'sw'|'fr'|'es'|'zh-CN'|'en';
 const languages = [
@@ -56,6 +57,7 @@ export default function LanguageLearning(){
    <div className="language-lesson-toolbar"><button onClick={backToPath}>← Exit lesson</button><div className="language-lesson-progress"><div><i style={{width:(lessonDone?100:(question/lessonKeys.length)*100)+'%'}}/></div><span>{lessonDone?'Complete':question+1+' / '+lessonKeys.length}</span></div><div className="language-hearts">{Array.from({length:5},(_,i)=><Heart key={i} fill={i<hearts?'#ed7774':'none'} color={i<hearts?'#ed7774':'#c5ced0'} size={19}/>)}</div></div>
    {lessonDone?<div className="language-completion"><div className="language-completion-medal"><Award size={48}/></div><span className="language-eyebrow">LEVEL COMPLETE</span><h2>Brilliant work!</h2><p>You finished {unit?.title}. Every lesson makes you stronger.</p><div className="language-earned-xp"><Zap/> +50 XP earned</div><button onClick={backToPath}>Continue learning <ChevronRight size={17}/></button></div>:<div className="language-question-card"><span className="language-eyebrow">{unit?.icon} {unit?.title} · WORD {question+1} OF {lessonKeys.length}</span><h2>How do you say this in {lang.name}?</h2><div className="language-prompt-word">{language==='en'?units.rw[current]:meanings[current]}<button onClick={()=>speak(language==='en'?units.rw[current]:meanings[current],language==='en'?'rw':'en')} aria-label="Hear prompt"><Volume2 size={18}/></button></div><div className="language-answer-grid">{choices.map(choice=><button key={choice} disabled={!!feedback} className={feedback&&choice===meanings[current]?'correct':feedback==='wrong'&&choice===selected?'incorrect':''} onClick={()=>answer(choice)}>{choice}</button>)}</div>{feedback&&<div className={'language-answer-feedback '+feedback}><div><b>{feedback==='correct'?'Excellent!':'Not quite!'}</b><span>{feedback==='correct'?'You earned 10 XP.': 'Correct answer: '+meanings[current]+'. '+(hearts===0?'You are out of hearts. You can still continue practising.':'Try the next word!')}</span></div><button onClick={next}>{question===lessonKeys.length-1?'Finish lesson':'Continue'} <ChevronRight size={17}/></button></div>}</div>}
   </div>}
+  <FluencyStudio />
   <section className="language-tools-section"><div><span className="language-eyebrow">EXTRA PRACTICE</span><h2>Keep your learning streak alive</h2><p>Explore trusted tools for pronunciation, dictionaries and extra practice.</p></div><div className="language-tools-grid">{resources.map(r=><a key={r.name} href={r.url} target="_blank" rel="noreferrer"><strong>{r.name}</strong><span>{r.desc}</span><ChevronRight size={15}/></a>)}</div></section>
  </div>;
 }
