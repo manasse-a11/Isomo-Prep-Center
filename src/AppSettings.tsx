@@ -34,7 +34,7 @@ export default function AppSettings({ themePreference, setThemePreference, onClo
     } catch {}
   }, [textSize, density, reduceMotion, highContrast, soundEffects]);
   useEffect(()=>{
-    const init=()=>{if(!window.google?.translate?.TranslateElement)return;new window.google.translate.TranslateElement({pageLanguage:'en',includedLanguages:'rw,sw,fr,es,zh-CN',autoDisplay:false,layout:window.google.translate.TranslateElement.InlineLayout.SIMPLE},'isomo-google-translate');setTranslateReady(true);};
+    const init=()=>{if(!window.google?.translate?.TranslateElement)return;new window.google.translate.TranslateElement({pageLanguage:'en',includedLanguages:'rw,sw,fr,es,zh-CN',autoDisplay:false,layout:window.google.translate.TranslateElement.InlineLayout.SIMPLE},'isomo-google-translate');setTranslateReady(true);const saved=localStorage.getItem('isomo_app_language')||'en';if(saved!=='en')window.setTimeout(()=>{const combo=document.querySelector<HTMLSelectElement>('.goog-te-combo');if(combo){combo.value=saved;combo.dispatchEvent(new Event('change'));}},900);};
     window.googleTranslateElementInit=init;
     if(window.google?.translate?.TranslateElement){init();return;}
     let script=document.querySelector<HTMLScriptElement>('script[data-isomo-translate]');
