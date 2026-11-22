@@ -63,7 +63,7 @@ export default function FloatingFocusMusic() {
           {track && <iframe className="focus-music-player-embed" key={track.id} src={`https://www.youtube-nocookie.com/embed/${track.video}?autoplay=1&controls=1&rel=0&playsinline=1`} title={track.title} allow="autoplay; encrypted-media; picture-in-picture" />}
           {track ? <div className="focus-music-now-playing"><Volume2 size={15}/><span>Playing: {track.title}</span><button onClick={() => setTrack(null)}>Stop</button></div> : <small className="focus-music-not-playing">Music is off until you choose a track.</small>}
           <div className="focus-music-tip">Use the embedded player controls to pause or adjust volume. Music continues across app pages.</div>
-        </section>}
+        </section>
       </div>
     </>
   );
