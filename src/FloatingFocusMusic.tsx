@@ -55,11 +55,11 @@ export default function FloatingFocusMusic() {
         <button ref={buttonRef} className={'focus-music-float-button' + (dragging ? ' dragging' : '')} aria-label="Drag or open Focus Music" title="Drag to move · Click to open controls" onPointerDown={startDrag} onPointerMove={moveDrag} onPointerUp={endDrag} onPointerCancel={endDrag} onClick={() => { if (!dragging) setOpen(v => !v); }}>
           <Grip size={14} className="focus-music-grip"/><Music2 size={18}/>{track ? <span className="focus-music-live-dot"/> : null}
         </button>
-        {open && <section className="focus-music-float-panel" aria-label="Focus Music controls">
+        <section className={'focus-music-float-panel' + (open ? '' : ' closed')} aria-label="Focus Music controls">
           <header><div><Music2 size={17}/><strong>Focus Music</strong></div><button onClick={() => setOpen(false)} aria-label="Close music panel"><X size={17}/></button></header>
           <p>Choose music to play while you move around the app. It stays playing until you stop it.</p>
           <div className="focus-music-track-list">{tracks.map(t => <button key={t.id} className={track?.id === t.id ? 'chosen' : ''} onClick={() => setTrack(t)}><span><strong>{t.title}</strong><small>{t.style}</small></span>{track?.id === t.id ? <Pause size={16}/> : <Play size={16}/>}</button>)}</div>
-          {track ? <div className="focus-music-now-playing"><Volume2 size={15}/><span>Playing: {track.title}</span><button onClick={() => setTrack(null)}>Stop</button></div> : <small className="focus-music-not-playing">Music is off until you choose a track.</small>}
+          {track && <iframe className="focus-music-player-embed" key={track.id} src={`https://www.youtube-nocookie.com/embed/${track.video}?autoplay=1&controls=1&rel=0&playsinline=1`} title={track.title} allow="autoplay; encrypted-media; picture-in-picture" />}\n          {track ? <div className="focus-music-now-playing"><Volume2 size={15}/><span>Playing: {track.title}</span><button onClick={() => setTrack(null)}>Stop</button></div> : <small className="focus-music-not-playing">Music is off until you choose a track.</small>}
           <div className="focus-music-tip">Use the embedded player controls to pause or adjust volume. Music continues across app pages.</div>
         </section>}
       </div>
