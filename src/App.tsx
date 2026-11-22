@@ -12,6 +12,7 @@ import StudySubmission from './StudySubmission';
 import CohortChat from './CohortChat';
 import FloatingFocusMusic from './FloatingFocusMusic';
 import AppSettings from './AppSettings';
+import LanguageLearning from './LanguageLearning';
 import {
   ArrowLeft,
   ArrowRight,
@@ -2080,7 +2081,7 @@ function App() {
   };
   const go = (name: string) => {
     if (studentPreview && ['Skill practice','Mock test','Results'].includes(name)) { setNotice('Student preview is read-only. Sign in with a student account to practise, take tests and view private progress.'); return; }
-    if (isTeacher && !['Teacher dashboard','Cohort chat'].includes(name)) { setNotice('The teacher workspace is separate. Teachers manage learners and assign materials here; tests and student lessons are not available on teacher accounts.'); return; }
+    if (isTeacher && !['Teacher dashboard','Cohort chat','Language Learning'].includes(name)) { setNotice('The teacher workspace is separate. Teachers manage learners and assign materials here; tests and student lessons are not available on teacher accounts.'); return; }
     if (['DET','SAT World','Cohort chat','Skill practice','Mock test','Results','My dashboard','Study toolkit','AI Study Coach','Game Zone'].includes(name) && !user) { setNotice('Create a student account or sign in to practise and save your private progress.'); return; }
     if (['Skill practice','Mock test','Results'].includes(name) && ['baseline','midline','endline'].includes(assessmentStage)) { beginMock(assessmentStage); return; }
     setTab(name);
@@ -2176,6 +2177,7 @@ function App() {
               {label:'SAT WORLD', icon:GraduationCap, target:'SAT World', hint:'SAT Quest and Vocabulary Rush'},
               {label:'GAME', icon:Gamepad2, target:'Game Zone', hint:'Learning games'},
             ] : []),
+            {label:'LANGUAGES', icon:Languages, target:'Language Learning', hint:'Learn Kinyarwanda, Swahili, French, Spanish and Chinese'},
             {label:'About', icon:Info, target:'About', hint:'About ISOMO Prep Center'},
             {label:'Groups', icon:Users, target:'Cohort chat', hint:'Cohort community'},
           ].map(item => <button key={item.label} type="button" className={'primary-module-item '+((tab===item.target || (item.target==='DET' && tab==='Skill practice') || (item.target==='Groups' && tab==='Cohort chat'))?'active':'')} onClick={()=>go(item.target)} aria-label={item.hint} title={item.hint}>
@@ -2376,6 +2378,7 @@ function App() {
           </div>
         )}
         {!isTeacher && !guestMode && tab === 'SAT World' && user && <SATCenter userId={user.userId} scores={progress._sat_previous_scores || {readingWriting:'',math:''}} onSaveScores={saveSatPreviousScores} onBack={()=>go('Home')}/>}
+        {tab === 'Language Learning' && <LanguageLearning />}
         {tab === 'About' && (
           <div className="page about-page">
             <div className="about-hero">
