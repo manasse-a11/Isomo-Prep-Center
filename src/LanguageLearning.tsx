@@ -17,7 +17,6 @@ const units: Record<Lang,{greeting:string;thanks:string;please:string;yes:string
  es:{greeting:'Hola',thanks:'Gracias',please:'Por favor',yes:'Sí',no:'No',goodbye:'Adiós',morning:'Buenos días',water:'Agua',book:'Libro',school:'Escuela',teacher:'Profesor',student:'Estudiante',learn:'Aprender',help:'Ayuda',today:'Hoy',tomorrow:'Mañana',family:'Familia',friend:'Amigo',food:'Comida',home:'Casa',question:'Pregunta',answer:'Respuesta'},
  'zh-CN':{greeting:'你好',thanks:'谢谢',please:'请',yes:'是',no:'不',goodbye:'再见',morning:'早上好',water:'水',book:'书',school:'学校',teacher:'老师',student:'学生',learn:'学习',help:'帮助',today:'今天',tomorrow:'明天',family:'家庭',friend:'朋友',food:'食物',home:'家',question:'问题',answer:'答案'}
 };
-const english: Record<keyof typeof units.en, string> = {} as any;
 const meanings: Record<string,string> = {greeting:'Hello',thanks:'Thank you',please:'Please',yes:'Yes',no:'No',goodbye:'Goodbye',morning:'Good morning',water:'Water',book:'Book',school:'School',teacher:'Teacher',student:'Student',learn:'To learn',help:'Help',today:'Today',tomorrow:'Tomorrow',family:'Family',friend:'Friend',food:'Food',home:'Home',question:'Question',answer:'Answer'};
 const keys = Object.keys(meanings) as (keyof typeof meanings)[];
 const resources = [
