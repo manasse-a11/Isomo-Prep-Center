@@ -24,3 +24,7 @@
 .focus-music-not-playing{display:block;margin:12px 0;color:#82909a;font-size:10px}
 .focus-music-tip{margin-top:10px;color:#87939b;font-size:9px;line-height:1.5}
 @media(max-width:600px){.focus-music-float-panel{width:min(320px,calc(100vw - 85px));padding:12px}.focus-music-float-button{width:48px;height:48px}}
+
+.focus-music-float-panel.closed{visibility:hidden;opacity:0;pointer-events:none;transform:translateY(5px)}
+.focus-music-float-panel{transition:opacity .16s,transform .16s}
+.focus-music-player-embed{display:block;width:100%;height:116px;margin:10px 0 0;border:0;border-radius:10px;background:#102b3a}
