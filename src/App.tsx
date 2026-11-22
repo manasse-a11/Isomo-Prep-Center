@@ -11,6 +11,7 @@ import SkillCheckpoint from './SkillCheckpoint';
 import StudySubmission from './StudySubmission';
 import CohortChat from './CohortChat';
 import FloatingFocusMusic from './FloatingFocusMusic';
+import AppSettings from './AppSettings';
 import {
   ArrowLeft,
   ArrowRight,
@@ -42,6 +43,7 @@ import {
   MessageCircle,
   Info,
   Users,
+  Settings,
 } from 'lucide-react';
 
 type Skill = {
@@ -1129,6 +1131,7 @@ function downloadPracticePdf(title: string, report: any) {
 
 function App() {
   const [tab, setTab] = useState('Home');
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [exitPromptOpen, setExitPromptOpen] = useState(false);
   const exitPromptOpenRef = useRef(false);
   const backTabRef = useRef(tab);
@@ -2150,14 +2153,7 @@ function App() {
             Learning space <ChevronRight size={14} /> <b>{tab}</b>
           </div>
           <div className="top-right">
-            <label className="theme-picker" title="Choose appearance">
-              <span>Theme</span>
-              <select aria-label="Appearance" value={themePreference} onChange={event => setThemePreference(event.target.value as 'light' | 'dark' | 'default')}>
-                <option value="default">Default</option>
-                <option value="light">Light</option>
-                <option value="dark">Dark</option>
-              </select>
-            </label>
+            <button className="account-button settings-launch-button" type="button" onClick={() => setSettingsOpen(true)} aria-label="Open settings" title="Settings"><Settings size={16}/> Settings</button>
             {user ? <div className="account-actions"><button className="account-button" onClick={openProfileEditor}>Edit profile</button><button className="account-button" onClick={async () => { await auth.signOut(); setUser(null); setProgress({}); setHistory([]); setAssessmentStage('baseline'); setCloudLoaded(false); setAccountReady(true); setNeedsCohort(false); setGuestMode(false); setTab('Home'); }}>Sign out · {user.name || user.email || 'Account'}</button></div> : <button className="account-button" onClick={() => { setGuestMode(false); setAccountReady(true); }}>Choose access</button>}
             <span className="streak">
               <Sparkles size={15} /> Aim higher, every day
@@ -2958,6 +2954,7 @@ function App() {
             <button className="app-exit-leave" type="button" onClick={confirmAppExit}>Yes, leave the app</button>
           </section>
         </div>}
+        {settingsOpen && <AppSettings themePreference={themePreference} setThemePreference={setThemePreference} onClose={() => setSettingsOpen(false)} />}
         <FloatingFocusMusic/><footer className="footer">
           <span>ISOMO ACADEMY · PREP CENTER</span>
           <span>Learn with purpose. Lead with confidence.</span>
