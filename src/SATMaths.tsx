@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, BookOpen, CheckCircle2, ChevronDown, ChevronUp, Download, ExternalLink, FileText, PlayCircle, Target } from 'lucide-react';
 import './SATMaths.css';
 
@@ -26,10 +26,13 @@ const papers = Array.from({length:8},(_,i)=>{const n=i+4;return {n,test:`https:/
 
 export default function SATMaths({onBack}:{onBack:()=>void}) {
  const [active,setActive]=useState<string|null>(null);
- const [lessonDone,setLessonDone]=useState<Record<string,boolean>>({});
- const [answers,setAnswers]=useState<Record<string,number>>({});
- const [submitted,setSubmitted]=useState<Record<string,boolean>>({});
+ const [lessonDone,setLessonDone]=useState<Record<string,boolean>>(()=>{try{return JSON.parse(localStorage.getItem('isomo_sat_maths_lessons_v1')||'{}');}catch{return {};}});
+ const [answers,setAnswers]=useState<Record<string,number>>(()=>{try{return JSON.parse(localStorage.getItem('isomo_sat_maths_answers_v1')||'{}');}catch{return {};}});
+ const [submitted,setSubmitted]=useState<Record<string,boolean>>(()=>{try{return JSON.parse(localStorage.getItem('isomo_sat_maths_submitted_v1')||'{}');}catch{return {};}});
  const [preview,setPreview]=useState<{title:string;url:string}|null>(null);
+ useEffect(()=>{try{localStorage.setItem('isomo_sat_maths_lessons_v1',JSON.stringify(lessonDone));}catch{/* Storage may be unavailable; lessons still work for this session. */}},[lessonDone]);
+ useEffect(()=>{try{localStorage.setItem('isomo_sat_maths_answers_v1',JSON.stringify(answers));}catch{/* Storage may be unavailable; answers still work for this session. */}},[answers]);
+ useEffect(()=>{try{localStorage.setItem('isomo_sat_maths_submitted_v1',JSON.stringify(submitted));}catch{/* Storage may be unavailable; results still work for this session. */}},[submitted]);
  const current=skills.find(s=>s.id===active);
  const completed=useMemo(()=>Object.values(submitted).filter(Boolean).length,[submitted]);
  const submit=(id:string)=>setSubmitted(p=>({...p,[id]:true}));
