@@ -31,7 +31,8 @@ function FocusMusic(){
   {track?<div className="sat-focus-player"><div className="sat-focus-playing"><strong>{track.name}</strong><small>{track.description} · Use the embedded controls for pause, volume, and playback.</small></div><iframe title={track.name} src={`https://www.youtube-nocookie.com/embed/${track.videoId}?autoplay=1&controls=1&rel=0&playsinline=1`} allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen/><button className="sat-focus-stop" onClick={()=>setSelected(null)}>Stop music</button></div>:<div className="sat-focus-idle">Select a soundtrack, then press <strong>Play</strong> in its player. Music is off by default.</div>}
  </section>;
 }
-\nconst papers = Array.from({length:8},(_,i)=>{const n=i+4;return {n,test:`https://satsuite.collegeboard.org/media/pdf/sat-practice-test-${n}-digital.pdf`,scoring:`https://satsuite.collegeboard.org/media/pdf/scoring-sat-practice-test-${n}-digital.pdf`,answers:`https://satsuite.collegeboard.org/media/pdf/sat-practice-test-${n}-answers-digital.pdf`};});
+
+const papers = Array.from({length:8},(_,i)=>{const n=i+4;return {n,test:`https://satsuite.collegeboard.org/media/pdf/sat-practice-test-${n}-digital.pdf`,scoring:`https://satsuite.collegeboard.org/media/pdf/scoring-sat-practice-test-${n}-digital.pdf`,answers:`https://satsuite.collegeboard.org/media/pdf/sat-practice-test-${n}-answers-digital.pdf`};});
 
 export default function SATMaths({onBack}:{onBack:()=>void}) {
  const [active,setActive]=useState<string|null>(null);
