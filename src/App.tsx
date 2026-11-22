@@ -45,6 +45,7 @@ import {
   Info,
   Users,
   Settings,
+  Languages,
 } from 'lucide-react';
 
 type Skill = {
