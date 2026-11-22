@@ -2010,7 +2010,6 @@ function App() {
   };
   const nav = [
     ['Home', Home],
-    ['Groups', Users],
     ['Cohort chat', MessageCircle],
     ['My dashboard', BarChart3],
     ['Skill practice', BookOpen],
