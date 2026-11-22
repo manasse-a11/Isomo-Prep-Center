@@ -39,6 +39,7 @@ export default function FloatingFocusMusic() {
   const moveDrag = (e: PointerEvent<HTMLButtonElement>) => {
     if (!dragRef.current) return;
     const d = dragRef.current;
+    if (Math.abs(e.clientX-d.px)+Math.abs(e.clientY-d.py)>5) draggedRef.current = true;
     const x = Math.max(0, Math.min(window.innerWidth - 64, d.x + e.clientX - d.px));
     const y = Math.max(8, Math.min(window.innerHeight - 64, d.y + e.clientY - d.py));
     setPosition({ x, y });
@@ -51,9 +52,6 @@ export default function FloatingFocusMusic() {
 
   return (
     <>
-      {track && <div className="focus-music-persistent-player" aria-hidden="true">
-        <iframe key={track.id} src={`https://www.youtube-nocookie.com/embed/${track.video}?autoplay=1&controls=1&rel=0&playsinline=1`} title={track.title} allow="autoplay; encrypted-media; picture-in-picture" />
-      </div>}
       <div className="focus-music-float-wrap" style={{ left: position.x || undefined, right: position.x ? undefined : 14, top: position.y }}>
         <button ref={buttonRef} className={'focus-music-float-button' + (dragging ? ' dragging' : '')} aria-label="Drag or open Focus Music" title="Drag to move · Click to open controls" onPointerDown={startDrag} onPointerMove={moveDrag} onPointerUp={endDrag} onPointerCancel={endDrag} onClick={() => { if (!draggedRef.current) setOpen(v => !v); draggedRef.current = false; }}>
           <Grip size={14} className="focus-music-grip"/><Music2 size={18}/>{track ? <span className="focus-music-live-dot"/> : null}
