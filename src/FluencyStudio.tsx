@@ -65,7 +65,7 @@ const sentences=[
 ['Adding an example','For instance, a school could establish a small demonstration garden where learners test different irrigation methods.'],
 ['Adding an example','A useful example can be seen in community recycling initiatives, where residents cooperate to reduce household waste.'],
 ['Comparing ideas','Whereas individual work encourages independence, group projects allow learners to exchange knowledge and challenge assumptions.'],
-['Comparing ideas','Both approaches have value; however, the most appropriate choice depends on the project's purpose and available resources.'],
+['Comparing ideas','Both approaches have value; however, the most appropriate choice depends on the project’s purpose and available resources.'],
 ['Cause and effect','Because the team collected consistent measurements, it was able to identify a pattern that had previously gone unnoticed.'],
 ['Cause and effect','Limited access to clean water can affect public health, school attendance and local economic activity.'],
 ['Qualifying a claim','Although this approach may be effective in urban areas, it should be adapted to the needs of rural communities.'],
