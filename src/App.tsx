@@ -10,6 +10,7 @@ import SATCenter from './SATCenter';
 import SkillCheckpoint from './SkillCheckpoint';
 import StudySubmission from './StudySubmission';
 import CohortChat from './CohortChat';
+import FloatingFocusMusic from './FloatingFocusMusic';
 import {
   ArrowLeft,
   ArrowRight,
