@@ -2310,7 +2310,7 @@ function App() {
                 <button className="program-launch-card game-program" onClick={()=>go('Game Zone')}><span className="program-launch-icon"><Gamepad2 size={23}/></span><span className="program-launch-tag">LEARN BY PLAYING</span><strong>Game Zone</strong><span>Take on interactive challenges that build vocabulary, focus and problem-solving.</span><em>Play and learn <ArrowRight size={15}/></em></button>
                 <button className="program-launch-card library-program" onClick={()=>go('Learning library')}><span className="program-launch-icon"><Library size={23}/></span><span className="program-launch-tag">KNOWLEDGE & DISCOVERY</span><strong>Learning Library</strong><span>Explore curated lessons, articles, videos and resources to extend your learning.</span><em>Browse resources <ArrowRight size={15}/></em></button>
                 <button className="program-launch-card coach-program" onClick={()=>go('AI Study Coach')}><span className="program-launch-icon"><Sparkles size={23}/></span><span className="program-launch-tag">PERSONALISED SUPPORT</span><strong>AI Study Coach</strong><span>Get guidance, practise skills and work through learning questions with AI support.</span><em>Meet your study coach <ArrowRight size={15}/></em></button>
-                <button className="program-launch-card group-program" onClick={()=>go('Cohort chat')}><span className="program-launch-icon"><Users size={23}/></span><span className="program-launch-tag">LEARN TOGETHER</span><strong>Groups & Community</strong><span>Connect with your cohort, share ideas and learn alongside other scholars.</span><em>Open your groups <ArrowRight size={15}/></em></button>
+                <button className="program-launch-card focus-program" onClick={()=>document.dispatchEvent(new Event('isomo-open-focus-music'))}><span className="program-launch-icon">♫</span><span className="program-launch-tag">CALM · CONCENTRATION</span><strong>Focus Music</strong><span>Optional music that follows you across pages while studying.</span><em>Open music controls <ArrowRight size={15}/></em></button><button className="program-launch-card group-program" onClick={()=>go('Cohort chat')}><span className="program-launch-icon"><Users size={23}/></span><span className="program-launch-tag">LEARN TOGETHER</span><strong>Groups & Community</strong><span>Connect with your cohort, share ideas and learn alongside other scholars.</span><em>Open your groups <ArrowRight size={15}/></em></button>
               </div>
             </section>
             <section className="hero">
@@ -2957,7 +2957,7 @@ function App() {
             <button className="app-exit-leave" type="button" onClick={confirmAppExit}>Yes, leave the app</button>
           </section>
         </div>}
-        <footer className="footer">
+        <FloatingFocusMusic/><footer className="footer">
           <span>ISOMO ACADEMY · PREP CENTER</span>
           <span>Learn with purpose. Lead with confidence.</span>
           <a
