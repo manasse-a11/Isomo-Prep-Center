@@ -1,0 +1,34 @@
+/* Generated using AppDeploy UI skill */
+.app-settings-backdrop{position:fixed;inset:0;z-index:14000;display:flex;justify-content:flex-end;background:#0d1d2b66;backdrop-filter:blur(3px)}
+.app-settings-panel{width:min(440px,100vw);height:100%;display:flex;flex-direction:column;background:var(--surface,#fff);color:var(--ink,#203849);box-shadow:-18px 0 50px #071b2b30;animation:settings-in .2s ease-out}
+@keyframes settings-in{from{transform:translateX(22px);opacity:.7}to{transform:translateX(0);opacity:1}}
+.app-settings-header{display:flex;align-items:center;justify-content:space-between;padding:20px 22px;border-bottom:1px solid var(--line,#e5eaed)}
+.app-settings-header>div{display:flex;align-items:center;gap:12px}
+.app-settings-icon{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:#eaf1ed;color:#386c58}
+.app-settings-header strong,.app-settings-header small{display:block}
+.app-settings-header strong{font-size:17px}.app-settings-header small{margin-top:3px;color:var(--muted,#82909a);font-size:11px}
+.app-settings-header>button{border:0;background:transparent;color:var(--muted,#82909a);padding:8px}
+.app-settings-content{flex:1;overflow:auto;padding:8px 22px 20px}
+.app-settings-section{padding:17px 0;border-bottom:1px solid var(--line,#e9edef)}
+.app-settings-section h3{display:flex;align-items:center;gap:8px;margin:0;color:var(--ink,#294555);font-size:13px}
+.app-settings-section>p{margin:6px 0 12px;color:var(--muted,#82909a);font-size:11px}
+.app-settings-choice-row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.app-settings-choice-row button{display:flex;align-items:center;justify-content:center;gap:7px;padding:11px 5px;border:1px solid var(--line,#e1e8eb);border-radius:10px;background:var(--surface,#fff);color:var(--ink,#526777);font-size:11px}
+.app-settings-choice-row button.selected{border-color:#6c9b83;background:#edf5f0;color:#286348;font-weight:800}
+.app-settings-field{display:flex;justify-content:space-between;align-items:center;gap:15px;margin-top:12px;color:var(--ink,#465d6d);font-size:12px}
+.app-settings-field select{min-width:145px;padding:9px 10px;border:1px solid var(--line,#dce4e8);border-radius:9px;background:var(--surface,#fff);color:var(--ink,#344b5b)}
+.app-settings-toggle{display:flex;align-items:center;justify-content:space-between;gap:15px;margin-top:14px}
+.app-settings-toggle strong,.app-settings-toggle small{display:block}
+.app-settings-toggle strong{color:var(--ink,#344b5b);font-size:12px}.app-settings-toggle small{margin-top:3px;color:var(--muted,#82909a);font-size:10px}
+.app-settings-toggle input{width:18px;height:18px;accent-color:#3b8064}
+.app-settings-action{display:flex;align-items:center;gap:8px;margin-top:13px;padding:10px 12px;border:1px solid #dce8e1;border-radius:9px;background:#f3f8f5;color:#32664f;font-size:11px;font-weight:800}
+.app-settings-note{display:flex;align-items:flex-start;gap:9px;margin-top:11px;padding:11px;border-radius:10px;background:var(--soft,#f5f7f8);color:var(--muted,#71828c);font-size:10px;line-height:1.55}
+.app-settings-footer{display:flex;justify-content:space-between;gap:10px;padding:15px 22px;border-top:1px solid var(--line,#e5eaed);background:var(--surface,#fff)}
+.app-settings-reset,.app-settings-done{display:flex;align-items:center;gap:7px;padding:10px 13px;border-radius:9px;font-size:11px;font-weight:800}
+.app-settings-reset{border:1px solid var(--line,#e1e8eb);background:transparent;color:var(--muted,#72818b)}
+.app-settings-done{border:0;background:#244e43;color:#fff}
+:root[data-text-size="small"]{font-size:14px}:root[data-text-size="normal"]{font-size:16px}:root[data-text-size="large"]{font-size:18px}
+:root[data-density="compact"] .card,:root[data-density="compact"] .panel,:root[data-density="compact"] .program-launch-card{padding:14px}
+:root[data-reduce-motion="true"] *,:root[data-reduce-motion="true"] *::before,:root[data-reduce-motion="true"] *::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+:root[data-high-contrast="true"]{--muted:#4d5d65;--line:#aab8bd}
+@media(max-width:480px){.app-settings-header,.app-settings-footer{padding-left:16px;padding-right:16px}.app-settings-content{padding-left:16px;padding-right:16px}}
