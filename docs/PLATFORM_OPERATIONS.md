@@ -22,11 +22,13 @@ Use Node.js 22 or a supported current LTS release.
 ```bash
 npm install
 npm test
+npm run test:e2e
 npm run build
 npm run dev
 ```
 
 - `npm test` runs the Node built-in test runner against shared validation rules.
+- `npm run test:e2e` runs Playwright browser checks against `BASE_URL` (defaults to the production URL).
 - `npm run build` compiles the production frontend.
 - The GitHub Actions workflow runs tests and the production build on pushes to `main` and pull requests.
 
