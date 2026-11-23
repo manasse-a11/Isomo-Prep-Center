@@ -2468,3 +2468,18 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .library-search-control input::placeholder { color:#9a9e94; }
 .library-result-count { flex:none; color:var(--isomo-muted); font-size:11px; }
 @media(max-width:600px) { .library-search-row { flex-wrap:wrap; gap:8px; } .library-search-control { order:3; flex-basis:100%; } .library-result-count { margin-left:auto; } }
+
+/* Home dashboard: a quiet, useful starting point */
+.home-next-step { display:grid; grid-template-columns:minmax(0,1.55fr) minmax(230px,.85fr); gap:24px; align-items:stretch; margin:4px 0 28px; padding:clamp(20px,3vw,30px); background:#e9eee6; border:1px solid #d9e2d7; border-left:5px solid var(--isomo-clay); border-radius:6px; }
+.home-next-copy { display:flex; flex-direction:column; align-items:flex-start; }
+.home-next-kicker { color:#718276; font-size:9px; font-weight:800; letter-spacing:1.5px; }
+.home-next-copy h2 { max-width:660px; margin:8px 0; color:#263b33; font:600 clamp(21px,2.6vw,29px)/1.22 'Lora',Georgia,serif; }
+.home-next-copy p { max-width:650px; margin:0; color:#62746a; font-size:13px; line-height:1.65; }
+.home-next-actions { display:flex; flex-wrap:wrap; gap:9px; margin-top:17px; }
+.home-next-facts { display:flex; flex-direction:column; justify-content:center; gap:12px; padding-left:22px; border-left:1px solid #cdd9ce; }
+.home-next-facts>div { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.home-next-facts>div span { color:#718276; font-size:9px; font-weight:800; letter-spacing:1px; }
+.home-next-facts>div strong { color:#29483d; font:700 22px 'Lora',Georgia,serif; }
+.home-next-facts>div small { color:#829087; font:500 11px 'Source Sans 3',sans-serif; }
+.home-next-facts>button { display:flex; align-items:center; gap:8px; padding:11px 0 0; border:0; border-top:1px solid #cdd9ce; background:transparent; color:#3f6d60; text-align:left; font:700 12px 'Source Sans 3',sans-serif; cursor:pointer; }
+@media(max-width:780px) { .home-next-step { grid-template-columns:1fr; gap:17px; margin-top:0; } .home-next-facts { padding:15px 0 0; border-left:0; border-top:1px solid #cdd9ce; } }
