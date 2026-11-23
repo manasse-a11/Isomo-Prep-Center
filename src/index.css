@@ -2648,3 +2648,163 @@ html, body, #root {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+
+/* ISOMO layout refinement: consistent spacing and aligned icon controls */
+:root {
+  --isomo-space-1: 4px;
+  --isomo-space-2: 8px;
+  --isomo-space-3: 12px;
+  --isomo-space-4: 16px;
+  --isomo-space-5: 22px;
+  --isomo-space-6: 28px;
+}
+
+/* Keep icons on the same visual axis as their labels. */
+button svg,
+a svg,
+.nav-item svg,
+.primary-module-item svg,
+.text-button svg,
+.btn svg,
+.audio-play svg,
+.time-chip svg,
+.resource-open svg,
+.side-link svg,
+.footer a svg {
+  display: inline-block;
+  flex: 0 0 auto;
+  vertical-align: middle;
+  align-self: center;
+}
+
+.btn,
+.text-button,
+.audio-play,
+.time-chip,
+.nav-item,
+.primary-module-item,
+.side-link,
+.resource-open,
+.footer a,
+.home-next-facts > button,
+.mock-facts > span,
+.camera-prep-note a {
+  align-items: center;
+}
+
+.btn,
+.text-button,
+.audio-play,
+.time-chip,
+.resource-open,
+.side-link,
+.footer a,
+.home-next-facts > button,
+.camera-prep-note a {
+  white-space: normal;
+  line-height: 1.25;
+}
+
+.btn { gap: 8px; }
+.nav-item { width: 100%; }
+.primary-module-item { justify-content: center; }
+.text-button { justify-content: center; }
+.top-right { flex-wrap: nowrap; }
+.breadcrumb { min-width: 0; }
+
+/* Reduce oversized gaps while preserving clear separation between sections. */
+.page { padding-top: 26px; }
+.page-intro { margin: 0 0 20px; }
+.page-intro h1 { margin: 7px 0 8px; }
+.page-intro p { line-height: 1.6; }
+.section-heading { margin: 26px 0 12px; }
+.area-heading { margin: 22px 0 10px; }
+.two-col { gap: 13px; margin-top: 14px; }
+.stats-grid,
+.skill-cards,
+.resource-grid { gap: 10px; }
+.panel,
+.practice-card,
+.result-card { padding: clamp(14px, 1.6vw, 20px); }
+.skill-card { padding: 14px; }
+.practice-head { margin-bottom: 16px; }
+.practice-card h2 { margin: 7px 0 12px; }
+.prompt-box { margin: 12px 0 14px; padding: 14px; }
+.result-card { margin-top: 14px; }
+.feedback-grid { gap: 12px; margin: 14px 0; }
+.library-feature { margin: 18px 0; padding: 20px; }
+.resource-strip { margin: 14px 0 20px; padding: 14px 16px; }
+.page > .note-box { margin-top: 16px; }
+
+/* Keep compact metadata and action rows from wrapping icons onto separate lines. */
+.skill-card-bottom,
+.skill-card-top,
+.hero-actions,
+.hero-foot,
+.record-tools,
+.mock-meta,
+.mock-footer,
+.panel-head,
+.result-top,
+.internal-lesson-heading,
+.library-search-control,
+.ai-chat-header,
+.ai-chat-compose {
+  min-width: 0;
+}
+.skill-card-bottom { gap: 8px; }
+.hero-foot { flex-wrap: wrap; row-gap: 8px; }
+.mock-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; }
+.mock-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.mock-facts { display: flex; flex-wrap: wrap; align-items: center; gap: 9px 16px; }
+.mock-facts > span { display: inline-flex; align-items: center; gap: 6px; }
+.record-tools { flex-wrap: wrap; }
+.internal-lesson-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.footer { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px 18px; }
+
+@media (max-width: 900px) {
+  .page { padding-top: 20px; }
+  .section-heading { margin-top: 22px; }
+  .skill-cards,
+  .resource-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .two-col { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 780px) {
+  .topbar { align-items: center; }
+  .top-right { flex: 0 0 auto; }
+  .breadcrumb { flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .primary-module-item { justify-content: center; align-items: center; }
+  .primary-module-icon { flex: 0 0 27px; }
+  .page-intro { margin-bottom: 16px; }
+  .section-heading { align-items: center; margin: 20px 0 10px; }
+  .panel,
+  .practice-card,
+  .result-card { padding: 14px; }
+  .resource-grid { gap: 9px; }
+  .footer { justify-content: center; text-align: center; }
+}
+
+@media (max-width: 560px) {
+  .skill-cards,
+  .resource-grid { grid-template-columns: minmax(0, 1fr); }
+  .hero-actions { gap: 8px; }
+  .hero-foot { gap: 8px 12px; }
+  .practice-head { gap: 10px; }
+  .practice-head h1 { font-size: 21px; }
+  .mock-footer { align-items: stretch; flex-direction: column; }
+  .mock-footer .btn { width: 100%; }
+  .internal-lesson-heading { align-items: flex-start; flex-direction: column; }
+  .resource-strip { gap: 10px; }
+}
+
+@media (max-width: 430px) {
+  .page { padding-top: 16px; }
+  .section-heading h2 { font-size: 18px; }
+  .panel,
+  .practice-card,
+  .result-card { padding: 12px; }
+  .btn { padding: 10px 12px; }
+  .primary-module-item { gap: 3px; }
+}
