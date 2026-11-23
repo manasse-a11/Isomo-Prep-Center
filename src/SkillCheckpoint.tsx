@@ -68,7 +68,7 @@ export default function SkillCheckpoint({ area, userId, onPass, onCancel }: { ar
     return () => window.clearInterval(timer);
   }, [startedAt]);
   useEffect(() => {
-    localStorage.setItem('isomo_checkpoint_answers_' + area, JSON.stringify(answers));
+    localStorage.setItem(storagePrefix + '_answers', JSON.stringify(answers));
   }, [answers, area]);
   const finish = () => {
     if (seconds > 0 || Object.keys(answers).length !== questions.length) return;
