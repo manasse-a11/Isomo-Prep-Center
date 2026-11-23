@@ -1874,24 +1874,8 @@ function App() {
       setResult(data as Result);
       return data as Result;
     } catch (e) {
-      setNotice(
-        'AI feedback is temporarily unavailable. Your answer is saved locally; please try the assessment again.'
-      );
-      const fallback: Result = {
-        score: Math.max(
-          35,
-          Math.min(80, Math.round(response.trim().split(/\s+/).length * 1.4))
-        ),
-        feedback:
-          'A local practice estimate is shown because the AI assessor could not be reached. This is not a calibrated DET score. Review the task rubric and try again.',
-        strengths: ['You attempted the task.'],
-        improvements: [
-          'Retry AI feedback when the connection is available.',
-          'Develop your response with specific details and examples.',
-        ],
-      };
-      setResult(fallback);
-      return fallback;
+      setNotice('The response could not be assessed because the scoring service is unavailable. Your answer has not been given a mark. Please retry when the connection is restored.');
+      return null;
     } finally {
       setBusy(false);
     }
@@ -2063,7 +2047,8 @@ function App() {
         currentMock.q,
         mockAnswer
       );
-      score = evaluation?.score ?? Math.min(85, Math.max(30, mockAnswer.trim().split(/\s+/).length * 2));
+      if (!evaluation) return;
+      score = evaluation.score;
     } else if (currentMock.type === 'Read and Select')
       score = estimateObjective(mockSelected.join(','), { a: currentMock.a });
     else if (currentMock.expected)
