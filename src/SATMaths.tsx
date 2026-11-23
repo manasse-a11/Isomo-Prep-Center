@@ -31,9 +31,9 @@ export default function SATMaths({userId,onBack}:{userId:string;onBack:()=>void}
  const [answers,setAnswers]=useState<Record<string,number>>(()=>{try{return JSON.parse(localStorage.getItem(storagePrefix+'answers')||'{}');}catch{return {};}});
  const [submitted,setSubmitted]=useState<Record<string,boolean>>(()=>{try{return JSON.parse(localStorage.getItem(storagePrefix+'submitted')||'{}');}catch{return {};}});
  const [preview,setPreview]=useState<{title:string;url:string}|null>(null);
- useEffect(()=>{try{localStorage.setItem('isomo_sat_maths_lessons_v1',JSON.stringify(lessonDone));}catch{/* Storage may be unavailable; lessons still work for this session. */}},[lessonDone]);
- useEffect(()=>{try{localStorage.setItem('isomo_sat_maths_answers_v1',JSON.stringify(answers));}catch{/* Storage may be unavailable; answers still work for this session. */}},[answers]);
- useEffect(()=>{try{localStorage.setItem('isomo_sat_maths_submitted_v1',JSON.stringify(submitted));}catch{/* Storage may be unavailable; results still work for this session. */}},[submitted]);
+ useEffect(()=>{try{localStorage.setItem(storagePrefix+'lessons',JSON.stringify(lessonDone));}catch{/* Storage may be unavailable; lessons still work for this session. */}},[lessonDone]);
+ useEffect(()=>{try{localStorage.setItem(storagePrefix+'answers',JSON.stringify(answers));}catch{/* Storage may be unavailable; answers still work for this session. */}},[answers]);
+ useEffect(()=>{try{localStorage.setItem(storagePrefix+'submitted',JSON.stringify(submitted));}catch{/* Storage may be unavailable; results still work for this session. */}},[submitted]);
  const current=skills.find(s=>s.id===active);
  const completed=useMemo(()=>Object.values(submitted).filter(Boolean).length,[submitted]);
  const submit=(id:string)=>setSubmitted(p=>({...p,[id]:true}));
