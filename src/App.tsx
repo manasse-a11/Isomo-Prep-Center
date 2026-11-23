@@ -3001,6 +3001,8 @@ function App() {
                         )
                       )}
                     </div>
+                    {history[0].confidenceRange && <p className="score-disclaimer">Practice estimate range: {history[0].confidenceRange.low}–{history[0].confidenceRange.high}. A short test has more uncertainty than a full, calibrated assessment.</p>}
+                    {history[0].integrated && <div className="integrated-score-panel"><div className="eyebrow dark">INTEGRATED PRACTICE INDICATORS</div><div className="subscore-list">{Object.entries(history[0].integrated).filter(([,v])=>v!=null).map(([k,v])=><div className="subscore" key={k}><span>{k[0].toUpperCase()+k.slice(1)}</span><div className="mini-track"><span style={{width:(Number(v)/160)*100+'%'}}/></div><strong>{String(v)}</strong></div>)}</div></div>}
                   </>
                 ) : (
                   <div className="empty-state">
