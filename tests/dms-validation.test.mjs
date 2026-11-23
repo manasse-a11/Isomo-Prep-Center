@@ -6,7 +6,7 @@ import {
   buildTaskProgress,
   isCalendarDate,
   isUuid,
-} from '../backend/dms-validation.mjs';
+} from '../supabase/functions/isomo-api/dms-validation.mjs';
 
 const userId = '7f1f3c8a-32b4-4c6f-8e20-1e6e3e9b0d11';
 const documentId = 'a2a9c4de-8e51-4e61-a4c0-b91d9c24a501';
