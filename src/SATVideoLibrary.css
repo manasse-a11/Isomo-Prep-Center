@@ -29,3 +29,7 @@
 .satvl-search-player-heading small{color:#718096;font-size:10px}
 .satvl-search-player iframe{display:block;width:100%;aspect-ratio:16/9;border:0;border-radius:9px;background:#101b2c}
 .satvl-search-player p{margin:9px 0 0;color:#7b8995;font-size:10px;line-height:1.6}
+
+.satvl-api-needed{display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:18px;border:1px dashed #aab8d1;border-radius:10px;background:#f0f3fa;color:#344e78}
+.satvl-api-needed strong{font-size:12px}
+.satvl-api-needed p{margin:0;color:#687b95;font-size:11px;line-height:1.65}
