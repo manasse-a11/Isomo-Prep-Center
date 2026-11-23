@@ -4,13 +4,12 @@ import SATQuest from './SATQuest';
 import SATVocabTrainer from './SATVocabTrainer';
 import SATMaths from './SATMaths';
 import SATVideoLibrary from './SATVideoLibrary';
-import SATIntensivePlan from './SATIntensivePlan';
 import SATOfficialTests from './SATOfficialTests';
 
 type SATPreviousScores = { readingWriting: number | ''; math: number | '' };
 
 export default function SATCenter({userId,onBack,scores,onSaveScores}:{userId:string;onBack:()=>void;scores:SATPreviousScores;onSaveScores:(scores:SATPreviousScores)=>Promise<void>}) {
-  const [section,setSection]=useState<'home'|'quest'|'vocabulary'|'maths'|'videos'|'sprint'|'tests'>('home');
+  const [section,setSection]=useState<'home'|'quest'|'vocabulary'|'maths'|'videos'|'tests'>('home');
   const [draft,setDraft]=useState<SATPreviousScores>(scores || {readingWriting:'',math:''});
   useEffect(()=>{setDraft(scores || {readingWriting:'',math:''});},[scores.readingWriting,scores.math]);
   const [saving,setSaving]=useState(false);
@@ -39,7 +38,6 @@ export default function SATCenter({userId,onBack,scores,onSaveScores}:{userId:st
   if(section==='maths') return <SATMaths key={userId} userId={userId} onBack={()=>setSection('home')}/>;
   if(section==='videos') return <SATVideoLibrary userId={userId} onBack={()=>setSection('home')}/>;
   if(section==='tests') return <SATOfficialTests onBack={()=>setSection('home')}/>;
-  if(section==='sprint') return <SATIntensivePlan userId={userId} onBack={()=>setSection('home')} onPractice={()=>setSection('quest')} onMaths={()=>setSection('maths')} onVideos={()=>setSection('videos')}/>;
   return <main className="page sat-center-page">
     <div className="sat-center-heading">
       <button className="btn outline" onClick={onBack}><ArrowLeft size={16}/> Back</button>
@@ -64,10 +62,6 @@ export default function SATCenter({userId,onBack,scores,onSaveScores}:{userId:st
       <button className="sat-center-card sat-card-violet" onClick={()=>setSection('vocabulary')}>
         <span className="sat-card-icon"><Library size={27}/></span><span className="sat-card-label">ACADEMIC WORD POWER</span>
         <strong>Vocabulary Rush</strong><span>Explore the full 611-word library, study definitions and train with timed vocabulary rounds.</span><em>Play Vocabulary Rush <span>→</span></em>
-      </button>
-      <button className="sat-center-card sat-card-blue" onClick={()=>setSection('sprint')}>
-        <span className="sat-card-icon"><Target size={27}/></span><span className="sat-card-label">14-DAY INTENSIVE PLAN</span>
-        <strong>SAT Intensive Sprint</strong><span>A demanding two-week study schedule with timed practice, daily skill targets, error correction and a full practice-test day.</span><em>Start the 14-day plan <span>→</span></em>
       </button>
       <button className="sat-center-card sat-card-violet" onClick={()=>setSection('videos')}>
         <span className="sat-card-icon"><BookOpen size={27}/></span><span className="sat-card-label">EMBEDDED VIDEO LESSONS</span>
