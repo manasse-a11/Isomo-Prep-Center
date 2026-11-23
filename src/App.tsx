@@ -1210,6 +1210,7 @@ function App() {
   const [checkpointArea, setCheckpointArea] = useState('');
   const [pendingSkill, setPendingSkill] = useState<Skill | null>(null);
   const [selectedVideo, setSelectedVideo] = useState<any>(null);
+  const [libraryQuery, setLibraryQuery] = useState('');
   const [selectedLesson, setSelectedLesson] = useState<any>(null);
   const [lessonPendingSkill, setLessonPendingSkill] = useState<Skill | null>(null);
   const selectedLessonRef = useRef<HTMLElement | null>(null);
@@ -2172,9 +2173,7 @@ function App() {
         <nav className="primary-module-nav" aria-label="Quick destinations">
           {[
             {label:'Home', icon:Home, target:'Home'},
-            ...(!isTeacher && !guestMode ? [{label:'Learn', icon:BookOpen, target:'DET'}, {label:'SAT', icon:GraduationCap, target:'SAT World'}] : []),
-            {label:'Projects', icon:FolderKanban, target:'Projects'},
-            ...(!isTeacher && !guestMode ? [{label:'Library', icon:Library, target:'Learning library'}, {label:'Progress', icon:BarChart3, target:'My dashboard'}] : [{label:'Community', icon:Users, target:'Cohort chat'}]),
+            ...(isTeacher ? [{label:'Community', icon:Users, target:'Cohort chat'}] : guestMode ? [{label:'Library', icon:Library, target:'Learning library'}, {label:'About', icon:Info, target:'About'}] : [{label:'Learn', icon:BookOpen, target:'DET'}, {label:'SAT', icon:GraduationCap, target:'SAT World'}, {label:'Projects', icon:FolderKanban, target:'Projects'}, {label:'Library', icon:Library, target:'Learning library'}, {label:'Progress', icon:BarChart3, target:'My dashboard'}]),
           ].map(item => <button key={item.target} type="button" className={'primary-module-item '+((tab===item.target || (item.target==='DET' && ['Skill practice','Practice'].includes(tab)) || (item.target==='My dashboard' && tab==='Results'))?'active':'')} onClick={()=>go(item.target)} aria-label={'Open '+item.label} title={'Open '+item.label}>
             <span className="primary-module-icon"><item.icon size={19}/></span><span>{item.label}</span>
           </button>)}
@@ -2641,6 +2640,11 @@ function App() {
                 different accents and develop ideas worth sharing.
               </p>
             </div>
+            <div className="library-search-row">
+              <label className="library-search-label" htmlFor="library-search">FIND A LESSON</label>
+              <div className="library-search-control"><Search size={17}/><input id="library-search" type="search" value={libraryQuery} onChange={e=>setLibraryQuery(e.target.value)} placeholder="Search lessons by title, topic or skill…" /></div>
+              <span className="library-result-count">{internalLessons.filter((lesson:any)=>[lesson.name,lesson.kind,lesson.detail].join(' ').toLowerCase().includes(libraryQuery.trim().toLowerCase())).length} lessons</span>
+            </div>
             <div className="library-feature">
               <div className="library-feature-icon">
                 <GraduationCap size={34} />
@@ -2656,7 +2660,7 @@ function App() {
             {user && assignedMaterials.length > 0 && <div className="panel teacher-panel"><div className="eyebrow dark">ASSIGNED BY YOUR TEACHER</div><h2>Your learning assignments</h2><div className="resource-grid">{assignedMaterials.map((m: any) => <a key={m.id} className="resource-card" href={m.url} target="_blank" rel="noreferrer" onClick={() => api.post('/api/activity', { activityType: 'resource_opened', details: 'Assigned: ' + m.title }).catch(() => {})}><span className="resource-kind">{m.cohort}</span><strong>{m.title}</strong><p>{m.description}</p><span className="resource-open">Open assigned material <ExternalLink size={14}/></span></a>)}</div></div>}
             <div className="lesson-pathway"><div className="eyebrow dark">ISOMO IN-APP LEARNING LIBRARY</div><h2>Study the lesson without leaving ISOMO.</h2><p>These original learning notes, examples and practice activities are organised around DET task types and transferable academic English skills. Source references are credited in each lesson.</p><div className="lesson-steps"><span>1 · Read the lesson</span><span>2 · Study the example</span><span>3 · Complete the practice</span><span>4 · Apply the skill in Mock Test</span></div></div>
             <div className="resource-grid">
-              {internalLessons.map(lesson => (
+              {internalLessons.filter((lesson:any)=>[lesson.name,lesson.kind,lesson.detail].join(' ').toLowerCase().includes(libraryQuery.trim().toLowerCase())).map(lesson => (
                 <Fragment key={lesson.id}>
                   <button type="button" className="resource-card internal-resource-card" onClick={() => { setSelectedLesson(current => current?.id === lesson.id ? null : lesson); api.post('/api/activity', { activityType: 'resource_opened', details: lesson.name }).catch(() => {}); }}>
                     <span className="resource-kind">{lesson.kind}</span>
