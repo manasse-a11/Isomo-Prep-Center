@@ -1,22 +1,68 @@
-import { StrictMode } from 'react';
+import { StrictMode, Component, type ErrorInfo, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App';
 import PWAInstall from './PWAInstall';
 import './index.css';
 
+class AppCrashBoundary extends Component<{ children: ReactNode }, { error: string | null }> {
+  state = { error: null as string | null };
+  static getDerivedStateFromError(error: unknown) {
+    return { error: error instanceof Error ? error.message : String(error) };
+  }
+  componentDidCatch(error: unknown, info: ErrorInfo) {
+    console.error('ISOMO rendering error:', error, info.componentStack);
+  }
+  render() {
+    if (this.state.error) {
+      return <CrashScreen message={this.state.error} />;
+    }
+    return this.props.children;
+  }
+}
+
+function CrashScreen({ message }: { message: string }) {
+  return <main style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', padding: 24, background: '#f5f8fc', color: '#14233b', fontFamily: 'system-ui, sans-serif' }}>
+    <section style={{ maxWidth: 520, background: 'white', padding: 28, borderRadius: 18, boxShadow: '0 12px 45px #14233b18' }}>
+      <h1 style={{ marginTop: 0 }}>ISOMO Prep Center encountered a problem</h1>
+      <p>The app detected an error instead of showing a blank page. Please reload once. If it persists, send this diagnostic message to support.</p>
+      <pre style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', padding: 12, background: '#f1f4f8', borderRadius: 8 }}>{message}</pre>
+      <button onClick={() => location.reload()} style={{ padding: '12px 18px', border: 0, borderRadius: 9, background: '#155eef', color: 'white', fontWeight: 700 }}>Reload app</button>
+    </section>
+  </main>;
+}
+
+window.addEventListener('error', (event) => {
+  console.error('ISOMO window error:', event.error || event.message);
+});
+window.addEventListener('unhandledrejection', (event) => {
+  console.error('ISOMO unhandled promise rejection:', event.reason);
+});
+
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js').catch((error) => {
-      console.error('ISOMO offline support could not be enabled:', error);
-    });
+    navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' })
+      .then((registration) => registration.update())
+      .catch((error) => console.error('ISOMO offline support could not be enabled:', error));
   });
 }
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <>
-      <App />
-      <PWAInstall />
-    </>
-  </StrictMode>
-);
+const rootElement = document.getElementById('root');
+if (!rootElement) {
+  document.body.innerHTML = '<main style="font:16px system-ui;padding:24px">ISOMO could not start: the page root is missing. Please reload.</main>';
+} else {
+  try {
+    createRoot(rootElement).render(
+      <StrictMode>
+        <AppCrashBoundary>
+          <>
+            <App />
+            <PWAInstall />
+          </>
+        </AppCrashBoundary>
+      </StrictMode>
+    );
+  } catch (error) {
+    console.error('ISOMO startup failure:', error);
+    rootElement.innerHTML = '<main style="font:16px system-ui;padding:24px">ISOMO could not start. Reload the app and try again.</main>';
+  }
+}
