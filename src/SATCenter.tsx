@@ -33,7 +33,7 @@ export default function SATCenter({userId,onBack,scores,onSaveScores}:{userId:st
   };
   if(section==='quest') return <SATQuest userId={userId} onBack={()=>setSection('home')}/>;
   if(section==='vocabulary') return <SATVocabTrainer userId={userId} onBack={()=>setSection('home')}/>;
-  if(section==='maths') return <SATMaths onBack={()=>setSection('home')}/>;
+  if(section==='maths') return <SATMaths key={userId} userId={userId} onBack={()=>setSection('home')}/>;
   return <main className="page sat-center-page">
     <div className="sat-center-heading">
       <button className="btn outline" onClick={onBack}><ArrowLeft size={16}/> Back</button>
