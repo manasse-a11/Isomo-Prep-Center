@@ -5,11 +5,12 @@ import SATVocabTrainer from './SATVocabTrainer';
 import SATMaths from './SATMaths';
 import SATVideoLibrary from './SATVideoLibrary';
 import SATIntensivePlan from './SATIntensivePlan';
+import SATOfficialTests from './SATOfficialTests';
 
 type SATPreviousScores = { readingWriting: number | ''; math: number | '' };
 
 export default function SATCenter({userId,onBack,scores,onSaveScores}:{userId:string;onBack:()=>void;scores:SATPreviousScores;onSaveScores:(scores:SATPreviousScores)=>Promise<void>}) {
-  const [section,setSection]=useState<'home'|'quest'|'vocabulary'|'maths'|'videos'|'sprint'>('home');
+  const [section,setSection]=useState<'home'|'quest'|'vocabulary'|'maths'|'videos'|'sprint'|'tests'>('home');
   const [draft,setDraft]=useState<SATPreviousScores>(scores || {readingWriting:'',math:''});
   useEffect(()=>{setDraft(scores || {readingWriting:'',math:''});},[scores.readingWriting,scores.math]);
   const [saving,setSaving]=useState(false);
@@ -36,7 +37,8 @@ export default function SATCenter({userId,onBack,scores,onSaveScores}:{userId:st
   if(section==='quest') return <SATQuest userId={userId} onBack={()=>setSection('home')}/>;
   if(section==='vocabulary') return <SATVocabTrainer userId={userId} onBack={()=>setSection('home')}/>;
   if(section==='maths') return <SATMaths key={userId} userId={userId} onBack={()=>setSection('home')}/>;
-  if(section==='videos') return <SATVideoLibrary onBack={()=>setSection('home')}/>;
+  if(section==='videos') return <SATVideoLibrary userId={userId} onBack={()=>setSection('home')}/>;
+  if(section==='tests') return <SATOfficialTests onBack={()=>setSection('home')}/>;
   if(section==='sprint') return <SATIntensivePlan userId={userId} onBack={()=>setSection('home')} onPractice={()=>setSection('quest')} onMaths={()=>setSection('maths')} onVideos={()=>setSection('videos')}/>;
   return <main className="page sat-center-page">
     <div className="sat-center-heading">
@@ -74,6 +76,10 @@ export default function SATCenter({userId,onBack,scores,onSaveScores}:{userId:st
       <button className="sat-center-card sat-card-blue" onClick={()=>setSection('maths')}>
         <span className="sat-card-icon"><Calculator size={27}/></span><span className="sat-card-label">LESSONS · QUIZZES · PRACTICE PAPERS</span>
         <strong>SAT Maths</strong><span>Study all four SAT Maths domains through guided lessons, worked examples, short videos, skill quizzes and official practice PDFs.</span><em>Explore SAT Maths <span>→</span></em>
+      </button>
+      <button className="sat-center-card sat-card-violet" onClick={()=>setSection('tests')}>
+        <span className="sat-card-icon"><Library size={27}/></span><span className="sat-card-label">OFFICIAL FULL-LENGTH PRACTICE</span>
+        <strong>3 Full SAT Tests</strong><span>Access released College Board practice tests, official answer explanations and the authentic adaptive testing experience.</span><em>Open full tests <span>→</span></em>
       </button>
     </div>
     <div className="sat-center-note"><Sparkles size={18}/><p><strong>Make every session count.</strong> Review explanations after each practice set and revisit unfamiliar words before moving to the next challenge.</p></div>
