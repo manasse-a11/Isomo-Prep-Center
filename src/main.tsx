@@ -1,4 +1,4 @@
-import { StrictMode, Component, type ErrorInfo, type ReactNode } from 'react';
+import { StrictMode, Suspense, Component, type ErrorInfo, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App';
 import PWAInstall from './PWAInstall';
@@ -55,7 +55,7 @@ if (!rootElement) {
       <StrictMode>
         <AppCrashBoundary>
           <>
-            <App />
+            <Suspense fallback={<main className="app-loading" role="status">Loading ISOMO learning workspace…</main>}><App /></Suspense>
             <PWAInstall />
           </>
         </AppCrashBoundary>
