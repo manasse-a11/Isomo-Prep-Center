@@ -2293,6 +2293,22 @@ function App() {
         )}
         {!isTeacher && tab === 'Home' && (
           <div className="page">
+            {user && !guestMode && <section className="home-next-step">
+              <div className="home-next-copy">
+                <span className="home-next-kicker">YOUR LEARNING AT A GLANCE</span>
+                <h2>{weakestArea ? 'A useful place to focus: ' + weakestArea.area : 'Start with a clear picture of your skills.'}</h2>
+                <p>{weakestArea ? 'Your current practice evidence suggests giving ' + weakestArea.area.toLowerCase() + ' a little more attention. A focused practice session is a good next step.' : 'Complete a short skill activity or enter your previous test results to help ISOMO suggest a sensible starting point.'}</p>
+                <div className="home-next-actions">
+                  <button className="btn primary" onClick={()=>go('DET')}>{weakestArea ? 'Practise this skill' : 'Start learning'} <ArrowRight size={15}/></button>
+                  <button className="btn outline" onClick={()=>go('My dashboard')}>View full progress</button>
+                </div>
+              </div>
+              <div className="home-next-facts">
+                <div><span>SKILLS PRACTISED</span><strong>{skills.filter(s=>Number(progress[s.id]||0)>0).length}<small> / {skills.length}</small></strong></div>
+                <div><span>LAST MOCK SCORE</span><strong>{history.length ? String(history[0].overall ?? '—') : '—'}<small>{history.length ? ' / 160' : ' not yet'}</small></strong></div>
+                <button type="button" onClick={()=>go('Projects')}><FolderKanban size={17}/> Continue building in Projects <ArrowRight size={14}/></button>
+              </div>
+            </section>}
             <section className="program-launchpad" id="program-launchpad">
               <div className="program-launchpad-heading">
                 <div><div className="eyebrow dark">EXPLORE ISOMO PREP CENTER</div><h2>Choose where you want to grow.</h2><p>Every program has its own space. Start with a goal, or explore something new.</p></div>
