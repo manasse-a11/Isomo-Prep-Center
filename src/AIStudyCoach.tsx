@@ -58,7 +58,7 @@ export default function AIStudyCoach({user,priorMarks,progress,onPractice}:any){
    if(error||!session?.access_token)throw new Error('Your sign-in session has expired. Please sign in again.');
    const response=await fetch('/api/ai-chat',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.access_token},body:JSON.stringify({messages:next.filter(m=>m!==greeting).slice(-16).map(m=>({role:m.role,text:m.text})),studyContext})});
    const result=await response.json().catch(()=>({}));
-   if(!response.ok)throw new Error(result.error||'The AI Coach could not respond. Please try again.');
+   if(!response.ok)throw new Error(result.error||'Study Coach could not respond. Please try again.');
    setMessages(current=>[...current,{role:'model',text:String(result.text||''),time:Date.now()}].slice(-60));
   }catch(error:any){
    setNotice(error?.message||'A connection error occurred. Please try again.');
@@ -100,7 +100,7 @@ export default function AIStudyCoach({user,priorMarks,progress,onPractice}:any){
     <label className="ai-prompt-label" htmlFor="ai-extra-context">Add a focus or question (optional)</label>
     <textarea id="ai-extra-context" className="ai-prompt-textarea" rows={3} value={extra} onChange={e=>setExtra(e.target.value)} placeholder="What would you like the coach to focus on?"/>
     <button type="button" className="btn primary full" disabled={busy} onClick={startTask}><Sparkles size={15}/> Start guided activity</button>
-    <div className="ai-edge-tip"><strong>Read responses aloud</strong><span>Use the speaker control on any AI response to hear natural English pronunciation.</span></div>
+    <div className="ai-edge-tip"><strong>Read responses aloud</strong><span>Use the speaker control on a coach response to hear natural English pronunciation.</span></div>
    </aside>
    <section className="panel ai-chat-panel">
     <div className="ai-chat-header"><div><div className="eyebrow dark">LIVE LEARNING CONVERSATION</div><h3><span className="ai-online-dot"/> ISOMO Study Coach</h3><small>{programme} support · Chat stays inside the app</small></div><button type="button" className="ai-clear-button" onClick={clearChat} disabled={busy} title="Clear conversation"><Trash2 size={16}/><span>Clear</span></button></div>
