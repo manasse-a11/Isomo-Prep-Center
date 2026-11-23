@@ -31,6 +31,7 @@ import {
   Mic,
   Play,
   RotateCcw,
+  Search,
   Sparkles,
   Target,
   Trophy,
