@@ -1468,9 +1468,9 @@ function App() {
       try {
         const requestedRole = window.localStorage.getItem('isomo_requested_role');
         const accessResult = await api.get(requestedRole ? '/api/access/status?role=' + encodeURIComponent(requestedRole) : '/api/access/status');
-        window.localStorage.removeItem('isomo_requested_role');
         const access = accessResult.data;
         if (!mounted || activeAccountIdRef.current !== supabaseUser.id) return;
+        window.localStorage.removeItem('isomo_requested_role');
         setAccessStatus(access.status || 'pending');
         setUser({ ...current, role: access.role || requestedRole || 'student' });
         if (access.status === 'approved') {
