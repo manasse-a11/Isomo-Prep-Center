@@ -37,7 +37,7 @@ Deno.serve(async (req: Request) => {
     const { data: existing, error: lookupError } = await adminDb.from("isomo_access_requests")
       .select("requested_role,status,reviewed_at,reviewed_by").eq("user_id",user.id).maybeSingle();
     if (lookupError) throw lookupError;
-    const role = adminEmail ? "admin" : roleHint === "teacher" ? "teacher" : roleHint === "student" ? "student" : existing?.requested_role || (user.user_metadata?.requested_role === "teacher" ? "teacher" : "student");
+    const role = adminEmail ? "admin" : roleHint === "teacher" ? "teacher" : roleHint === "student" ? "student" : existing?.requested_role && existing.requested_role !== "admin" ? existing.requested_role : (user.user_metadata?.requested_role === "teacher" ? "teacher" : "student");
     // Every non-admin account, regardless of email domain or sign-in method, requires explicit administrator approval.
     // Preserve an existing approval or rejection for the same requested role.
     const status = adminEmail ? "approved" : existing?.requested_role === role && existing?.status === "approved" && !!existing?.reviewed_by ? "approved" : existing?.requested_role === role && existing?.status === "rejected" ? "rejected" : "pending";
