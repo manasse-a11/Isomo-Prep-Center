@@ -1112,8 +1112,8 @@ function normalizeObjectiveText(value: string) {
     .toLowerCase()
     .normalize('NFKC')
     .replace(/[’‘]/g, "'")
-    .replace(/[^a-z0-9'\\s]/g, ' ')
-    .replace(/\\s+/g, ' ')
+    .replace(/[^a-z0-9'\s]/g, ' ')
+    .replace(/\s+/g, ' ')
     .trim();
 }
 
