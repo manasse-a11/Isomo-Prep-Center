@@ -156,8 +156,8 @@ const skills: Skill[] = [
     desc: 'Follow an academic conversation, respond naturally and summarise.',
     time: '7–8 min / set',
     task: 'Listen to a short scenario and answer the comprehension question.',
-    prompt:
-      'A student meets a lecturer to discuss a group research project. The lecturer suggests narrowing the topic because the original question covers too many countries and time periods.',
+    prompt: 'Listen to the short conversation, then choose the response that best captures the lecturer’s advice.',
+    audioPrompt: 'Student: I am planning a research project comparing education systems in several countries over the past twenty years. Lecturer: That is an ambitious question, but it may be too broad for one project. Could you focus on one country and a shorter period? Student: That would make the evidence easier to analyse. Lecturer: Exactly. A narrower question will help you make a more precise argument.',
     options: [
       'The student should broaden the research question.',
       'The student should narrow the topic to make it manageable.',
@@ -2599,12 +2599,12 @@ function App() {
                     }
                   />
                   {active.area === 'Listening' &&
-                    active.id === 'listen-type' && (
+                    ['listen-type', 'interactive-listening'].includes(active.id) && (
                       <button
                         className="audio-play"
                         onClick={() => speakText(active.audioPrompt || '')}
                       >
-                        <Volume2 size={17} /> Play audio prompt
+                        <Volume2 size={17} /> {active.id === 'interactive-listening' ? 'Play conversation audio' : 'Play audio prompt'}
                       </button>
                     )}
                   {active.area === 'Speaking' && (
