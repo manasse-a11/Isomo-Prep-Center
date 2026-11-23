@@ -34,6 +34,7 @@ Feature availability is role-controlled. Some administrative tools require an ap
 - Supabase Edge Function for authenticated application APIs
 - Vercel for production hosting and API routes
 - Node's built-in test runner for shared domain validation
+- Playwright browser tests for guest access and public learning flows
 - GitHub Actions for automated tests and production builds
 
 ## Development
@@ -43,6 +44,7 @@ Requirements: Node.js 22 or a supported current LTS release.
 ```bash
 npm install
 npm test
+npm run test:e2e
 npm run build
 npm run dev
 ```
