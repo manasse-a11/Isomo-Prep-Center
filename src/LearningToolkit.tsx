@@ -16,9 +16,9 @@ const guidance:any = {
 };
 export default function LearningToolkit({user,progress,history,onPractice}:Props){
  const userKey=String(user?.userId||'guest');
- const key='isomo_mistakes_'+userKey, courseKey='isomo_course_done_'+userKey, vocabularyKey='isomo_toolkit_words_'+userKey;
+ const key='isomo_mistakes_'+userKey, courseKey='isomo_course_done_'+userKey, vocabularyKey='isomo_vocabulary_'+userKey;
  const [mistakes,setMistakes]=useState<any[]>(()=>{try{return JSON.parse(localStorage.getItem(key)||'[]')}catch{return[]}});
- const [words,setWords]=useState<any[]>(()=>{try{return JSON.parse(localStorage.getItem(vocabularyKey)||'[]')}catch{return[]}});
+ const [words,setWords]=useState<any[]>(()=>{try{return JSON.parse(localStorage.getItem(vocabularyKey)||'[]').map((w:any)=>({...w,term:w.term||w.word||''}))}catch{return[]}});
  const [term,setTerm]=useState(''),[meaning,setMeaning]=useState(''),[example,setExample]=useState('');
  const [language,setLanguage]=useState(()=>localStorage.getItem('isomo_language')||'en');
  const [font,setFont]=useState(()=>localStorage.getItem('isomo_font_scale')||'normal');
@@ -35,8 +35,8 @@ export default function LearningToolkit({user,progress,history,onPractice}:Props
  const avg=history.length?Math.round(history.reduce((n:any,x:any)=>n+(Number(x.overall)||0),0)/history.length):0;
  const today=new Date().toLocaleDateString('en-CA');
  const due=words.filter(w=>(w.dueAt||0)<=Date.now());
- const saveWords=(next:any[])=>{setWords(next);localStorage.setItem(vocabularyKey,JSON.stringify(next))};
- const addWord=()=>{if(!term.trim()||!meaning.trim())return;saveWords([{id:crypto.randomUUID(),term:term.trim(),meaning:meaning.trim(),example,dueAt:Date.now(),interval:0},...words]);setTerm('');setMeaning('');setExample('')};
+ const saveWords=(next:any[])=>{const shared=next.map(w=>({...w,word:w.word||w.term||'',term:w.term||w.word||''}));setWords(shared);localStorage.setItem(vocabularyKey,JSON.stringify(shared))};
+ const addWord=()=>{if(!term.trim()||!meaning.trim())return;saveWords([{id:crypto.randomUUID(),term:term.trim(),word:term.trim(),meaning:meaning.trim(),example,dueAt:Date.now(),interval:0},...words]);setTerm('');setMeaning('');setExample('')};
  const review=(w:any,known:boolean)=>saveWords(words.map(x=>x.id===w.id?{...x,interval:known?Math.min(30,(x.interval||0)*2||1):1,dueAt:Date.now()+(known?Math.min(30,(x.interval||0)*2||1):1)*86400000}:x));
  const checkin=()=>{if(checkins.includes(today))return;const next=[today,...checkins];setCheckins(next);localStorage.setItem('isomo_checkins_'+(user?.userId||'guest'),JSON.stringify(next));apiActivity()};
  const apiActivity=()=>{try{window.dispatchEvent(new CustomEvent('isomo-study-checkin',{detail:{date:today}}))}catch{}};
