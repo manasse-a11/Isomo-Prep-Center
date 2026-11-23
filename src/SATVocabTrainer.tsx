@@ -37,7 +37,6 @@ export default function SATVocabTrainer({ userId, onBack }: { userId: string; on
   const [view, setView] = useState<'dashboard' | 'dictionary'>('dashboard');
   const [dictionaryQuery, setDictionaryQuery] = useState('');
   const [dictionaryLetter, setDictionaryLetter] = useState('*');
-  if (view==='flashcards') return <SATVocabFlashcards userId={userId} onBack={()=>setView('dashboard')}/>;
   const startedAt = useRef(0);
 
   useEffect(() => { if(statsState.key===statsKey)try { localStorage.setItem(statsKey, JSON.stringify(statsState.value)); } catch {} }, [statsState, statsKey]);
@@ -137,6 +136,8 @@ export default function SATVocabTrainer({ userId, onBack }: { userId: string; on
   const progress = duration ? Math.max(0, Math.min(100, secondsLeft / duration * 100)) : 0;
 
   const dictionaryWords = words.filter(item => (dictionaryLetter === '*' || item.word[0].toUpperCase() === dictionaryLetter) && (!dictionaryQuery.trim() || (item.word + ' ' + item.pos + ' ' + item.definition).toLowerCase().includes(dictionaryQuery.trim().toLowerCase())));
+  if (view==='flashcards') return <SATVocabFlashcards userId={userId} onBack={()=>setView('dashboard')}/>;
+
   if (view === 'dictionary') return <div className="page arcade-page"><style>{`
     .sat-vocab{max-width:920px;margin:0 auto;padding:clamp(14px,3vw,26px);border-radius:24px;background:radial-gradient(900px 380px at 85% -10%,#30256c88,transparent),#0b0d17;color:#e8eaf6;border:1px solid #ffffff18;box-shadow:0 20px 55px #080b1855}
     .sat-vocab *{box-sizing:border-box}.sat-vocab button,.sat-vocab input{font:inherit;color:inherit}
