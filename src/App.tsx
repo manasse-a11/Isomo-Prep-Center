@@ -2259,7 +2259,7 @@ function App() {
               <button type="button" onClick={async () => { setMobileMenuOpen(false); await auth.signOut(); setUser(null); setProgress({}); setHistory([]); setAssessmentStage('baseline'); setCloudLoaded(false); setAccountReady(true); setNeedsCohort(false); setGuestMode(false); setTab('Home'); }}><LogOut size={17}/> Sign out</button>
             </> : <button type="button" onClick={() => { setMobileMenuOpen(false); setGuestMode(false); setAccountReady(true); }}><Users size={17}/> Choose access</button>}
           </div>
-          <button className="mobile-menu-settings" type="button" onClick={() => { setMobileMenuOpen(false); setSettingsOpen(true); }}><Settings size={17}/> Settings</button>
+          <button className="mobile-menu-settings" type="button" onPointerDown={() => void loadAppSettings().catch(() => {})} onFocus={() => void loadAppSettings().catch(() => {})} onClick={() => { setMobileMenuOpen(false); setSettingsOpen(true); }}><Settings size={17}/> Settings</button>
         </nav>
       </div>}
       <main className="main" data-section={tab}>
