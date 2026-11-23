@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, BookOpen, Clock3, RotateCcw, Search, Shuffle, Trophy, Upload } from 'lucide-react';
+import { ArrowLeft, BookOpen, Clock3, RotateCcw, Search, Shuffle, Trophy, Upload, Layers3 } from 'lucide-react';
+import SATVocabFlashcards from './SATVocabFlashcards';
 
 type Word = { word: string; pos: string; definition: string };
 type Stats = { passed: number; delayed: number; failed: number; totalTime: number; streak: number; best: number; missed: string[] };
@@ -36,6 +37,7 @@ export default function SATVocabTrainer({ userId, onBack }: { userId: string; on
   const [view, setView] = useState<'dashboard' | 'dictionary'>('dashboard');
   const [dictionaryQuery, setDictionaryQuery] = useState('');
   const [dictionaryLetter, setDictionaryLetter] = useState('*');
+  if (view==='flashcards') return <SATVocabFlashcards userId={userId} onBack={()=>setView('dashboard')}/>;
   const startedAt = useRef(0);
 
   useEffect(() => { if(statsState.key===statsKey)try { localStorage.setItem(statsKey, JSON.stringify(statsState.value)); } catch {} }, [statsState, statsKey]);
@@ -181,6 +183,9 @@ export default function SATVocabTrainer({ userId, onBack }: { userId: string; on
     <div className="sv-bar"><i style={{width:total ? stats.passed / total * 100 + '%' : '0%',background:'#34d399'}}/><i style={{width:total ? stats.delayed / total * 100 + '%' : '0%',background:'#fbbf24'}}/><i style={{width:total ? stats.failed / total * 100 + '%' : '0%',background:'#f87171'}}/></div>
     <button className="sv-details" onClick={()=>{setView('dictionary');setDictionaryQuery('');setDictionaryLetter('*');}} style={{width:'100%',display:'flex',alignItems:'center',justifyContent:'space-between',gap:12,textAlign:'left',cursor:'pointer',color:'inherit',font:'inherit',padding:15}}>
       <span style={{display:'flex',alignItems:'center',gap:12}}><span style={{width:46,height:46,borderRadius:13,background:'#7762e533',display:'grid',placeItems:'center',color:'#b9aaff'}}><BookOpen size={24}/></span><span><strong style={{display:'block'}}>SAT Vocabulary Library</strong><span className="sv-muted">Browse and study all {words.length} words and definitions before practice</span></span></span><span style={{fontSize:22,color:'#9b86ff'}}>›</span>
+    </button>
+    <button className="sv-details" onClick={()=>setView('flashcards')} style={{width:'100%',display:'flex',alignItems:'center',justifyContent:'space-between',gap:12,textAlign:'left',cursor:'pointer',color:'inherit',font:'inherit',padding:15,marginTop:12}}>
+      <span style={{display:'flex',alignItems:'center',gap:12}}><span style={{width:46,height:46,borderRadius:13,background:'#34d39922',display:'grid',placeItems:'center',color:'#6ee7b7'}}><Layers3 size={24}/></span><span><strong style={{display:'block'}}>Flashcards · spaced repetition</strong><span className="sv-muted">Flip cards, rate recall and review due words with an Anki-inspired system</span></span></span><span style={{fontSize:22,color:'#6ee7b7'}}>›</span>
     </button>
     <div className="sv-controls">
       <select aria-label="Filter by first letter" value={letter} onChange={event=>setLetter(event.target.value)}><option value="*">A–Z · all letters</option>{letters.map(value=><option key={value} value={value}>{value}</option>)}</select>
