@@ -4716,3 +4716,419 @@ export default function DocumentManagement() {
 @media(max-width:600px){.focus-music-float-panel{width:min(330px,calc(100vw - 82px));padding:12px}.focus-music-float-panel header{top:-12px;margin:-12px -12px 0;padding:12px}.focus-music-float-button{width:48px;height:48px}}
 
 ```
+
+
+---
+
+## FILE: `src/FloatingFocusMusic.tsx`
+
+```tsx
+import { useEffect, useRef, useState } from 'react';
+import type { PointerEvent } from 'react';
+import { Music2, Play, Pause, X, Grip, Volume2, Search, ChevronDown } from 'lucide-react';
+import './FloatingFocusMusic.css';
+
+const genres = [
+  { id: 'lofi', name: 'Lo-fi & chill beats', description: 'Soft rhythms for steady study', tracks: [
+    { id: 'lofi-study', title: 'Soft Lo-fi Study Beats', style: 'Gentle mellow beats', video: 'pe0UjxjNfLY' },
+    { id: 'chill-instrumental', title: 'Chill Instrumental Mix', style: 'Relaxed background instrumentals', video: 'PSvcVB8uV0g' },
+  ]},
+  { id: 'world', name: 'Acoustic & world instrumentals', description: 'Airy, organic sounds', tracks: [
+    { id: 'handpan', title: 'Handpan & Flute', style: 'Slow, airy instrumentals', video: 'p4mYhEGC7Z4' },
+  ]},
+  { id: 'classical', name: 'Piano & strings', description: 'Quiet melodies for deep concentration', tracks: [
+    { id: 'piano', title: 'Felt Piano & Cello', style: 'Quiet piano and strings', video: '65J3eJH_yMY' },
+  ]},
+  { id: 'ambient', name: 'Nature & ambient', description: 'Gentle soundscapes without a strong beat', tracks: [
+    { id: 'rain', title: 'Rainy Deep Focus', style: 'Soft ambient rain', video: 'xJmw-kzd9uo' },
+  ]},
+];
+type Track = (typeof genres)[number]['tracks'][number];
+
+export default function FloatingFocusMusic() {
+  const [open, setOpen] = useState(false);
+  const [track, setTrack] = useState<Track | null>(null);
+  const [position, setPosition] = useState({ x: 0, y: 160 });
+  const [dragging, setDragging] = useState(false);
+  const [search, setSearch] = useState('');
+  const [collapsed, setCollapsed] = useState<string[]>([]);
+  const dragRef = useRef<{px:number;py:number;x:number;y:number}|null>(null);
+  const draggedRef = useRef(false);
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem('isomo-focus-music-position');
+      if (saved) setPosition(JSON.parse(saved));
+    } catch {}
+    const openPanel = () => setOpen(true);
+    document.addEventListener('isomo-open-focus-music', openPanel);
+    return () => document.removeEventListener('isomo-open-focus-music', openPanel);
+  }, []);
+
+  const startDrag = (e: PointerEvent<HTMLButtonElement>) => {
+    dragRef.current = { px: e.clientX, py: e.clientY, x: position.x, y: position.y };
+    draggedRef.current = false;
+    setDragging(true);
+    e.currentTarget.setPointerCapture(e.pointerId);
+  };
+  const moveDrag = (e: PointerEvent<HTMLButtonElement>) => {
+    if (!dragRef.current) return;
+    const d = dragRef.current;
+    if (Math.abs(e.clientX-d.px)+Math.abs(e.clientY-d.py)>5) draggedRef.current = true;
+    const x = Math.max(0, Math.min(window.innerWidth - 64, d.x + e.clientX - d.px));
+    const y = Math.max(8, Math.min(window.innerHeight - 64, d.y + e.clientY - d.py));
+    setPosition({ x, y });
+  };
+  const endDrag = () => {
+    dragRef.current = null;
+    setDragging(false);
+    try { localStorage.setItem('isomo-focus-music-position', JSON.stringify(position)); } catch {}
+  };
+  const toggleGenre = (id: string) => setCollapsed(items => items.includes(id) ? items.filter(x => x !== id) : [...items, id]);
+  const query = search.trim().toLowerCase();
+
+  return (
+    <div className="focus-music-float-wrap" style={{ left: position.x || undefined, right: position.x ? undefined : 14, top: position.y }}>
+      <button className={'focus-music-float-button' + (dragging ? ' dragging' : '')} aria-label="Drag or open Focus Music" title="Drag to move · Click to open music library" onPointerDown={startDrag} onPointerMove={moveDrag} onPointerUp={endDrag} onPointerCancel={endDrag} onClick={() => { if (!draggedRef.current) setOpen(v => !v); draggedRef.current = false; }}>
+        <Grip size={14} className="focus-music-grip"/><Music2 size={18}/>{track ? <span className="focus-music-live-dot"/> : null}
+      </button>
+      <section className={'focus-music-float-panel' + (open ? '' : ' closed')} aria-label="Focus Music library" aria-hidden={!open}>
+        <header><div><Music2 size={17}/><strong>Focus Music Library</strong></div><button onClick={() => setOpen(false)} aria-label="Close music panel"><X size={17}/></button></header>
+        <p>Browse the full list by genre. Choose a track to start; your music stays available as you move around ISOMO.</p>
+        <label className="focus-music-search"><Search size={15}/><input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search songs or genres..." aria-label="Search music"/></label>
+        <div className="focus-music-genres">
+          {genres.map(genre => {
+            const visible = genre.tracks.filter(t => (t.title + ' ' + t.style + ' ' + genre.name).toLowerCase().includes(query));
+            if (!visible.length) return null;
+            const isCollapsed = collapsed.includes(genre.id) && !query;
+            return <section className="focus-music-genre" key={genre.id}>
+              <button className="focus-music-genre-heading" onClick={() => toggleGenre(genre.id)} aria-expanded={!isCollapsed}>
+                <span><strong>{genre.name}</strong><small>{genre.description} · {visible.length} {visible.length === 1 ? 'track' : 'tracks'}</small></span><ChevronDown size={16} className={isCollapsed ? 'rotated' : ''}/>
+              </button>
+              {!isCollapsed && <div className="focus-music-track-list">{visible.map(t => <button key={t.id} className={track?.id === t.id ? 'chosen' : ''} onClick={() => setTrack(t)}><span><strong>{t.title}</strong><small>{t.style}</small></span>{track?.id === t.id ? <Pause size={16}/> : <Play size={16}/>}</button>)}</div>}
+            </section>;
+          })}
+          {query && !genres.some(g => g.tracks.some(t => (t.title + ' ' + t.style + ' ' + g.name).toLowerCase().includes(query))) && <p className="focus-music-empty">No tracks match that search. Try another title or genre.</p>}
+        </div>
+        {track && <iframe className="focus-music-player-embed" key={track.id} src={'https://www.youtube-nocookie.com/embed/' + track.video + '?autoplay=1&controls=1&rel=0&playsinline=1'} title={track.title} allow="autoplay; encrypted-media; picture-in-picture" />}
+        {track ? <div className="focus-music-now-playing"><Volume2 size={15}/><span>Selected: {track.title}</span><button onClick={() => setTrack(null)}>Stop</button></div> : <small className="focus-music-not-playing">Music is off until you choose a track.</small>}
+        <div className="focus-music-tip">Use the player controls to pause or adjust volume. Music does not start automatically.</div>
+      </section>
+    </div>
+  );
+}
+
+```
+
+
+---
+
+## FILE: `src/FluencyStudio.css`
+
+```css
+.fluency-studio{margin:26px 0;padding:22px;border:1px solid var(--line,#e0e8e4);border-radius:18px;background:var(--surface,#fff)}.fluency-head{display:flex;justify-content:space-between;gap:18px;align-items:center}.fluency-kicker{font-size:9px;letter-spacing:.16em;font-weight:900;color:#669079}.fluency-head h2{font-size:22px;margin:6px 0}.fluency-head p{max-width:700px;color:var(--muted,#788984);font-size:11px;line-height:1.7;margin:0}.fluency-mark{display:grid;justify-items:center;gap:5px;min-width:110px;padding:13px;border-radius:13px;background:#edf5ef;color:#2c684e}.fluency-mark small{font-size:9px;color:#668476}.fluency-tabs{display:flex;gap:7px;margin:18px 0 13px}.fluency-tabs button{display:flex;align-items:center;gap:6px;padding:9px 12px;border:1px solid var(--line,#e2e9e5);border-radius:9px;background:transparent;color:var(--muted,#71837e);font-size:10px;font-weight:800;cursor:pointer}.fluency-tabs button.active{background:#e8f2eb;border-color:#bfd8c7;color:#286348}.fluency-tools{display:grid;gap:10px;margin-bottom:13px}.fluency-search{display:flex;align-items:center;gap:8px;max-width:400px;padding:9px 11px;border:1px solid var(--line,#e1e9e5);border-radius:9px}.fluency-search input{width:100%;border:0;outline:0;background:transparent;color:inherit;font:inherit;font-size:11px}.fluency-categories{display:flex;gap:6px;overflow:auto;padding-bottom:5px}.fluency-categories button{white-space:nowrap;padding:6px 9px;border:1px solid var(--line,#e1e9e5);border-radius:20px;background:transparent;color:var(--muted,#71837e);font-size:9px;cursor:pointer}.fluency-categories button.active{background:#e8f2eb;color:#286348;border-color:#bfd8c7}.fluency-word-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.fluency-word-card{padding:13px;border:1px solid var(--line,#e5ebe7);border-radius:11px}.fluency-word-top{display:flex;justify-content:space-between;align-items:center}.fluency-word-top span,.fluency-sentence-card>span{font-size:8px;text-transform:uppercase;letter-spacing:.1em;font-weight:900;color:#71907e}.fluency-word-top button{border:0;background:transparent;color:#5f8d73;cursor:pointer}.fluency-word-card h3{font-size:16px;margin:5px 0}.fluency-word-card>p{font-size:10px;line-height:1.5;color:var(--muted,#71837e);min-height:30px;margin:0 0 8px}.fluency-word-card blockquote{margin:0;padding:8px;border-left:2px solid #8bb59a;background:#f5f8f5;color:#455f50;font-size:10px;line-height:1.55}.fluency-word-bottom{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-top:9px}.fluency-word-bottom small{font-size:8px;color:var(--muted,#7b8c85)}.fluency-word-bottom button{display:flex;align-items:center;gap:3px;border:0;background:transparent;color:#2e7253;font-size:9px;font-weight:800;cursor:pointer}.fluency-sentence-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.fluency-sentence-card{padding:13px;border:1px solid var(--line,#e5ebe7);border-radius:11px}.fluency-sentence-card p{font-size:11px;line-height:1.7;margin:8px 0 11px}.fluency-sentence-card>div{display:flex;gap:7px}.fluency-sentence-card button{display:flex;align-items:center;gap:5px;padding:6px 8px;border:1px solid var(--line,#e1e9e5);border-radius:7px;background:transparent;color:#3d7357;font-size:9px;cursor:pointer}.fluency-practice-note{display:flex;gap:10px;margin-top:16px;padding:13px;border-radius:11px;background:#eff6f0;color:#416b54;font-size:10px;line-height:1.7}.fluency-practice-note svg{flex-shrink:0}.fluency-practice-note p{margin:4px 0 0}@media(max-width:900px){.fluency-word-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:600px){.fluency-studio{padding:15px}.fluency-head{align-items:start}.fluency-mark{min-width:80px;padding:9px}.fluency-mark b{font-size:11px}.fluency-head h2{font-size:19px}.fluency-word-grid,.fluency-sentence-grid{grid-template-columns:1fr}}
+```
+
+
+---
+
+## FILE: `src/FluencyStudio.tsx`
+
+```tsx
+import {useMemo,useState} from 'react';
+import {BookOpen,Volume2,Search,MessageCircle,ChevronDown,ChevronUp,Sparkles} from 'lucide-react';
+import './FluencyStudio.css';
+const words=[
+['Academic','analyse','examine something carefully to understand it','The researcher analysed the survey responses before drawing a conclusion.','analyse data'],
+['Academic','assess','judge the quality, importance or value of something','Teachers assess progress through assignments, discussion and practical work.','assess performance'],
+['Academic','coherent','clear, logical and well organised','A coherent argument connects each claim to relevant evidence.','coherent argument'],
+['Academic','comprehensive','including all or nearly all important details','The report provides a comprehensive overview of the problem.','comprehensive review'],
+['Academic','demonstrate','show clearly through evidence or an example','The experiment demonstrates how temperature affects the reaction rate.','demonstrate ability'],
+['Academic','evaluate','consider evidence to make a reasoned judgement','Students should evaluate sources before citing them in an essay.','evaluate evidence'],
+['Academic','hypothesis','a proposed explanation that can be tested','The team developed a hypothesis and designed an experiment to test it.','test a hypothesis'],
+['Academic','interpret','explain the meaning of information','Readers must interpret the graph rather than simply repeat its figures.','interpret results'],
+['Academic','significant','important, meaningful or large enough to matter','The intervention produced a significant improvement in attendance.','significant impact'],
+['Academic','synthesise','combine ideas or evidence into a new understanding','A strong literature review synthesises findings from several studies.','synthesise research'],
+['Academic','valid','well founded, logical or supported by evidence','The conclusion is valid only if the measurements are reliable.','valid conclusion'],
+['Academic','reliable','consistently accurate or dependable','Reliable data allows researchers to compare results with confidence.','reliable evidence'],
+['Science','variable','a factor that can change in an experiment or situation','The researchers changed one variable while keeping the others constant.','independent variable'],
+['Science','observation','information gathered by carefully watching or measuring','One observation was that the solution changed colour.','make an observation'],
+['Science','mechanism','the process through which something happens','The study explains the mechanism by which plants absorb nutrients.','underlying mechanism'],
+['Science','evidence','information that supports or challenges a claim','The available evidence does not support that explanation.','supporting evidence'],
+['Science','molecule','a group of atoms bonded together','A water molecule contains two hydrogen atoms and one oxygen atom.','water molecule'],
+['Science','ecosystem','living organisms and their physical environment interacting','Pollution can disrupt the balance of an entire ecosystem.','fragile ecosystem'],
+['Science','gravity','the force that attracts objects towards one another','Gravity keeps planets in orbit around the Sun.','force of gravity'],
+['Science','circuit','a complete path through which electric current can flow','The bulb lights up when the circuit is closed.','electrical circuit'],
+['People & Society','perspective','a particular way of thinking about or viewing something','Listening to another perspective can change how we understand a conflict.','different perspective'],
+['People & Society','empathy','the ability to understand another person’s feelings','Empathy helps community workers respond respectfully to people’s needs.','show empathy'],
+['People & Society','behaviour','the way a person or group acts','Researchers observed how the environment influenced consumer behaviour.','human behaviour'],
+['People & Society','incentive','something that encourages a person to act','A small financial incentive may encourage households to recycle.','financial incentive'],
+['People & Society','inequality','an unfair difference in opportunity, status or resources','The programme aims to reduce inequality in access to education.','reduce inequality'],
+['People & Society','wellbeing','the state of being comfortable, healthy and content','Regular exercise can support physical and emotional wellbeing.','mental wellbeing'],
+['People & Society','community','people living in or connected to a particular area or interest','The community worked together to improve access to clean water.','local community'],
+['People & Society','sustainable','able to continue without exhausting resources or causing lasting harm','The school introduced a sustainable approach to managing waste.','sustainable development'],
+['Argument & Discussion','assert','state an idea or belief confidently','The author asserts that public transport should receive greater investment.','assert a claim'],
+['Argument & Discussion','challenge','question whether an idea or assumption is correct','New findings challenge the assumption that the method works in every setting.','challenge an assumption'],
+['Argument & Discussion','consequently','as a result of something','The roads were flooded; consequently, several schools closed temporarily.','consequently, the result'],
+['Argument & Discussion','contradict','say the opposite of, or conflict with, a statement','The second witness appeared to contradict the earlier account.','contradict a claim'],
+['Argument & Discussion','justify','give a good reason for a decision or action','The project leader must justify the use of the available budget.','justify a decision'],
+['Argument & Discussion','nevertheless','despite what has just been said','The task was difficult; nevertheless, the group completed it on time.','nevertheless, continue'],
+['Argument & Discussion','whereas','while showing a contrast between two things','Some learners prefer reading, whereas others learn more effectively through discussion.','whereas, in contrast'],
+['Argument & Discussion','plausible','seeming reasonable or likely to be true','The explanation is plausible, but further testing is required.','plausible explanation'],
+['Argument & Discussion','nuance','a small but important difference in meaning or feeling','The discussion revealed important nuances in the participants’ experiences.','subtle nuance'],
+['Work & Projects','allocate','distribute resources or responsibilities for a purpose','The team allocated tasks according to each member’s strengths.','allocate resources'],
+['Work & Projects','collaborate','work together towards a shared goal','Students collaborated to design a low-cost water filter.','collaborate effectively'],
+['Work & Projects','feasible','possible and practical in the circumstances','The group selected a feasible design that could be built with local materials.','feasible solution'],
+['Work & Projects','implement','put a plan or decision into action','The school will implement the new reading programme next term.','implement a strategy'],
+['Work & Projects','milestone','an important stage or event in a longer project','Completing the prototype was a major milestone for the team.','reach a milestone'],
+['Work & Projects','prioritise','decide which tasks are most important','We must prioritise safety before beginning the construction work.','prioritise tasks'],
+['Work & Projects','prototype','an early model used to test an idea','The students built a prototype before producing the final device.','build a prototype'],
+['Work & Projects','refine','improve something by making small changes','The team refined its presentation after receiving feedback.','refine an argument'],
+['Work & Projects','resourceful','good at finding practical ways to solve problems','A resourceful team can adapt when materials are limited.','resourceful approach'],
+['Work & Projects','outcome','the result of an action or process','The final outcome depended on planning, teamwork and careful testing.','measurable outcome'],
+['Precision & Description','abundant','existing in large quantities','The region has abundant sunlight for solar energy projects.','abundant resources'],
+['Precision & Description','ambiguous','unclear because it can have more than one meaning','The instructions were ambiguous, so the students asked for clarification.','ambiguous wording'],
+['Precision & Description','meticulous','very careful and attentive to detail','The laboratory assistant kept meticulous records of every measurement.','meticulous attention'],
+['Precision & Description','resilient','able to recover after difficulty','A resilient community can organise support after a natural disaster.','resilient community'],
+['Precision & Description','versatile','able to be used for many different purposes','A versatile tool can support several stages of the project.','versatile skill'],
+['Precision & Description','predominantly','mainly or mostly','The survey participants were predominantly young adults.','predominantly rural'],
+['Precision & Description','inevitable','certain to happen and impossible to avoid','Some uncertainty is inevitable when a project involves new technology.','inevitable change']
+] as const;
+const sentences=[
+['Giving an opinion','From my perspective, the most effective way to address this issue is to combine practical action with long-term planning.'],
+['Giving an opinion','I would argue that the benefits outweigh the disadvantages, provided that the programme is implemented carefully.'],
+['Explaining a reason','One important reason for this is that access to reliable information enables people to make informed decisions.'],
+['Explaining a reason','This matters because a solution that appears affordable at first may create additional costs over time.'],
+['Adding an example','For instance, a school could establish a small demonstration garden where learners test different irrigation methods.'],
+['Adding an example','A useful example can be seen in community recycling initiatives, where residents cooperate to reduce household waste.'],
+['Comparing ideas','Whereas individual work encourages independence, group projects allow learners to exchange knowledge and challenge assumptions.'],
+['Comparing ideas','Both approaches have value; however, the most appropriate choice depends on the project’s purpose and available resources.'],
+['Cause and effect','Because the team collected consistent measurements, it was able to identify a pattern that had previously gone unnoticed.'],
+['Cause and effect','Limited access to clean water can affect public health, school attendance and local economic activity.'],
+['Qualifying a claim','Although this approach may be effective in urban areas, it should be adapted to the needs of rural communities.'],
+['Qualifying a claim','The findings are promising; nevertheless, a larger sample would be needed before making a general conclusion.'],
+['Developing an argument','This evidence supports the proposal because it demonstrates a clear connection between the intervention and the observed improvement.'],
+['Developing an argument','A further consideration is whether the solution can be maintained after the initial funding has ended.'],
+['Describing a process','First, the group identifies the problem; next, it gathers evidence, tests possible solutions and evaluates the results.'],
+['Describing a process','Once the prototype has been assembled, the students can test its performance under realistic conditions.'],
+['Reflecting on learning','The most valuable lesson I learned was that careful preparation makes it easier to respond when unexpected difficulties arise.'],
+['Reflecting on learning','If I were to repeat the project, I would collect baseline data earlier and involve community members in the planning stage.'],
+['Concluding clearly','Overall, the proposal offers a practical response, but its success will depend on consistent monitoring and community participation.'],
+['Concluding clearly','For these reasons, I believe the initiative is worth pursuing, especially if its results are reviewed transparently.'],
+['Complex sentence practice','Even though the original design was inexpensive, the team modified it because the first test revealed a safety concern.'],
+['Complex sentence practice','Students who explain a concept in their own words often discover which parts they understand and which require further study.'],
+['Complex sentence practice','The project succeeded not simply because the members worked hard, but because they communicated regularly and shared responsibility.'],
+['Academic description','The chart illustrates a gradual increase in participation, followed by a period of relative stability.'],
+['Academic description','The results suggest a possible relationship between regular practice and improved confidence, although they do not establish causation.'],
+['Academic description','The photograph depicts several volunteers working together to restore a section of land near a residential area.'],
+['Problem solving','Rather than treating the symptoms alone, the team investigated the underlying causes before proposing an intervention.'],
+['Problem solving','A realistic solution should be affordable, accessible to the intended users and suitable for the local environment.'],
+['Fluent transitions','Having considered the main advantages, it is also necessary to acknowledge the limitations of this approach.'],
+['Fluent transitions','In addition to improving efficiency, the redesigned process could make the service more accessible to people with limited mobility.']
+] as const;
+function speak(t:string){if(!('speechSynthesis'in window))return;window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='en-US';window.speechSynthesis.speak(u);}
+export default function FluencyStudio(){const [mode,setMode]=useState<'words'|'sentences'>('words');const [category,setCategory]=useState('All');const [query,setQuery]=useState('');const [opened,setOpened]=useState<string[]>([]);
+ const categories=['All',...Array.from(new Set(words.map(w=>w[0])))];
+ const filtered=useMemo(()=>words.filter(w=>(category==='All'||w[0]===category)&&w.slice(1).join(' ').toLowerCase().includes(query.toLowerCase())),[category,query]);
+ const toggle=(w:string)=>setOpened(v=>v.includes(w)?v.filter(x=>x!==w):[...v,w]);
+ return <section className="fluency-studio"><div className="fluency-head"><div><span className="fluency-kicker">ISOMO FLUENCY STUDIO</span><h2>Move from knowing words to expressing ideas.</h2><p>Study vocabulary in context, learn natural word partnerships and practise complete sentences that help you explain, compare, argue and reflect.</p></div><div className="fluency-mark"><Sparkles size={25}/><b>{words.length} words</b><small>{sentences.length} model sentences</small></div></div>
+ <div className="fluency-tabs"><button className={mode==='words'?'active':''} onClick={()=>setMode('words')}><BookOpen size={15}/> Vocabulary bank</button><button className={mode==='sentences'?'active':''} onClick={()=>setMode('sentences')}><MessageCircle size={15}/> Sentence builder</button></div>
+ {mode==='words'?<><div className="fluency-tools"><div className="fluency-search"><Search size={15}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search words, meanings or examples…"/></div><div className="fluency-categories">{categories.map(c=><button key={c} className={category===c?'active':''} onClick={()=>setCategory(c)}>{c}</button>)}</div></div><div className="fluency-word-grid">{filtered.map(w=><article className="fluency-word-card" key={w[1]}><div className="fluency-word-top"><span>{w[0]}</span><button onClick={()=>speak(w[1])} aria-label={'Hear '+w[1]}><Volume2 size={16}/></button></div><h3>{w[1]}</h3><p>{opened.includes(w[1])?w[2]:'Tap “meaning” to reveal the definition.'}</p><blockquote>{w[3]}</blockquote><div className="fluency-word-bottom"><small>Common phrase: <b>{w[4]}</b></small><button onClick={()=>toggle(w[1])}>{opened.includes(w[1])?'Hide meaning':'Meaning'} {opened.includes(w[1])?<ChevronUp size={13}/>:<ChevronDown size={13}/>}</button></div></article>)}</div></>:<div className="fluency-sentence-grid">{sentences.map((s,i)=><article key={i} className="fluency-sentence-card"><span>{s[0]}</span><p>{s[1]}</p><div><button onClick={()=>speak(s[1])}><Volume2 size={14}/> Listen</button><button onClick={()=>navigator.clipboard?.writeText(s[1])}>Copy model</button></div></article>)}</div>}
+ <div className="fluency-practice-note"><Sparkles size={17}/><div><b>Make every sentence your own.</b><p>Read the model aloud, replace its topic with one from your life, then expand it with a reason, an example and a consequence. Record yourself if possible. Aim to communicate a complete thought rather than inserting advanced words without a clear purpose.</p></div></div>
+ </section>;
+}
+
+```
+
+
+---
+
+## FILE: `src/LanguageLearning.css`
+
+```css
+/* Generated using AppDeploy UI skill */
+.language-learning-page{max-width:1100px;margin:0 auto;color:var(--ink,#294552)}
+.language-game-top{display:flex;align-items:center;justify-content:space-between;gap:22px;padding:28px 30px;border-radius:20px;background:radial-gradient(circle at 8% 110%,#3e806c 0,transparent 42%),linear-gradient(120deg,#183d39,#245d50);color:white;box-shadow:0 14px 34px #183e3026}
+.language-eyebrow{display:block;color:#6b927f;font-size:9px;font-weight:900;letter-spacing:.17em;text-transform:uppercase}
+.language-game-top .language-eyebrow{color:#c5e5d2}
+.language-game-top h1{margin:9px 0 7px;font-size:clamp(25px,3.6vw,38px);letter-spacing:-.035em}
+.language-game-top p{margin:0;color:#d6e8df;font-size:12px}
+.language-game-stats{display:flex;gap:9px;flex-shrink:0}
+.language-game-stats div{display:grid;justify-items:center;gap:3px;min-width:64px;padding:11px 9px;border:1px solid #ffffff25;border-radius:13px;background:#ffffff12}
+.language-game-stats svg{width:17px;height:17px;color:#f3bd69}.language-game-stats strong{font-size:18px}.language-game-stats small{color:#d2e4dc;font-size:9px}
+.language-course-bar{display:flex;align-items:end;gap:18px;margin:17px 0 28px;padding:15px 17px;border:1px solid var(--line,#e0e8e5);border-radius:14px;background:var(--surface,#fff)}
+.language-course-bar label{display:grid;gap:6px;min-width:200px}.language-course-bar label span,.language-course-progress span{color:var(--muted,#82918f);font-size:9px;font-weight:800;letter-spacing:.1em}
+.language-course-bar select{padding:8px 10px;border:1px solid var(--line,#dfe8e4);border-radius:9px;background:var(--surface,#fff);color:var(--ink,#294552);font:inherit;font-size:12px}
+.language-course-progress{flex:1;min-width:90px}.language-course-progress>div:first-child{display:flex;justify-content:space-between;margin-bottom:8px}.language-course-progress b{font-size:11px;color:var(--ink,#294552)}
+.language-progress-track,.language-lesson-progress>div{height:8px;overflow:hidden;border-radius:20px;background:#e8efeb}.language-progress-track i,.language-lesson-progress i{display:block;height:100%;border-radius:20px;background:linear-gradient(90deg,#65a87c,#2d8062);transition:width .35s ease}
+.language-pack-btn,.language-completion>button{display:flex;align-items:center;justify-content:center;gap:7px;padding:10px 13px;border:0;border-radius:10px;background:#e9f3ec;color:#285d48;font-size:11px;font-weight:800;cursor:pointer}
+.language-path-heading{display:flex;align-items:end;justify-content:space-between;margin-bottom:10px}.language-path-heading h2{margin:5px 0;font-size:22px}.language-path-heading p{margin:0;color:var(--muted,#82918f);font-size:11px}
+.language-reset-btn{display:flex;align-items:center;gap:5px;padding:7px 9px;border:1px solid var(--line,#e2e9e6);border-radius:8px;background:var(--surface,#fff);color:var(--muted,#7a8c88);font-size:10px;cursor:pointer}
+.language-path-wrap{position:relative;max-width:720px;margin:0 auto;padding:8px 10px 20px}
+.language-path-line{position:absolute;top:36px;bottom:46px;left:50%;width:8px;transform:translateX(-50%);border-radius:9px;background:repeating-linear-gradient(to bottom,#d9e8df 0 13px,transparent 13px 23px)}
+.language-path-row{position:relative;display:grid;grid-template-columns:1fr 110px 1fr;align-items:center;min-height:145px}
+.language-path-row.left .language-unit-meta{grid-column:1;text-align:right;align-items:flex-end}.language-path-row.left .language-unit-node{grid-column:2;grid-row:1}.language-path-row.left .language-unit-xp{grid-column:3}
+.language-path-row.right .language-unit-meta{grid-column:3;grid-row:1;text-align:left;align-items:flex-start}.language-path-row.right .language-unit-node{grid-column:2;grid-row:1}.language-path-row.right .language-unit-xp{grid-column:1;grid-row:1;justify-self:end}
+.language-unit-meta{display:flex;flex-direction:column;gap:5px;padding:12px}.language-unit-meta small{color:#7a9a87;font-size:9px;font-weight:900;letter-spacing:.13em}.language-unit-meta strong{font-size:15px}.language-unit-meta span{color:var(--muted,#84928e);font-size:10px}.language-unit-meta em{display:flex;align-items:center;gap:4px;color:#39815e;font-size:10px;font-style:normal;font-weight:800}
+.language-unit-node{position:relative;z-index:1;display:grid;place-items:center;width:76px;height:76px;justify-self:center;border:5px solid #e6efe9;border-radius:50%;background:#fff;color:#396b53;box-shadow:0 5px 0 #cbdcd0,0 8px 18px #264b3512;font-size:30px;cursor:pointer;transition:transform .18s,box-shadow .18s}
+.language-unit-node:hover:not(:disabled){transform:translateY(-4px);box-shadow:0 9px 0 #cbdcd0,0 13px 20px #264b3520}.language-unit-node.active{border-color:#b6dfc4;background:#4c9b6e;color:white;box-shadow:0 6px 0 #347b53,0 9px 20px #264b3522}.language-unit-node.done{border-color:#c6e8d0;background:#e5f4e9;color:#2b8852}.language-unit-node.locked{border-color:#e8ecea;background:#f1f3f2;color:#a9b3ae;cursor:not-allowed;box-shadow:0 5px 0 #dce2de}
+.language-unit-node i{position:absolute;inset:-10px;border:2px dashed #77b58c;border-radius:50%;animation:language-pulse 2.2s infinite}
+@keyframes language-pulse{0%,100%{transform:scale(.95);opacity:.5}50%{transform:scale(1.07);opacity:1}}
+.language-unit-xp{display:flex;align-items:center;gap:4px;color:#a27a35;font-size:10px;font-weight:800}.language-unit-xp svg{color:#e1b34d}
+.language-quest-footer{display:flex;align-items:center;gap:10px;max-width:680px;margin:8px auto 0;padding:13px 15px;border-radius:12px;background:#eff6f0;color:#577463;font-size:11px;line-height:1.5}.language-quest-footer svg{flex-shrink:0;color:#5a9a71}
+.language-lesson-screen{max-width:700px;margin:0 auto 36px;min-height:450px}
+.language-lesson-toolbar{display:flex;align-items:center;gap:13px;margin:10px 0 34px}.language-lesson-toolbar>button{border:0;background:none;color:var(--muted,#82918f);font-size:11px;font-weight:700;cursor:pointer}.language-lesson-progress{display:flex;align-items:center;gap:10px;flex:1}.language-lesson-progress>div{height:9px;flex:1;overflow:hidden;border-radius:10px;background:#e8efeb}.language-lesson-progress span{color:var(--muted,#82918f);font-size:10px;white-space:nowrap}.language-hearts{display:flex;gap:3px}
+.language-question-card{padding:25px 24px 28px;border:1px solid var(--line,#e2e9e6);border-radius:19px;background:var(--surface,#fff);box-shadow:0 12px 35px #244d3610;animation:language-card-in .28s ease both}
+@keyframes language-card-in{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:translateY(0)}}
+.language-question-card h2{margin:12px 0 22px;font-size:23px;letter-spacing:-.025em}
+.language-prompt-word{display:flex;align-items:center;justify-content:center;gap:13px;min-height:100px;margin-bottom:19px;border-radius:14px;background:#eff6f0;color:#285d48;font-size:27px;font-weight:900}
+.language-prompt-word button{display:grid;place-items:center;width:34px;height:34px;border:1px solid #d2e5d8;border-radius:50%;background:white;color:#3f8a62;cursor:pointer}
+.language-answer-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.language-answer-grid button{min-height:54px;padding:12px;border:2px solid var(--line,#e3eae6);border-bottom-width:4px;border-radius:12px;background:var(--surface,#fff);color:var(--ink,#34525c);font-size:13px;font-weight:750;cursor:pointer;transition:background .15s,border-color .15s}.language-answer-grid button:hover:not(:disabled){border-color:#8cbaa0;background:#f5faf6}.language-answer-grid button.correct{border-color:#64ae7b;background:#eaf6ed;color:#286d45}.language-answer-grid button.incorrect{border-color:#e18b83;background:#fff0ef;color:#a64640}
+.language-answer-feedback{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:18px;padding:14px;border-radius:12px}.language-answer-feedback.correct{background:#eaf6ed;color:#286d45}.language-answer-feedback.wrong{background:#fff2e9;color:#9b6039}.language-answer-feedback>div{display:grid;gap:4px}.language-answer-feedback b{font-size:13px}.language-answer-feedback span{font-size:10px}.language-answer-feedback button{display:flex;align-items:center;gap:4px;padding:9px 11px;border:0;border-radius:9px;background:#2f7854;color:#fff;font-size:10px;font-weight:800;white-space:nowrap;cursor:pointer}
+.language-completion{display:flex;flex-direction:column;align-items:center;padding:50px 20px;text-align:center;border:1px solid var(--line,#e2e9e6);border-radius:20px;background:var(--surface,#fff)}.language-completion-medal{display:grid;place-items:center;width:92px;height:92px;margin-bottom:18px;border-radius:50%;background:#fff2ce;color:#c18a24;box-shadow:0 7px 0 #f0dfb7}.language-completion h2{margin:9px 0;font-size:30px}.language-completion p{color:var(--muted,#82918f);font-size:12px}.language-earned-xp{display:flex;align-items:center;gap:6px;margin:12px 0 20px;color:#aa7a25;font-weight:900}.language-completion>button{background:#2f7854;color:#fff}
+.language-tools-section{margin:35px 0 20px;padding-top:20px;border-top:1px solid var(--line,#e2e9e6)}.language-tools-section h2{margin:5px 0;font-size:19px}.language-tools-section p{margin:0 0 14px;color:var(--muted,#82918f);font-size:11px}.language-tools-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.language-tools-grid a{display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px 8px;padding:13px;border:1px solid var(--line,#e2e9e6);border-radius:11px;color:var(--ink,#294552);text-decoration:none;background:var(--surface,#fff)}.language-tools-grid a strong{font-size:11px}.language-tools-grid a span{grid-column:1;color:var(--muted,#84928e);font-size:9px}.language-tools-grid a svg{grid-column:2;grid-row:1/3;color:#71927e}.language-tools-grid a:hover{border-color:#8db79b;background:#f5faf6}
+@media(max-width:760px){.language-game-top{align-items:flex-start;flex-direction:column}.language-game-stats{width:100%;justify-content:space-between}.language-course-bar{align-items:stretch;flex-direction:column;gap:12px}.language-course-bar label{min-width:0}.language-pack-btn{width:100%}.language-tools-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.language-game-top{padding:21px}.language-path-row{grid-template-columns:1fr 82px 1fr;min-height:128px}.language-unit-node{width:65px;height:65px;font-size:25px}.language-unit-meta{padding:7px}.language-unit-meta strong{font-size:12px}.language-unit-meta span{font-size:9px}.language-unit-xp{font-size:8px}.language-question-card{padding:20px 14px}.language-question-card h2{font-size:19px}.language-answer-grid{gap:8px}.language-answer-grid button{min-height:50px;padding:8px;font-size:11px}.language-lesson-toolbar{gap:7px}.language-hearts{gap:0}.language-tools-grid{grid-template-columns:1fr}}
+
+```
+
+
+---
+
+## FILE: `src/LanguageLearning.tsx`
+
+```tsx
+import { useMemo, useState } from 'react';
+import { Award, BookOpen, Check, CheckCircle2, ChevronRight, Download, Flame, Heart, LockKeyhole, RotateCcw, Sparkles, Star, Volume2, Zap } from 'lucide-react';
+import './LanguageLearning.css';
+import FluencyStudio from './FluencyStudio';
+
+type Lang = 'rw'|'sw'|'fr'|'es'|'zh-CN';
+const languages = [
+ {code:'rw' as const,name:'Kinyarwanda',native:'Ikinyarwanda',flag:'🇷🇼',color:'#287b55',greeting:'Muraho'},
+ {code:'sw' as const,name:'Swahili',native:'Kiswahili',flag:'🌍',color:'#2584a0',greeting:'Habari'},
+ {code:'fr' as const,name:'French',native:'Français',flag:'🇫🇷',color:'#536cbb',greeting:'Bonjour'},
+ {code:'es' as const,name:'Spanish',native:'Español',flag:'🇪🇸',color:'#c47a31',greeting:'Hola'},
+ {code:'zh-CN' as const,name:'Chinese',native:'中文',flag:'🇨🇳',color:'#bf5148',greeting:'你好'},
+];
+const meanings: Record<string,string> = {greeting:'Hello',thanks:'Thank you',please:'Please',yes:'Yes',no:'No',goodbye:'Goodbye',morning:'Good morning',water:'Water',book:'Book',school:'School',teacher:'Teacher',student:'Student',learn:'To learn',help:'Help',today:'Today',tomorrow:'Tomorrow',family:'Family',friend:'Friend',food:'Food',home:'Home',question:'Question',answer:'Answer'};
+const keys=Object.keys(meanings);
+const units: Record<Exclude<Lang,'en'>,Record<string,string>> = {
+ rw:{greeting:'Muraho',thanks:'Murakoze',please:'Nyamuneka',yes:'Yego',no:'Oya',goodbye:'Murabeho',morning:'Mwaramutse',water:'Amazi',book:'Igitabo',school:'Ishuri',teacher:'Umwarimu',student:'Umunyeshuri',learn:'Kwiga',help:'Ubufasha',today:'Uyu munsi',tomorrow:'Ejo',family:'Umuryango',friend:'Inshuti',food:'Ibiryo',home:'Urugo',question:'Ikibazo',answer:'Igisubizo'},
+ sw:{greeting:'Jambo',thanks:'Asante',please:'Tafadhali',yes:'Ndiyo',no:'Hapana',goodbye:'Kwaheri',morning:'Habari za asubuhi',water:'Maji',book:'Kitabu',school:'Shule',teacher:'Mwalimu',student:'Mwanafunzi',learn:'Kujifunza',help:'Msaada',today:'Leo',tomorrow:'Kesho',family:'Familia',friend:'Rafiki',food:'Chakula',home:'Nyumbani',question:'Swali',answer:'Jibu'},
+ fr:{greeting:'Bonjour',thanks:'Merci',please:'S’il vous plaît',yes:'Oui',no:'Non',goodbye:'Au revoir',morning:'Bonjour',water:'Eau',book:'Livre',school:'École',teacher:'Enseignant',student:'Élève',learn:'Apprendre',help:'Aide',today:'Aujourd’hui',tomorrow:'Demain',family:'Famille',friend:'Ami',food:'Nourriture',home:'Maison',question:'Question',answer:'Réponse'},
+ es:{greeting:'Hola',thanks:'Gracias',please:'Por favor',yes:'Sí',no:'No',goodbye:'Adiós',morning:'Buenos días',water:'Agua',book:'Libro',school:'Escuela',teacher:'Docente',student:'Estudiante',learn:'Aprender',help:'Ayuda',today:'Hoy',tomorrow:'Mañana',family:'Familia',friend:'Amigo / amiga',food:'Comida',home:'Casa',question:'Pregunta',answer:'Respuesta'},
+ 'zh-CN':{greeting:'你好',thanks:'谢谢',please:'请',yes:'是的',no:'不',goodbye:'再见',morning:'早上好',water:'水',book:'书',school:'学校',teacher:'老师',student:'学生',learn:'学习',help:'帮助',today:'今天',tomorrow:'明天',family:'家庭',friend:'朋友',food:'食物',home:'家',question:'问题',answer:'答案'}
+};
+const resources=[{name:'Duolingo',desc:'Gamified bite-sized lessons',url:'https://www.duolingo.com/'},{name:'Forvo',desc:'Native-speaker pronunciation',url:'https://forvo.com/'},{name:'Wiktionary',desc:'Dictionary and word forms',url:'https://www.wiktionary.org/'},{name:'Google Translate',desc:'Translation and speech',url:'https://translate.google.com/'},{name:'Anki',desc:'Spaced-repetition flashcards',url:'https://apps.ankiweb.net/'},{name:'Language Transfer',desc:'Free audio courses',url:'https://www.languagetransfer.org/'}];
+const courseUnits=[{title:'First words',sub:'Greetings and introductions',icon:'👋',words:['greeting','thanks','please','yes','no']},{title:'Everyday life',sub:'People, places and things',icon:'🏡',words:['home','family','friend','food','water']},{title:'At school',sub:'Learning and the classroom',icon:'🎒',words:['school','teacher','student','book','learn']},{title:'Time & questions',sub:'Talk about your day',icon:'⏰',words:['morning','today','tomorrow','question','answer']},{title:'Conversation',sub:'Put your new words to work',icon:'💬',words:['greeting','please','thanks','help','goodbye']}];
+
+const langLabel=(code:Lang)=>languages.find(l=>l.code===code)!;
+const targetWord=(lang:Lang,key:string)=>units[lang][key];
+function speak(text:string,code:string){if(!('speechSynthesis'in window))return;window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang=code==='zh-CN'?'zh-CN':code==='rw'?'rw-RW':code==='sw'?'sw-KE':code;window.speechSynthesis.speak(u);}
+function downloadPack(lang:Lang){
+ const l=langLabel(lang);const target=(k:string)=>targetWord(lang,k);
+ const rows=keys.map((k,i)=>'<tr><td>'+(i+1)+'</td><td>'+meanings[k]+'</td><td>'+target(k)+'</td></tr>').join('');
+ const phrases=[['Hello',target('greeting')],['Thank you',target('thanks')],['Please',target('please')],['Yes / No',target('yes')+' / '+target('no')],['Goodbye',target('goodbye')]];
+ const phraseRows=phrases.map(p=>'<tr><td>'+p[0]+'</td><td>'+p[1]+'</td></tr>').join('');
+ const html='<!doctype html><html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>ISOMO '+l.name+' Study Pack</title><style>body{font:16px/1.65 Georgia,serif;max-width:900px;margin:40px auto;padding:0 22px;color:#203849}h1,h2{font-family:Georgia,serif;color:#234f45}table{width:100%;border-collapse:collapse;margin:18px 0}td,th{border:1px solid #d9e2df;padding:9px;text-align:left}th{background:#edf4f0}li{margin:7px 0}a{color:#176b8b}.note{background:#f2f6f4;padding:14px;border-radius:10px}button{padding:10px 14px;border:0;border-radius:8px;background:#234f45;color:white}@media print{button{display:none}body{margin:0}}</style><body><button onclick="window.print()">Print / Save as PDF</button><h1>ISOMO '+l.name+' Learning Pack</h1><p><b>Course:</b> Beginner foundations · <b>Study path:</b> 5 units · <b>Focus:</b> vocabulary, pronunciation, recall and everyday communication.</p><h2>1. Core vocabulary</h2><table><tr><th>#</th><th>English</th><th>'+l.name+'</th></tr>'+rows+'</table><h2>2. Useful expressions</h2><table><tr><th>English</th><th>'+l.name+'</th></tr>'+phraseRows+'</table><h2>3. Five-unit learning path</h2><ol>'+courseUnits.map(u=>'<li><b>'+u.title+'</b> — '+u.sub+'</li>').join('')+'</ol><h2>4. Grammar and communication checklist</h2><ul><li>Learn personal pronouns and forms of address.</li><li>Practise simple present, past and future expressions.</li><li>Build clear everyday sentences.</li><li>Practise asking questions and requesting clarification.</li><li>Study agreement, word order and sound patterns specific to the language.</li></ul><h2>5. Practice tasks</h2><ol><li>Write a five-line self-introduction.</li><li>Translate all 22 words from memory, then check the vocabulary table.</li><li>Record yourself saying ten words and compare with native-speaker examples.</li><li>Write a short dialogue between a learner and a teacher.</li><li>Review after one day, three days and one week.</li></ol><h2>6. Clickable learning tools</h2><ul>'+resources.map(r=>'<li><a href="'+r.url+'" target="_blank" rel="noopener">'+r.name+'</a> — '+r.desc+'</li>').join('')+'</ul><p class="note">Translations and expressions can vary by region and context. Confirm important phrases with a fluent speaker or trusted dictionary. Some language speech voices may not be installed on your device.</p><p>ISOMO Prep Center · Learn with purpose. Lead with confidence.</p></body></html>';
+ const blob=new Blob([html],{type:'text/html;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='ISOMO-'+l.name.replace(/[^a-z0-9]/gi,'-')+'-Study-Pack.html';a.click();URL.revokeObjectURL(url);
+}
+export default function LanguageLearning(){
+ const [language,setLanguage]=useState<Lang>(()=>{const saved=localStorage.getItem('isomo_learning_language') as Lang|null;return saved&&saved!=='en'&&['rw','sw','fr','es','zh-CN'].includes(saved)?saved:'rw';});
+ const [completed,setCompleted]=useState<string[]>(()=>JSON.parse(localStorage.getItem('isomo_language_completed')||'[]'));
+ const [xp,setXp]=useState(()=>Number(localStorage.getItem('isomo_language_xp')||0));
+ const [streak]=useState(()=>Number(localStorage.getItem('isomo_language_streak')||1));
+ const [activeUnit,setActiveUnit]=useState<number|null>(null);
+ const [question,setQuestion]=useState(0);const [selected,setSelected]=useState<string|null>(null);const [hearts,setHearts]=useState(5);const [lessonDone,setLessonDone]=useState(false);const [feedback,setFeedback]=useState<'correct'|'wrong'|null>(null);
+ const lang=langLabel(language);const unit=activeUnit===null?null:courseUnits[activeUnit];const lessonKeys=unit?.words||[];const current=lessonKeys[question]||'greeting';const choices=useMemo(()=>{const correct=targetWord(language,current);const distractors=keys.filter(k=>k!==current).map(k=>targetWord(language,k));const unique=Array.from(new Set(distractors)).filter(x=>x!==correct);const shuffled=unique.sort(()=>Math.random()-.5).slice(0,3);return [...shuffled,correct].sort(()=>Math.random()-.5);},[current,language]);
+ const progress=courseUnits.filter((_,i)=>completed.includes(language+':'+i)).length;
+ const selectLanguage=(code:Lang)=>{setLanguage(code);localStorage.setItem('isomo_learning_language',code);setActiveUnit(null);setQuestion(0);setSelected(null);setFeedback(null);setLessonDone(false);setHearts(5);};
+ const startLesson=(i:number)=>{setActiveUnit(i);setQuestion(0);setSelected(null);setFeedback(null);setLessonDone(false);setHearts(5);};
+ const answer=(value:string)=>{if(selected||feedback)return;setSelected(value);if(value===targetWord(language,current)){setFeedback('correct');setXp(v=>{const n=v+10;localStorage.setItem('isomo_language_xp',String(n));return n;});}else{setFeedback('wrong');setHearts(v=>Math.max(0,v-1));}};
+ const next=()=>{if(question<lessonKeys.length-1){setQuestion(v=>v+1);setSelected(null);setFeedback(null);}else{const id=language+':'+activeUnit!;const nextCompleted=completed.includes(id)?completed:[...completed,id];setCompleted(nextCompleted);localStorage.setItem('isomo_language_completed',JSON.stringify(nextCompleted));setXp(v=>{const n=v+50;localStorage.setItem('isomo_language_xp',String(n));return n;});setLessonDone(true);}};
+ const backToPath=()=>{setActiveUnit(null);setSelected(null);setFeedback(null);setLessonDone(false);};
+ const resetProgress=()=>{if(!window.confirm('Reset language course progress on this device?'))return;const rest=completed.filter(x=>!x.startsWith(language+':'));setCompleted(rest);localStorage.setItem('isomo_language_completed',JSON.stringify(rest));};
+ return <div className="page language-learning-page">
+  <div className="language-game-top"><div><span className="language-eyebrow">ISOMO LANGUAGE QUEST</span><h1>Learn languages through English.</h1><p>English is the reference language for every course. Choose a target language, follow the path and build confidence step by step.</p></div><div className="language-game-stats"><div><Flame/><strong>{streak}</strong><small>day streak</small></div><div><Zap/><strong>{xp}</strong><small>total XP</small></div><div><Heart/><strong>{hearts}</strong><small>hearts</small></div></div></div>
+  <div className="language-course-bar"><label><span>YOUR COURSE</span><select value={language} onChange={e=>selectLanguage(e.target.value as Lang)}>{languages.map(l=><option key={l.code} value={l.code}>{l.flag} {l.name} · {l.native}</option>)}</select></label><div className="language-course-progress"><div><span>Course progress</span><b>{progress}/{courseUnits.length} units</b></div><div className="language-progress-track"><i style={{width:(progress/courseUnits.length*100)+'%'}}/></div></div><button className="language-pack-btn" onClick={()=>downloadPack(language)}><Download size={16}/> Study pack</button></div>
+  {activeUnit===null?<><div className="language-path-heading"><div><span className="language-eyebrow">LEARNING PATH</span><h2>{lang.flag} {lang.name} course</h2><p>English is the reference language throughout. Read the English prompt and choose its correct translation.</p></div><button className="language-reset-btn" onClick={resetProgress}><RotateCcw size={14}/> Reset course</button></div><div className="language-path-wrap"><div className="language-path-line"/>{courseUnits.map((u,i)=>{const done=completed.includes(language+':'+i);const locked=i>0&&!completed.includes(language+':'+(i-1));const active=!locked&&!done;return <div className={'language-path-row '+(i%2?'right':'left')} key={u.title}><div className="language-unit-meta"><small>UNIT {String(i+1).padStart(2,'0')}</small><strong>{u.title}</strong><span>{u.sub}</span>{done&&<em><CheckCircle2 size={13}/> Completed</em>}</div><button disabled={locked} className={'language-unit-node '+(done?'done':active?'active':'locked')} onClick={()=>startLesson(i)} aria-label={u.title+(locked?' locked':'')}><span>{done?<Check size={28}/>:locked?<LockKeyhole size={24}/>:u.icon}</span>{active&&<i/>}</button><div className="language-unit-xp"><Star size={13}/> +50 XP</div></div>;})}</div><div className="language-quest-footer"><Sparkles/><span><b>Tip:</b> Practise a little every day. Repeating short lessons helps new words stick.</span></div></>:<div className="language-lesson-screen">
+   <div className="language-lesson-toolbar"><button onClick={backToPath}>← Exit lesson</button><div className="language-lesson-progress"><div><i style={{width:(lessonDone?100:(question/lessonKeys.length)*100)+'%'}}/></div><span>{lessonDone?'Complete':question+1+' / '+lessonKeys.length}</span></div><div className="language-hearts">{Array.from({length:5},(_,i)=><Heart key={i} fill={i<hearts?'#ed7774':'none'} color={i<hearts?'#ed7774':'#c5ced0'} size={19}/>)}</div></div>
+   {lessonDone?<div className="language-completion"><div className="language-completion-medal"><Award size={48}/></div><span className="language-eyebrow">LEVEL COMPLETE</span><h2>Brilliant work!</h2><p>You finished {unit?.title}. Every lesson makes you stronger.</p><div className="language-earned-xp"><Zap/> +50 XP earned</div><button onClick={backToPath}>Continue learning <ChevronRight size={17}/></button></div>:<div className="language-question-card"><span className="language-eyebrow">{unit?.icon} {unit?.title} · WORD {question+1} OF {lessonKeys.length}</span><h2>Choose the correct {lang.name} translation.</h2><div className="language-prompt-word">{meanings[current]}<button onClick={()=>speak(meanings[current],'en')} aria-label="Hear prompt"><Volume2 size={18}/></button></div><div className="language-answer-grid">{choices.map(choice=><button key={choice} disabled={!!feedback} className={feedback&&choice===targetWord(language,current)?'correct':feedback==='wrong'&&choice===selected?'incorrect':''} onClick={()=>answer(choice)}>{choice}</button>)}</div>{feedback&&<div className={'language-answer-feedback '+feedback}><div><b>{feedback==='correct'?'Excellent!':'Not quite!'}</b><span>{feedback==='correct'?'You earned 10 XP.': 'Correct answer: '+targetWord(language,current)+' ('+meanings[current]+'). '+(hearts===0?'You are out of hearts. You can still continue practising.':'Try the next word!')}</span></div><button onClick={next}>{question===lessonKeys.length-1?'Finish lesson':'Continue'} <ChevronRight size={17}/></button></div>}</div>}
+  </div>}
+  <FluencyStudio />
+  <section className="language-tools-section"><div><span className="language-eyebrow">EXTRA PRACTICE</span><h2>Keep your learning streak alive</h2><p>Explore trusted tools for pronunciation, dictionaries and extra practice.</p></div><div className="language-tools-grid">{resources.map(r=><a key={r.name} href={r.url} target="_blank" rel="noreferrer"><strong>{r.name}</strong><span>{r.desc}</span><ChevronRight size={15}/></a>)}</div></section>
+ </div>;
+}
+
+```
+
+
+---
+
+## FILE: `src/LearningToolkit.tsx`
+
+```tsx
+import { useEffect, useMemo, useState } from 'react';
+import { Activity, BookOpen, Brain, CalendarCheck, CheckCircle2, Download, Languages, MonitorDown, RotateCcw, Settings2, Target, Volume2 } from 'lucide-react';
+
+type Props = { user:any; progress:Record<string,number>; history:any[]; onPractice:(skill?:string)=>void };
+const reviewSeeds = [
+ {term:'coherent',meaning:'clear, logical and well organised',example:'Her argument was coherent and supported by evidence.'},
+ {term:'substantial',meaning:'large in amount, value or importance',example:'The study provides substantial evidence.'},
+ {term:'mitigate',meaning:'to make something less severe or harmful',example:'Early intervention can mitigate learning difficulties.'},
+ {term:'inevitable',meaning:'certain to happen; unavoidable',example:'Some changes are inevitable during development.'},
+ {term:'plausible',meaning:'reasonable and likely to be true',example:'The researcher proposed a plausible explanation.'}
+];
+const guidance:any = {
+ en:{adaptive:'Your next best practice',mistakes:'Mistake bank',revision:'Smart revision',courses:'Guided video courses',offline:'Offline study pack',attendance:'Study participation',access:'Accessibility and language',parent:'Share a progress report',tip:'Practice recommendations are based on your recorded results, not an official DET prediction.'},
+ rw:{adaptive:'Imyitozo ikurikira ikubereye',mistakes:'Amakosa wakoze',revision:'Isubiramo ryubwenge',courses:'Amasomo ya videwo',offline:'Amasomo yo kwiga udafite interineti',attendance:'Uko witabira kwiga',access:'Uburyo bwo koroshya kwiga n’indimi',parent:'Sangiza raporo y’iterambere',tip:'Ibi ni ibyifashishwa mu myitozo, si amanota yemewe ya DET.'},
+ fr:{adaptive:'Votre prochain exercice conseillé',mistakes:'Carnet des erreurs',revision:'Révision intelligente',courses:'Cours vidéo guidés',offline:'Pack de révision hors ligne',attendance:'Participation aux études',access:'Accessibilité et langues',parent:'Partager un rapport de progrès',tip:'Ces recommandations servent à l’entraînement et ne constituent pas un score DET officiel.'}
+};
+export default function LearningToolkit({user,progress,history,onPractice}:Props){
+ const key='isomo_mistakes_'+(user?.userId||'guest');
+ const [mistakes,setMistakes]=useState<any[]>(()=>{try{return JSON.parse(localStorage.getItem(key)||'[]')}catch{return[]}});
+ const [words,setWords]=useState<any[]>(()=>{try{return JSON.parse(localStorage.getItem('isomo_toolkit_words_'+(user?.userId||'guest'))||'[]')}catch{return[]}});
+ const [term,setTerm]=useState(''),[meaning,setMeaning]=useState(''),[example,setExample]=useState('');
+ const [language,setLanguage]=useState(()=>localStorage.getItem('isomo_language')||'en');
+ const [font,setFont]=useState(()=>localStorage.getItem('isomo_font_scale')||'normal');
+ const [contrast,setContrast]=useState(()=>localStorage.getItem('isomo_high_contrast')==='true');
+ const [reduced,setReduced]=useState(()=>localStorage.getItem('isomo_reduce_motion')==='true');
+ const [completed,setCompleted]=useState<string[]>(()=>{try{return JSON.parse(localStorage.getItem('isomo_course_done')||'[]')}catch{return[]}});
+ const [checkins,setCheckins]=useState<string[]>(()=>{try{return JSON.parse(localStorage.getItem('isomo_checkins_'+(user?.userId||'guest'))||'[]')}catch{return[]}});
+ const [msg,setMsg]=useState('');
+ const t=guidance[language]||guidance.en;
+ useEffect(()=>{try{setMistakes(JSON.parse(localStorage.getItem(key)||'[]'))}catch{}},[key]);
+ const skills=[['Reading','Reading'],['Listening','Listening'],['Writing','Writing'],['Speaking','Speaking']];
+ const ranked=skills.map(([id,label])=>{const matches=Object.entries(progress).filter(([k,v])=>{const key=k.toLowerCase();const belongs=id==='Reading'?/(read|interactive-reading)/.test(key):id==='Listening'?/listen/.test(key):id==='Writing'?/write/.test(key):/speak/.test(key);return belongs&&Number(v)>0});const score=matches.length?Math.round(matches.reduce((n,[,v])=>n+Number(v),0)/matches.length):Number(progress[id.toLowerCase()]??progress[id]??0);return {id,label,score}}).sort((a,b)=>a.score-b.score);
+ const weak=ranked[0];
+ const avg=history.length?Math.round(history.reduce((n:any,x:any)=>n+(Number(x.overall)||0),0)/history.length):0;
+ const today=new Date().toLocaleDateString('en-CA');
+ const due=words.filter(w=>(w.dueAt||0)<=Date.now());
+ const saveWords=(next:any[])=>{setWords(next);localStorage.setItem('isomo_toolkit_words_'+(user?.userId||'guest'),JSON.stringify(next))};
+ const addWord=()=>{if(!term.trim()||!meaning.trim())return;saveWords([{id:crypto.randomUUID(),term:term.trim(),meaning:meaning.trim(),example,dueAt:Date.now(),interval:0},...words]);setTerm('');setMeaning('');setExample('')};
+ const review=(w:any,known:boolean)=>saveWords(words.map(x=>x.id===w.id?{...x,interval:known?Math.min(30,(x.interval||0)*2||1):1,dueAt:Date.now()+(known?Math.min(30,(x.interval||0)*2||1):1)*86400000}:x));
+ const checkin=()=>{if(checkins.includes(today))return;const next=[today,...checkins];setCheckins(next);localStorage.setItem('isomo_checkins_'+(user?.userId||'guest'),JSON.stringify(next));apiActivity()};
+ const apiActivity=()=>{try{window.dispatchEvent(new CustomEvent('isomo-study-checkin',{detail:{date:today}}))}catch{}};
+ const markMistake=(m:any)=>{const next=mistakes.filter(x=>x.id!==m.id);setMistakes(next);localStorage.setItem(key,JSON.stringify(next));};
+ const courses=[{id:'vocab',title:'Academic vocabulary in context',detail:'Learn word families, collocations and meaning from context.',url:'https://www.youtube.com/results?search_query=academic+English+vocabulary+in+context+lesson'},{id:'read',title:'Reading for inference and evidence',detail:'Practise main ideas, inference and selecting supporting evidence.',url:'https://www.youtube.com/results?search_query=advanced+English+reading+inference+evidence+lesson'},{id:'listen',title:'Listening across accents',detail:'Build comprehension at natural speed with varied English accents.',url:'https://www.youtube.com/results?search_query=advanced+English+listening+different+accents+lesson'},{id:'write',title:'Academic writing and cohesion',detail:'Improve paragraph development, grammar and transitions.',url:'https://www.youtube.com/results?search_query=academic+English+writing+cohesion+grammar+lesson'},{id:'speak',title:'Fluency and pronunciation',detail:'Practise clear speech, pacing, stress and organised responses.',url:'https://www.youtube.com/results?search_query=English+speaking+fluency+pronunciation+practice'}];
+ const toggleCourse=(id:string)=>{const next=completed.includes(id)?completed.filter(x=>x!==id):[...completed,id];setCompleted(next);localStorage.setItem('isomo_course_done',JSON.stringify(next))};
+ const offlinePack=()=>{const html='<!doctype html><html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>ISOMO Offline English Study Pack</title><style>body{font:16px Arial;max-width:850px;margin:35px auto;padding:0 18px;color:#183b3b;line-height:1.7}h1,h2{color:#087f78}.card{border:1px solid #dce8e2;border-radius:12px;padding:16px;margin:14px 0}li{margin:8px 0}</style><h1>ISOMO Academy · Offline English Study Pack</h1><p>Saved for independent study. Your online account and score reports require internet access.</p>'+reviewSeeds.map((w:any)=>'<div class="card"><h2>'+w.term+'</h2><p>'+w.meaning+'</p><i>'+w.example+'</i></div>').join('')+'<div class="card"><h2>Reading drill</h2><p>Read: Community libraries now provide digital access, language classes and quiet study spaces. These services help residents participate in lifelong learning.</p><ol><li>What is the main idea?</li><li>Which detail supports the main idea?</li><li>What does lifelong learning mean in this context?</li></ol></div><div class="card"><h2>Writing drill</h2><p>Write 120–150 words explaining whether practical experience is as important as formal education. Give a reason and a relevant example.</p></div><div class="card"><h2>Speaking drill</h2><p>Speak for 60–90 seconds: Describe a skill you learned outside the classroom and explain how it changed your approach to challenges.</p></div><div class="card"><h2>Listening drill</h2><p>Read the sentence aloud or ask someone to read it once: “The research findings were presented at an international conference last week.” Then write what you heard.</p></div><p>These are original study activities, not official DET questions or score predictions.</p></html>';const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([html],{type:'text/html'}));a.download='ISOMO-Offline-Study-Pack.html';a.click();URL.revokeObjectURL(a.href);setMsg('Your offline study pack has been downloaded. Open the HTML file even when offline.')};
+ const shareReport=()=>{const rows=ranked.map(x=>'<tr><td>'+x.label+'</td><td>'+x.score+'%</td></tr>').join('');const w=window.open('','_blank');if(!w){setMsg('Allow pop-ups to print or save your progress report as PDF.');return;}w.document.write('<html><head><title>ISOMO learner progress</title><style>body{font:14px Arial;padding:30px;color:#183b3b}h1{color:#087f78}table{border-collapse:collapse;width:100%}td,th{border:1px solid #ccd8d5;padding:10px;text-align:left}</style></head><body><h1>ISOMO Academy · DET Prep</h1><h2>Learning progress report</h2><p>Student: '+String(user?.name||'Learner').replace(/[<>]/g,'')+'</p><p>Generated: '+new Date().toLocaleDateString()+'</p><p>Practice reports completed: '+history.length+' · Average practice estimate: '+avg+'/160</p><table><tr><th>Skill</th><th>Recorded progress</th></tr>'+rows+'</table><p>Study days recorded on this device: '+checkins.length+'</p><p>This is a learning progress summary, not an official DET score report.</p><p>Shared by the learner with their parent or guardian.</p><script>window.onload=()=>window.print()</script></body></html>');w.document.close()};
+ const setPref=(name:string,value:string)=>{localStorage.setItem(name,value);if(name==='isomo_font_scale')setFont(value);if(name==='isomo_high_contrast')setContrast(value==='true');if(name==='isomo_reduce_motion')setReduced(value==='true');if(name==='isomo_language')setLanguage(value)};
+ return <div className={'page learning-toolkit '+(contrast?'access-contrast':'')} style={{fontSize:font==='large'?'18px':font==='small'?'13px':'15px',scrollBehavior:reduced?'auto':'smooth'}}>
+ <div className="page-intro"><div className="eyebrow dark">ISOMO LEARNING IMPROVEMENT CENTRE</div><h1>Learn smarter. Improve every week.</h1><p>{t.tip}</p></div>
+ {msg&&<div className="note-box">{msg}<button className="btn outline" onClick={()=>setMsg('')}>Dismiss</button></div>}
+ <section className="toolkit-feature"><div><div className="eyebrow dark">{t.adaptive.toUpperCase()}</div><h2>{weak&&weak.score?weak.label+' needs the most attention':'Start with a balanced skills diagnostic'}</h2><p>{weak&&weak.score?'Your lowest recorded skill is '+weak.label+' ('+weak.score+'%). Begin with a focused activity, then revisit it after reviewing feedback.':'As you complete practice activities, this space will recommend which skill to work on next.'}</p><button className="btn primary" onClick={()=>onPractice(weak?.id)}><Target size={16}/> Practise recommended skill</button></div><div className="toolkit-score"><strong>{avg||'—'}</strong><span>Average practice estimate /160</span></div></section>
+ <div className="toolkit-grid">
+ <section className="panel"><div className="eyebrow dark">{t.mistakes.toUpperCase()}</div><h3>Turn mistakes into progress</h3><p>Incorrect mock-test responses scoring below 70% are saved on this device for review.</p>{mistakes.length?<div className="mistake-list">{mistakes.slice(0,12).map((m:any)=><article className="mistake-card" key={m.id}><strong>{m.type} · {m.area}</strong><p>{m.question}</p><small>Your response: {m.response||'No response'} </small><small>Review focus: {m.expected||'Revisit the relevant lesson and try again.'}</small><button className="btn outline" onClick={()=>markMistake(m)}>Mark reviewed</button></article>)}</div>:<p className="empty-state">No saved mistakes yet. Complete a mock practice and review any difficult answers here.</p>}</section>
+ <section className="panel"><div className="eyebrow dark">{t.revision.toUpperCase()}</div><h3>Vocabulary spaced repetition</h3><p>Save new words and revisit them on an expanding schedule.</p><div className="teacher-grid"><input className="teacher-input" value={term} onChange={e=>setTerm(e.target.value)} placeholder="Word or phrase"/><input className="teacher-input" value={meaning} onChange={e=>setMeaning(e.target.value)} placeholder="Meaning"/><input className="teacher-input" value={example} onChange={e=>setExample(e.target.value)} placeholder="Example sentence"/></div><button className="btn primary" onClick={addWord}>Add to revision list</button><div className="eyebrow dark" style={{marginTop:18}}>{due.length} WORDS DUE</div>{due.slice(0,8).map(w=><div className="subscore" key={w.id}><div><strong>{w.term}</strong><p>{w.meaning}</p><small>{w.example}</small></div><button className="btn outline" onClick={()=>review(w,false)}>Again</button><button className="btn outline" onClick={()=>review(w,true)}>Remembered</button></div>)}{words.length===0&&<p>Your personal revision list is empty.</p>}</section>
+ <section className="panel"><div className="eyebrow dark">{t.courses.toUpperCase()}</div><h3>Learn with short guided lessons</h3><p>Choose a topic, watch a lesson, then practise it in ISOMO.</p>{courses.map(c=><div className="course-row" key={c.id}><div><strong>{c.title}</strong><p>{c.detail}</p><a href={c.url} target="_blank" rel="noreferrer">Find video lessons ↗</a></div><label><input type="checkbox" checked={completed.includes(c.id)} onChange={()=>toggleCourse(c.id)}/> Completed</label></div>)}</section>
+ <section className="panel"><div className="eyebrow dark">{t.offline.toUpperCase()}</div><h3>Take selected learning materials with you</h3><p>Download a self-contained set of original reading, writing, listening, speaking and vocabulary exercises. It opens without an internet connection. Online assessments and cloud sync still require connectivity.</p><button className="btn primary" onClick={offlinePack}><MonitorDown size={16}/> Download offline study pack</button></section>
+ <section className="panel"><div className="eyebrow dark">{t.attendance.toUpperCase()}</div><h3>Build a consistent study habit</h3><p>Record a study day when you complete at least one focused learning activity.</p><div className="overall-score"><strong>{checkins.length}</strong><span>study days recorded on this device</span></div><button className="btn primary" onClick={checkin} disabled={checkins.includes(today)}><CalendarCheck size={16}/>{checkins.includes(today)?'Today recorded':'Record today’s study session'}</button><p>Teachers can use submitted practice activity to monitor participation. This personal check-in is not formal school attendance.</p></section>
+ <section className="panel"><div className="eyebrow dark">{t.access.toUpperCase()}</div><h3>Make learning comfortable</h3><div className="setting-row"><label>Interface language</label><select className="teacher-input" value={language} onChange={e=>setPref('isomo_language',e.target.value)}><option value="en">English</option><option value="rw">Kinyarwanda guidance</option><option value="fr">French guidance</option></select></div><div className="setting-row"><label>Text size</label><select className="teacher-input" value={font} onChange={e=>setPref('isomo_font_scale',e.target.value)}><option value="small">Small</option><option value="normal">Normal</option><option value="large">Large</option></select></div><div className="setting-row"><label>High contrast</label><input type="checkbox" checked={contrast} onChange={e=>setPref('isomo_high_contrast',String(e.target.checked))}/></div><div className="setting-row"><label>Reduce motion</label><input type="checkbox" checked={reduced} onChange={e=>setPref('isomo_reduce_motion',String(e.target.checked))}/></div><p>Language settings provide translated guidance in this toolkit. DET practice responses remain in English.</p></section>
+ <section className="panel"><div className="eyebrow dark">{t.parent.toUpperCase()}</div><h3>Share your progress with someone supporting you</h3><p>Create a printable summary you can save as PDF or share with a parent, guardian or mentor. You decide who receives it.</p><button className="btn primary" onClick={shareReport}><Download size={16}/> Generate shareable PDF report</button></section>
+ </div></div>;
+}
+
+```
