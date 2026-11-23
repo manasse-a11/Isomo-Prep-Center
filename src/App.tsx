@@ -2447,10 +2447,6 @@ function App() {
                 <button className="program-launch-card coach-program" onClick={()=>go('Study Coach')}><span className="program-launch-icon"><Sparkles size={23}/></span><span className="program-launch-tag">PERSONALISED SUPPORT</span><strong>ISOMO Study Coach</strong><span>Ask questions, practise ideas and receive focused learning guidance.</span><em>Open Study Coach <ArrowRight size={15}/></em></button>
               </div>
             </section>
-            <section className="panel" style={{marginTop:22,display:'grid',gridTemplateColumns:'minmax(0,1fr) auto',gap:20,alignItems:'center'}}>
-              <div><div className="eyebrow dark">ROOTED IN OUR COMMUNITY</div><h2 style={{margin:'7px 0'}}>Inspired by the Isomo Academy scholars.</h2><p style={{margin:'0 0 12px',maxWidth:680}}>ISOMO Prep Center builds on a learning culture shaped by curiosity, critical thinking, academic preparation and leadership.</p><a href="https://www.isomo-rw.com/news/isomo-celebrates-commissioning-of-third-cohort-of-isomo-academy-scholars/" target="_blank" rel="noreferrer" className="text-button" style={{textDecoration:'none'}}>See the Cohort III story <ExternalLink size={14}/></a></div>
-              <div aria-hidden="true" style={{width:110,height:110,borderRadius:24,background:'linear-gradient(135deg,#e6f1ec,#f8edda)',display:'grid',placeItems:'center',color:'#315e55'}}><Users size={54} strokeWidth={1.35}/></div>
-            </section>
           </div>
         )}
         {!isTeacher && !guestMode && tab === 'SAT World' && user && <SATCenter key={user.userId} userId={user.userId} scores={progress._sat_previous_scores || {readingWriting:'',math:''}} onSaveScores={saveSatPreviousScores} onBack={()=>go('Home')}/>}
