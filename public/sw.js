@@ -1,4 +1,4 @@
-const CACHE_NAME = 'isomo-prep-center-shell-v6';
+const CACHE_NAME = 'isomo-prep-center-shell-v7';
 const APP_SHELL = ['/', '/icon.svg', '/manifest.webmanifest'];
 
 self.addEventListener('install', (event) => {
@@ -35,15 +35,18 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  if (/\\.(?:js|css|svg|woff2?)$/i.test(url.pathname) || url.pathname === '/manifest.webmanifest') {
+  if (/\.(?:js|css|svg|woff2?)$/i.test(url.pathname) || url.pathname === '/manifest.webmanifest') {
     event.respondWith(
       caches.open(CACHE_NAME).then(async (cache) => {
-        const cached = await cache.match(request);
-        const network = fetch(request).then((response) => {
-          if (response.ok) cache.put(request, response.clone());
+        try {
+          const response = await fetch(request);
+          if (response.ok) await cache.put(request, response.clone());
           return response;
-        });
-        return cached || network;
+        } catch (error) {
+          const cached = await cache.match(request);
+          if (cached) return cached;
+          throw error;
+        }
       })
     );
   }
