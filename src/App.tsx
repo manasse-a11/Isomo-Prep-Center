@@ -1864,13 +1864,15 @@ function App() {
     setBusy(true);
     setResult(null);
     try {
-      const { data } = await api.post('/api/assess', {
-        kind,
-        prompt,
-        response,
-        audio: audioBase64,
-        mimeType,
+      const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+      if (sessionError || !session?.access_token) throw new Error('Your sign-in session has expired. Please sign in again.');
+      const responseResult = await fetch('/api/ai-assess', {
+        method:'POST',
+        headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.access_token},
+        body:JSON.stringify({kind,prompt,response,audio:audioBase64,mimeType}),
       });
+      const data = await responseResult.json().catch(()=>({}));
+      if (!responseResult.ok) throw new Error(data.error || 'The response could not be assessed. Please retry.');
       setResult(data as Result);
       return data as Result;
     } catch (e) {
@@ -2653,6 +2655,7 @@ function App() {
                   <span style={{ width: result.score + '%' }} />
                 </div>
                 <p>{result.feedback}</p>
+                {result.criteria && <div className="assessment-criteria"><div className="eyebrow dark">ASSESSMENT CRITERIA</div>{Object.entries(result.criteria).map(([name,value])=><div className="subscore" key={name}><span>{name.replace(/([A-Z])/g,' $1').replace(/^./,x=>x.toUpperCase())}</span><div className="mini-track"><span style={{width:(Number(value)/5)*100+'%'}}/></div><strong>{value}/5</strong></div>)}</div>}
                 <div className="feedback-grid">
                   <div>
                     <strong>
