@@ -2171,7 +2171,7 @@ function App() {
           <button className="mobile-menu-settings" type="button" onClick={() => { setMobileMenuOpen(false); setSettingsOpen(true); }}><Settings size={17}/> Settings</button>
         </nav>
       </div>}
-      <main className="main">
+      <main className="main" data-section={tab}>
         {checkpointArea && <SkillCheckpoint area={checkpointArea} onCancel={() => { setCheckpointArea(''); setPendingSkill(null); }} onPass={() => {
           const target = pendingSkill;
           const next = { ...progress, ['_checkpoint_' + checkpointArea]: true };
