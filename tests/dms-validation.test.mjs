@@ -31,20 +31,20 @@ test('rejects a missing or too-short document title', () => {
 });
 
 test('rejects non-HTTPS document links', () => {
-  assert.match(buildDocumentPayload({ title: 'Handbook', storage_url: 'javascript:alert(1)' }, userId).error, /HTTPS/i);
+  assert.match(buildDocumentPayload({ title: 'Handbook', document_type: 'Policy', status: 'Draft', confidentiality: 'Internal', storage_url: 'javascript:alert(1)' }, userId).error, /HTTPS/i);
 });
 
 test('rejects unsupported document workflow values', () => {
-  assert.match(buildDocumentPayload({ title: 'Handbook', status: 'Published by AI' }, userId).error, /valid document/i);
+  assert.match(buildDocumentPayload({ title: 'Handbook', document_type: 'Policy', status: 'Published by AI', confidentiality: 'Internal' }, userId).error, /valid document/i);
 });
 
 test('rejects impossible review dates', () => {
   assert.equal(isCalendarDate('2027-02-29'), false);
-  assert.match(buildDocumentPayload({ title: 'Handbook', review_date: '2027-02-29' }, userId).error, /date/i);
+  assert.match(buildDocumentPayload({ title: 'Handbook', document_type: 'Policy', status: 'Draft', confidentiality: 'Internal', review_date: '2027-02-29' }, userId).error, /date/i);
 });
 
 test('updates an existing document without changing its owner or document code', () => {
-  const result = buildDocumentPayload({ id: documentId, title: 'Revised handbook' }, userId, 1790000000000);
+  const result = buildDocumentPayload({ id: documentId, title: 'Revised handbook', document_type: 'Policy', status: 'Draft', confidentiality: 'Internal' }, userId, 1790000000000);
   assert.equal(result.id, documentId);
   assert.equal('created_by' in result.payload, false);
   assert.equal('document_code' in result.payload, false);
@@ -63,7 +63,7 @@ test('accepts a valid task and links it to a document', () => {
 });
 
 test('rejects an invalid task document reference', () => {
-  assert.match(buildTaskPayload({ action_required: 'Review', document_id: 'not-a-uuid' }, userId).error, /linked document/i);
+  assert.match(buildTaskPayload({ action_required: 'Review', document_id: 'not-a-uuid', priority: 'Low' }, userId).error, /linked document/i);
 });
 
 test('accepts only known task progress values and valid task identifiers', () => {
