@@ -2747,7 +2747,7 @@ function App() {
           <div className="page narrow">
             <div className="page-intro">
               <div className="eyebrow dark">
-                FULL-LENGTH PRACTICE SIMULATION
+                TIMED PRACTICE SIMULATION
               </div>
               <h1>Test your readiness.</h1>
               <p>
@@ -2788,7 +2788,7 @@ function App() {
                 </div>
                 <div className="mastery-gate">{skills.every(s => (progress[s.id] || 0) >= 80) ? 'All skill modules have reached the 80% mastery benchmark. You are ready for a full mock.' : 'Recommended mastery pathway: aim for at least 80% in every skill module before relying on a full mock. You can still take a diagnostic mock at any time.'}</div>
                 <button className="btn primary full" onClick={beginMock}>
-                  Begin 45-minute mock <ArrowRight size={17} />
+                  Begin 20-question practice <ArrowRight size={17} />
                 </button>
               </div>
             ) : mock && currentMock ? (
@@ -2957,7 +2957,7 @@ function App() {
                     <BarChart3 size={34} />
                     <h3>No mock results yet</h3>
                     <p>
-                      Take the 45-minute adaptive practice simulation to receive
+                      Take the 20-question practice simulation to receive
                       your first report.
                     </p>
                     <button className="btn primary" onClick={beginMock}>
