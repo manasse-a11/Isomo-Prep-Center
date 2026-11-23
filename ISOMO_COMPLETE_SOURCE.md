@@ -5132,3 +5132,358 @@ export default function LearningToolkit({user,progress,history,onPractice}:Props
 }
 
 ```
+
+
+---
+
+## FILE: `src/MotivationHub.tsx`
+
+```tsx
+import { useEffect, useState } from 'react';
+import { api } from './lib';
+import { Flame, Users, Sparkles, X } from 'lucide-react';
+type VisitData={lastDay:string;streak:number;best:number;visits:number;invites:number;rewards:number[]};
+const rewards=[{day:7,icon:'🥉',title:'Consistency Star'},{day:14,icon:'🎁',title:'Two-Week Champion'},{day:21,icon:'🚀',title:'Momentum Master'},{day:30,icon:'👑',title:'ISOMO Legend'}];
+const dayKey=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Kigali'}).format(new Date());
+export default function MotivationHub({userId,name}:{userId:string;name:string}){
+ const storageKey='isomo_motivation_'+userId,today=dayKey();
+ const [data,setData]=useState<VisitData>({lastDay:'',streak:0,best:0,visits:0,invites:0,rewards:[]});
+ const [ready,setReady]=useState(false),[open,setOpen]=useState(false);
+ const dismiss=()=>{try{localStorage.setItem('isomo_motivation_dismissed_'+userId+'_'+today,'1')}catch{}setOpen(false)};
+ useEffect(()=>{let active=true;const load=async()=>{let old:VisitData={lastDay:'',streak:0,best:0,visits:0,invites:0,rewards:[]};try{const raw=localStorage.getItem(storageKey);if(raw)old={...old,...JSON.parse(raw)}}catch{}let cloud:any={};try{const r=await api.get('/api/progress');cloud=r.data.progress||{};if(cloud._motivation)old={...old,...cloud._motivation}}catch{}if(!active)return;if(old.lastDay!==today){const yesterday=new Date(Date.now()-86400000).toLocaleDateString('en-CA',{timeZone:'Africa/Kigali'});const streak=old.lastDay===yesterday?old.streak+1:1;old={...old,lastDay:today,streak,best:Math.max(old.best,streak),visits:old.visits+1,rewards:[...new Set([...old.rewards,...rewards.filter(r=>streak>=r.day).map(r=>r.day)])]}}setData(old);setReady(true);try{setOpen(!localStorage.getItem('isomo_motivation_dismissed_'+userId+'_'+today))}catch{setOpen(true)}try{localStorage.setItem(storageKey,JSON.stringify(old))}catch{}try{await api.post('/api/progress',{progress:{...cloud,_motivation:old}})}catch{}};load();return()=>{active=false}},[storageKey,today,userId]);
+ const invite=async()=>{const code='ISOMO-'+userId.replace(/[^a-z0-9]/gi,'').slice(-6).toUpperCase();const url=window.location.origin+'/?invite='+encodeURIComponent(code);const text='Join me on ISOMO Academy DET Prep! Let us build our English skills together: '+url;try{if(navigator.share)await navigator.share({title:'Join ISOMO DET Prep',text,url});else await navigator.clipboard.writeText(text);setData(d=>{const n={...d,invites:d.invites+1};try{localStorage.setItem(storageKey,JSON.stringify(n))}catch{}api.get('/api/progress').then((r:any)=>api.post('/api/progress',{progress:{...(r.data.progress||{}),_motivation:n}})).catch(()=>{});return n})}catch(e:any){if(e?.name!=='AbortError')return}};
+ if(!ready||!open)return null;
+ const power=data.streak+Math.floor(data.invites/3);
+ return <div className="motivation-popup-backdrop" role="presentation" onClick={dismiss}>
+  <section className="motivation-popup" role="dialog" aria-modal="true" aria-label="Welcome back and learning streak">
+   <button className="motivation-popup-close" type="button" aria-label="Close welcome message" onClick={dismiss}><X size={18}/></button>
+   <div className="motivation-kicker">✦ YOUR ISOMO JOURNEY ✦</div>
+   <h2>Welcome back, {name.trim().split(/\s+/)[0]}! 🌟</h2>
+   <p className="motivation-popup-message">Your visit makes a difference. Every time you return, you strengthen a habit that can open new doors. Keep showing up — your future self will thank you!</p>
+   <div className="motivation-popup-stats">
+    <div className="motivation-stat"><strong><Flame size={20} style={{display:'inline',verticalAlign:'-3px'}}/> {data.streak}</strong><span>day streak</span></div>
+    <div className="motivation-stat"><strong>{data.visits}</strong><span>learning visits</span></div>
+    <div className="motivation-stat"><strong>{data.best}</strong><span>personal best</span></div>
+    <div className="motivation-stat"><strong>{power}</strong><span>streak power</span></div>
+   </div>
+   <div className="motivation-kicker">YOUR REWARD MILESTONES</div>
+   <div className="motivation-rewards">{rewards.map(r=><div key={r.day} className={'motivation-reward '+(data.rewards.includes(r.day)?'earned':'')}><span>{r.icon}</span><strong>{r.day}-day gift</strong><small>{data.rewards.includes(r.day)?'UNLOCKED · '+r.title:r.title}</small></div>)}</div>
+   {data.streak>=7&&<div className="motivation-toast">🎉 {data.streak>=14?'Your 14-day gift is unlocked! You are building an excellent habit.':'You earned your first 7-day badge! Come back tomorrow to protect your streak.'}</div>}
+   <div className="motivation-invite"><div><strong><Users size={16} style={{display:'inline',verticalAlign:'-3px'}}/> Grow your learning circle</strong><p>Invite friends to learn with you. Every 3 invitations shared adds a bonus point to your streak power.</p></div><button className="btn" type="button" onClick={invite}>Invite a friend <Sparkles size={15}/></button></div>
+   <div className="motivation-popup-hint">Tap anywhere to continue learning</div>
+  </section>
+ </div>;
+}
+
+```
+
+
+---
+
+## FILE: `src/PWAInstall.tsx`
+
+```tsx
+import { useEffect, useState } from 'react';
+
+type InstallPromptEvent = Event & {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed'; platform: string }>;
+};
+
+export default function PWAInstall() {
+  const [installPrompt, setInstallPrompt] = useState<InstallPromptEvent | null>(null);
+  const [helpOpen, setHelpOpen] = useState(false);
+  const [installed, setInstalled] = useState(false);
+  const [ios, setIos] = useState(false);
+
+  useEffect(() => {
+    const isIOS = /iphone|ipad|ipod/i.test(window.navigator.userAgent);
+    setIos(isIOS);
+    const isStandalone =
+      window.matchMedia('(display-mode: standalone)').matches ||
+      (window.navigator as Navigator & { standalone?: boolean }).standalone === true;
+    setInstalled(isStandalone);
+
+    const onBeforeInstall = (event: Event) => {
+      event.preventDefault();
+      setInstallPrompt(event as InstallPromptEvent);
+    };
+    const onInstalled = () => {
+      setInstalled(true);
+      setInstallPrompt(null);
+      setHelpOpen(false);
+    };
+    window.addEventListener('beforeinstallprompt', onBeforeInstall);
+    window.addEventListener('appinstalled', onInstalled);
+    return () => {
+      window.removeEventListener('beforeinstallprompt', onBeforeInstall);
+      window.removeEventListener('appinstalled', onInstalled);
+    };
+  }, []);
+
+  if (installed) return null;
+
+  const install = async () => {
+    if (!installPrompt) {
+      setHelpOpen(true);
+      return;
+    }
+    await installPrompt.prompt();
+    const choice = await installPrompt.userChoice;
+    if (choice.outcome === 'accepted') setInstalled(true);
+    setInstallPrompt(null);
+  };
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={install}
+        aria-label="Install ISOMO Academy Prep Center"
+        style={{
+          position: 'fixed', right: 18, bottom: 18, zIndex: 1000,
+          border: 0, borderRadius: 999, padding: '12px 17px',
+          background: '#0b766e', color: '#fffaf0', fontWeight: 700,
+          fontSize: 14, boxShadow: '0 5px 22px rgba(0,0,0,.2)',
+          cursor: 'pointer'
+        }}
+      >
+        ↓ Install app
+      </button>
+
+      {helpOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="isomo-install-title"
+          onClick={() => setHelpOpen(false)}
+          style={{
+            position: 'fixed', inset: 0, zIndex: 1001, background: 'rgba(0,0,0,.48)',
+            display: 'grid', placeItems: 'center', padding: 20
+          }}
+        >
+          <div
+            onClick={(event) => event.stopPropagation()}
+            style={{
+              width: 'min(100%, 420px)', background: '#fffaf0', color: '#173b38',
+              borderRadius: 20, padding: 24, boxShadow: '0 18px 60px rgba(0,0,0,.25)'
+            }}
+          >
+            <h2 id="isomo-install-title" style={{ margin: '0 0 10px', fontSize: 21 }}>
+              Install ISOMO Prep Center
+            </h2>
+            {ios ? (
+              <>
+                <p>On your iPhone or iPad:</p>
+                <ol style={{ paddingLeft: 22, lineHeight: 1.7 }}>
+                  <li>Open this page in Safari.</li>
+                  <li>Tap the Share button.</li>
+                  <li>Choose <strong>Add to Home Screen</strong>.</li>
+                  <li>Tap <strong>Add</strong>.</li>
+                </ol>
+              </>
+            ) : (
+              <>
+                <p>Use your browser menu to install the app on this device.</p>
+                <ol style={{ paddingLeft: 22, lineHeight: 1.7 }}>
+                  <li>Open the browser menu (⋮ or ⋯).</li>
+                  <li>Choose <strong>Install app</strong> or <strong>Add to Home Screen</strong>.</li>
+                  <li>Confirm the installation.</li>
+                </ol>
+              </>
+            )}
+            <button
+              type="button"
+              onClick={() => setHelpOpen(false)}
+              style={{
+                marginTop: 8, border: 0, borderRadius: 10, padding: '11px 16px',
+                background: '#0b766e', color: 'white', fontWeight: 700, cursor: 'pointer'
+              }}
+            >
+              Got it
+            </button>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
+
+```
+
+
+---
+
+## FILE: `src/ProjectsHub.css`
+
+```css
+.projects-page{max-width:1180px;margin:0 auto;padding-bottom:50px;color:var(--ink,#294552)}.projects-hero{display:flex;align-items:center;justify-content:space-between;gap:22px;padding:30px 32px;border-radius:20px;background:linear-gradient(125deg,#173b38,#286654);color:#fff;box-shadow:0 14px 34px #183e3020}.projects-kicker{display:block;font-size:9px;font-weight:900;letter-spacing:.16em;text-transform:uppercase;color:#729781}.projects-hero .projects-kicker{color:#c2e5d1}.projects-hero h1{font-size:clamp(26px,4vw,39px);letter-spacing:-.04em;margin:9px 0}.projects-hero p{font-size:13px;line-height:1.7;color:#d8e9df;max-width:690px;margin:0}.projects-hero-mark{display:grid;justify-items:center;gap:9px;padding:18px;border:1px solid #ffffff30;border-radius:16px;background:#ffffff12;min-width:130px}.projects-hero-mark span{font-size:8px;letter-spacing:.13em;font-weight:900;color:#d4e7dc}.projects-notice{display:flex;justify-content:space-between;align-items:center;margin:13px 0;padding:10px 13px;border:1px solid #d4e7dc;border-radius:10px;background:#f1f8f3;color:#2d674d;font-size:12px}.projects-notice button,.project-close{border:0;background:transparent;color:inherit;cursor:pointer}.projects-toolbar{display:flex;justify-content:space-between;align-items:end;margin:26px 0 13px}.projects-toolbar h2{font-size:22px;margin:5px 0}.project-create-button,.project-create-footer button,.projects-empty button{display:flex;align-items:center;gap:7px;border:0;border-radius:10px;padding:11px 15px;background:#23634d;color:#fff;font-size:12px;font-weight:800;cursor:pointer}.projects-filter-row{display:flex;flex-direction:column;gap:12px;margin-bottom:18px}.projects-search{display:flex;align-items:center;gap:9px;padding:10px 12px;border:1px solid var(--line,#e1e9e5);border-radius:10px;background:var(--surface,#fff);max-width:420px}.projects-search input{border:0;outline:0;background:transparent;color:inherit;width:100%;font:inherit;font-size:12px}.projects-filter-chips{display:flex;gap:7px;overflow-x:auto;padding-bottom:5px}.projects-filter-chips button{white-space:nowrap;border:1px solid var(--line,#e1e9e5);border-radius:30px;padding:7px 11px;background:var(--surface,#fff);color:var(--muted,#71837e);font-size:10px;cursor:pointer}.projects-filter-chips button.active{background:#e5f1e9;border-color:#b8d5c3;color:#245d48;font-weight:800}.projects-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}.project-card{display:flex;flex-direction:column;align-items:stretch;text-align:left;min-height:220px;padding:17px;border:1px solid var(--line,#e1e9e5);border-radius:15px;background:var(--surface,#fff);color:inherit;cursor:pointer;transition:transform .18s,border-color .18s,box-shadow .18s}.project-card:hover{transform:translateY(-2px);border-color:#a9c9b5;box-shadow:0 10px 25px #193b2b0d}.project-card-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}.project-category-icon{font-size:24px}.project-status{padding:5px 8px;border-radius:20px;font-size:9px;font-weight:800;background:#f0f3f1;color:#63756e}.status-active{background:#e6f3e9;color:#28744e}.status-review{background:#fff3dc;color:#916523}.status-completed{background:#e9edf9;color:#5265a3}.project-card h3{font-size:15px;margin:7px 0}.project-card>p{font-size:11px;line-height:1.6;color:var(--muted,#778984);margin:0 0 18px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}.project-card-bottom{display:flex;justify-content:space-between;gap:8px;align-items:center;margin-top:auto;padding-top:12px;border-top:1px solid var(--line,#edf0ee);font-size:9px;color:var(--muted,#71837e)}.project-card-bottom span{display:flex;align-items:center;gap:4px}.project-create-panel,.project-panel{padding:18px;border:1px solid var(--line,#e1e9e5);border-radius:15px;background:var(--surface,#fff)}.project-create-panel{margin-bottom:18px}.project-panel-title{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}.project-panel-title h3{font-size:15px;margin:5px 0 0}.project-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.project-form-grid label{display:grid;gap:6px;font-size:10px;font-weight:800;color:var(--muted,#74857f)}.project-form-grid input,.project-form-grid select,.project-form-grid textarea,.project-add-task input,.project-add-task textarea,.project-task-controls select,.project-task-controls input,.project-invite input,.project-update-compose textarea{width:100%;box-sizing:border-box;padding:10px;border:1px solid var(--line,#dfe8e3);border-radius:9px;background:var(--surface,#fff);color:var(--ink,#294552);font:inherit;font-size:12px}.project-description-field{grid-column:1/-1}.project-create-footer{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:14px}.project-create-footer span{font-size:10px;color:var(--muted,#778984)}.project-create-footer button:disabled{opacity:.5;cursor:not-allowed}.project-empty,.project-loading{padding:45px 18px;text-align:center;border:1px dashed var(--line,#dbe5df);border-radius:15px;color:var(--muted,#74857f)}.projects-empty>div{margin:auto;width:55px;height:55px;display:grid;place-items:center;border-radius:16px;background:#eaf3ec;color:#2a684f}.projects-empty h3{color:var(--ink,#294552);margin:13px 0 6px}.projects-empty p{max-width:570px;margin:0 auto 17px;font-size:12px;line-height:1.7}.projects-empty button{margin:auto}.projects-guidance{display:flex;align-items:flex-start;gap:10px;margin-top:20px;padding:13px 15px;border-radius:12px;background:#f0f6f1;color:#466a58;font-size:11px;line-height:1.7}.projects-guidance svg{flex-shrink:0;margin-top:2px}.project-back{display:flex;align-items:center;gap:6px;border:0;background:transparent;color:var(--muted,#73847e);font-size:11px;padding:12px 0;cursor:pointer}.project-detail-head{display:flex;justify-content:space-between;gap:15px;align-items:start;margin:5px 0 18px}.project-detail-head h2{font-size:25px;margin:7px 0}.project-detail-head p{font-size:12px;line-height:1.7;color:var(--muted,#74857f);max-width:700px}.project-detail-head select{padding:9px;border:1px solid var(--line,#dfe8e3);border-radius:9px;background:var(--surface,#fff);color:inherit;font-size:11px}.project-workspace-grid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(280px,.8fr);gap:14px}.project-tasks{min-height:430px}.project-count{display:flex;align-items:center;gap:5px;font-size:10px;color:var(--muted,#71837e)}.project-add-task{display:grid;gap:8px;padding:12px;border-radius:11px;background:#f6f8f6}.project-task-controls{display:flex;gap:7px}.project-task-controls select,.project-task-controls input{flex:1;min-width:0}.project-task-controls button,.project-invite button,.project-update-compose button{display:flex;align-items:center;justify-content:center;gap:5px;border:0;border-radius:8px;padding:9px 11px;background:#28674f;color:#fff;font-size:10px;font-weight:800;cursor:pointer}.project-task-list{display:grid;gap:7px;margin-top:13px}.project-task{display:flex;align-items:center;gap:10px;padding:11px;border:1px solid var(--line,#e7ece9);border-radius:10px}.project-task.done{background:#f6faf7}.project-task-check{border:0;background:transparent;color:#7e9c8c;cursor:pointer}.project-task-check svg{width:18px;height:18px}.doing-icon{color:#d49a42}.project-task-main{flex:1;min-width:0}.project-task-main strong{font-size:11px}.project-task-main p{font-size:10px;color:var(--muted,#778984);margin:4px 0}.project-task-main small{font-size:8px;letter-spacing:.06em;color:#899892}.project-task.done .project-task-main strong{text-decoration:line-through;color:#83918b}.project-task>select{max-width:90px;padding:6px;border:1px solid var(--line,#e2e9e5);border-radius:7px;background:var(--surface,#fff);font-size:9px;color:inherit}.project-side-column{display:grid;align-content:start;gap:13px}.project-member-list{display:grid;gap:10px}.project-member{display:flex;align-items:center;gap:9px}.project-avatar{width:29px;height:29px;border-radius:50%;display:grid;place-items:center;background:#e8f1eb;color:#28644d;font-size:10px;font-weight:900}.project-member strong,.project-member small{display:block}.project-member strong{font-size:10px}.project-member small{font-size:9px;color:var(--muted,#7b8c85);margin-top:2px}.project-invite{margin-top:14px;padding-top:12px;border-top:1px solid var(--line,#e6ece8)}.project-invite label{display:block;font-size:9px;font-weight:800;color:var(--muted,#71837e);margin-bottom:6px}.project-invite>div{display:flex;gap:6px}.project-invite small{display:block;margin-top:6px;font-size:9px;color:var(--muted,#7b8c85)}.project-update-compose{display:grid;gap:7px}.project-update-compose button{justify-self:end}.project-update-list{display:grid;gap:9px;margin-top:12px;max-height:260px;overflow:auto}.project-update-list article{padding:10px;border-radius:9px;background:#f6f8f6}.project-update-list p{font-size:11px;line-height:1.6;margin:0 0 6px;white-space:pre-wrap}.project-update-list small,.project-muted{font-size:9px;color:var(--muted,#7b8c85)}.project-empty-small{text-align:center;padding:20px;color:var(--muted,#7b8c85);font-size:11px}.project-empty-small svg{opacity:.5}.project-empty-small p{margin:7px 0}@media(max-width:900px){.projects-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.project-workspace-grid{grid-template-columns:1fr}}@media(max-width:600px){.projects-hero{padding:23px 19px}.projects-hero-mark{display:none}.projects-toolbar{align-items:center}.projects-toolbar h2{font-size:19px}.project-create-button{padding:9px 10px;font-size:10px}.projects-grid{grid-template-columns:1fr}.project-form-grid{grid-template-columns:1fr}.project-description-field{grid-column:auto}.project-create-footer,.project-detail-head{align-items:stretch;flex-direction:column}.project-create-footer button{justify-content:center}.project-task-controls{flex-wrap:wrap}.project-task-controls button{flex:1}.project-task>select{max-width:82px}.project-card{min-height:180px}}
+```
+
+
+---
+
+## FILE: `src/ProjectsHub.tsx`
+
+```tsx
+import { useEffect, useMemo, useState } from 'react';
+import { api } from './lib';
+import { ArrowLeft, ArrowRight, CalendarDays, CheckCircle2, Circle, ClipboardList, FolderKanban, Plus, Users, X, MessageSquare, UserPlus, BookOpen, Search, FlaskConical } from 'lucide-react';
+import './ProjectsHub.css';
+
+type Project = {id:string;title:string;description:string;category:string;subcategory:string;project_type:'individual'|'group';owner_id:string;status:string;members:any[];task_count:number;done_count:number;viewer_role:string};
+type Task = {id:string;title:string;description:string;status:'todo'|'doing'|'done';priority:string;assignee_id:string|null;due_date:string|null};
+const categoryIcons:Record<string,string>={Science:'🧪',Psychology:'🧠',Community:'🌍',Economics:'📈',DIY:'🛠️',Technology:'💻',Environment:'🌱',Business:'💡','Arts & Design':'🎨',Health:'❤️',Agriculture:'🌾',Humanities:'📚'};
+const statusLabels:Record<string,string>={planning:'Planning',active:'In progress',review:'Workshop review',completed:'Completed'};
+export default function ProjectsHub({user}:{user:any}){
+ const [projects,setProjects]=useState<Project[]>([]);const [categories,setCategories]=useState<string[]>([]);const [subcategories,setSubcategories]=useState<Record<string,string[]>>({});
+ const [selected,setSelected]=useState<any>(null);const [tasks,setTasks]=useState<Task[]>([]);const [members,setMembers]=useState<any[]>([]);const [updates,setUpdates]=useState<any[]>([]);
+ const [filter,setFilter]=useState('All');const [search,setSearch]=useState('');const [loading,setLoading]=useState(true);const [busy,setBusy]=useState(false);const [notice,setNotice]=useState('');
+ const [creating,setCreating]=useState(false);const [title,setTitle]=useState('');const [description,setDescription]=useState('');const [category,setCategory]=useState('Science');const [subcategory,setSubcategory]=useState('Biology');const [projectType,setProjectType]=useState<'individual'|'group'>('individual');
+ const [inviteEmail,setInviteEmail]=useState('');const [taskTitle,setTaskTitle]=useState('');const [taskDescription,setTaskDescription]=useState('');const [taskPriority,setTaskPriority]=useState('medium');const [taskDue,setTaskDue]=useState('');const [updateText,setUpdateText]=useState('');
+ const load=async()=>{setLoading(true);try{const r=await api.get('/api/projects');setProjects(r.data.projects||[]);setCategories(r.data.categories||[]);setSubcategories(r.data.subcategories||{});}catch(e:any){setNotice(e.message||'Projects could not be loaded.');}finally{setLoading(false);}};
+ useEffect(()=>{load();},[]);
+ const openProject=async(p:Project)=>{setBusy(true);try{const r=await api.get('/api/projects/'+p.id);setSelected(r.data.project);setTasks(r.data.tasks||[]);setMembers(r.data.members||[]);setUpdates(r.data.updates||[]);}catch(e:any){setNotice(e.message||'This project could not be opened.');}finally{setBusy(false);}};
+ const filtered=useMemo(()=>projects.filter(p=>(filter==='All'||p.category===filter)&&((p.title+' '+p.description+' '+p.subcategory).toLowerCase().includes(search.toLowerCase()))),[projects,filter,search]);
+ const createProject=async()=>{if(!title.trim())return;setBusy(true);try{const r=await api.post('/api/projects',{title,description,category,subcategory,project_type:projectType});setProjects(v=>[r.data.project,...v]);setCreating(false);setTitle('');setDescription('');setNotice('Your project workspace is ready.');await openProject(r.data.project);}catch(e:any){setNotice(e.message||'Project could not be created.');}finally{setBusy(false);}};
+ const invite=async()=>{if(!inviteEmail.trim()||!selected)return;setBusy(true);try{await api.post('/api/projects/'+selected.id+'/members',{email:inviteEmail});setInviteEmail('');const r=await api.get('/api/projects/'+selected.id);setMembers(r.data.members||[]);setNotice('Student added to this private group.');}catch(e:any){setNotice(e.message||'Could not add this student.');}finally{setBusy(false);}};
+ const addTask=async()=>{if(!taskTitle.trim()||!selected)return;setBusy(true);try{await api.post('/api/projects/'+selected.id+'/tasks',{title:taskTitle,description:taskDescription,priority:taskPriority,due_date:taskDue||null});setTaskTitle('');setTaskDescription('');setTaskDue('');const r=await api.get('/api/projects/'+selected.id);setTasks(r.data.tasks||[]);setNotice('Workshop task added.');}catch(e:any){setNotice(e.message||'Task could not be added.');}finally{setBusy(false);}};
+ const updateTask=async(t:Task,status:Task['status'])=>{try{await api.post('/api/projects/tasks/'+t.id,{status});setTasks(v=>v.map(x=>x.id===t.id?{...x,status}:x));}catch(e:any){setNotice(e.message||'Task status could not be changed.');}};
+ const postUpdate=async()=>{if(!updateText.trim()||!selected)return;setBusy(true);try{await api.post('/api/projects/'+selected.id+'/updates',{body:updateText});setUpdateText('');const r=await api.get('/api/projects/'+selected.id);setUpdates(r.data.updates||[]);}catch(e:any){setNotice(e.message||'Update could not be posted.');}finally{setBusy(false);}};
+ const changeStatus=async(status:string)=>{try{await api.post('/api/projects/'+selected.id+'/status',{status});setSelected((p:any)=>({...p,status}));setProjects(v=>v.map(p=>p.id===selected.id?{...p,status}:p));}catch(e:any){setNotice(e.message||'Status could not be changed.');}};
+ const teacher=String(user?.role||'').toLowerCase()==='teacher'||String(user?.role||'').toLowerCase()==='admin';
+ return <div className="page projects-page">
+  <div className="projects-hero"><div><span className="projects-kicker">ISOMO PROJECT LAB · LEARN BY MAKING</span><h1>Ideas become real things.</h1><p>Plan an investigation, build a prototype, solve a community problem or run a workshop with other learners. Every project has a clear workspace for tasks, notes and progress.</p></div><div className="projects-hero-mark"><FolderKanban size={34}/><span>PLAN · BUILD · SHARE</span></div></div>
+  {notice&&<div className="projects-notice" role="status">{notice}<button onClick={()=>setNotice('')} aria-label="Dismiss"><X size={14}/></button></div>}
+  {selected? <div className="project-detail">
+   <button className="project-back" onClick={()=>setSelected(null)}><ArrowLeft size={16}/> All projects</button>
+   <div className="project-detail-head"><div><span className="projects-kicker">{categoryIcons[selected.category]||'📘'} {selected.category} / {selected.subcategory} · {selected.project_type==='group'?'PRIVATE GROUP WORKSPACE':'INDIVIDUAL PROJECT'}</span><h2>{selected.title}</h2><p>{selected.description||'A space to explore the question, plan the work and document what you discover.'}</p></div><select aria-label="Project status" value={selected.status} disabled={!['owner','teacher'].includes(selected.viewer_role)} onChange={e=>changeStatus(e.target.value)}>{Object.entries(statusLabels).map(([k,v])=><option value={k} key={k}>{v}</option>)}</select></div>
+   <div className="project-workspace-grid">
+    <section className="project-panel project-tasks"><div className="project-panel-title"><div><span className="projects-kicker">WORKSHOP BOARD</span><h3>Tasks and milestones</h3></div><span className="project-count">{tasks.filter(t=>t.status==='done').length}/{tasks.length} done</span></div>
+     <div className="project-add-task"><input value={taskTitle} onChange={e=>setTaskTitle(e.target.value)} placeholder="Add a task or workshop activity…" maxLength={180}/><textarea value={taskDescription} onChange={e=>setTaskDescription(e.target.value)} placeholder="What needs to be done? (optional)" rows={2}/><div className="project-task-controls"><select value={taskPriority} onChange={e=>setTaskPriority(e.target.value)}><option value="low">Low priority</option><option value="medium">Medium priority</option><option value="high">High priority</option></select><input type="date" value={taskDue} onChange={e=>setTaskDue(e.target.value)}/><button disabled={busy||!taskTitle.trim()} onClick={addTask}><Plus size={15}/> Add task</button></div></div>
+     <div className="project-task-list">{tasks.length?tasks.map(t=><article className={'project-task '+t.status} key={t.id}><button className="project-task-check" onClick={()=>updateTask(t,t.status==='done'?'todo':t.status==='todo'?'doing':'done')} title="Move task to next stage">{t.status==='done'?<CheckCircle2/>:t.status==='doing'?<Circle className="doing-icon"/>:<Circle/>}</button><div className="project-task-main"><strong>{t.title}</strong>{t.description&&<p>{t.description}</p>}<small>{t.priority.toUpperCase()} PRIORITY {t.due_date?' · DUE '+new Date(t.due_date+'T00:00:00').toLocaleDateString():''}</small></div><select value={t.status} onChange={e=>updateTask(t,e.target.value as Task['status'])}><option value="todo">To do</option><option value="doing">Doing</option><option value="done">Done</option></select></article>):<div className="project-empty-small"><ClipboardList size={24}/><p>No tasks yet. Add the first step of your workshop.</p></div>}</div>
+    </section>
+    <aside className="project-side-column">
+     <section className="project-panel"><div className="project-panel-title"><div><span className="projects-kicker">PROJECT TEAM</span><h3>Members</h3></div><span className="project-count"><Users size={14}/> {members.length}</span></div><div className="project-member-list">{members.map((m:any)=><div className="project-member" key={m.user_id}><span className="project-avatar">{m.role==='teacher'?'T':m.role==='owner'?'★':'S'}</span><div><strong>{m.role==='teacher'?'Teacher':m.role==='owner'?'Project owner':'Student member'}</strong><small>{m.role==='teacher'?'Teacher access':m.role==='owner'?'Workspace creator':'Group participant'}</small></div></div>)}</div>
+      {selected.project_type==='group'&&selected.viewer_role==='owner'&&<div className="project-invite"><label>Add a student by approved ISOMO email</label><div><input type="email" value={inviteEmail} onChange={e=>setInviteEmail(e.target.value)} placeholder="student@example.com"/><button onClick={invite} disabled={busy||!inviteEmail.trim()}><UserPlus size={15}/></button></div><small>Only the invited student and enrolled teachers can see this group.</small></div>}
+     </section>
+     <section className="project-panel"><div className="project-panel-title"><div><span className="projects-kicker">WORKSHOP JOURNAL</span><h3>Updates and reflections</h3></div><MessageSquare size={18}/></div><div className="project-update-compose"><textarea value={updateText} onChange={e=>setUpdateText(e.target.value)} rows={3} placeholder="Share progress, an observation, a question or a reflection…"/><button onClick={postUpdate} disabled={busy||!updateText.trim()}>Post update <ArrowRight size={14}/></button></div><div className="project-update-list">{updates.map((u:any)=><article key={u.id}><p>{u.body}</p><small>{u.user_id===user.userId?'You':members.find((m:any)=>m.user_id===u.user_id)?.role==='teacher'?'Teacher':'Group member'} · {new Date(u.created_at).toLocaleString()}</small></article>)}{!updates.length&&<p className="project-muted">Your project journal will appear here.</p>}</div></section>
+    </aside>
+   </div>
+  </div>:<>
+   <div className="projects-toolbar"><div><span className="projects-kicker">YOUR WORKSPACES</span><h2>Projects and workshops</h2></div><button className="project-create-button" onClick={()=>setCreating(v=>!v)}><Plus size={17}/> Start a project</button></div>
+   <div className="projects-filter-row"><div className="projects-search"><Search size={16}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Find a project or topic…"/></div><div className="projects-filter-chips"><button className={filter==='All'?'active':''} onClick={()=>setFilter('All')}>All</button>{categories.map(c=><button key={c} className={filter===c?'active':''} onClick={()=>setFilter(c)}>{categoryIcons[c]} {c}</button>)}</div></div>
+   {creating&&<section className="project-create-panel"><div className="project-panel-title"><div><span className="projects-kicker">NEW WORKSPACE</span><h3>What would you like to explore?</h3></div><button className="project-close" onClick={()=>setCreating(false)}><X size={18}/></button></div><div className="project-form-grid"><label>Project title<input value={title} onChange={e=>setTitle(e.target.value)} placeholder="e.g. Build a low-cost water filter"/></label><label>Category<select value={category} onChange={e=>{setCategory(e.target.value);setSubcategory((subcategories[e.target.value]||[])[0]||'');}}>{categories.map(c=><option key={c}>{c}</option>)}</select></label><label>Subject / section<select value={subcategory} onChange={e=>setSubcategory(e.target.value)}>{(subcategories[category]||[]).map(s=><option key={s}>{s}</option>)}</select></label><label>Project format<select value={projectType} onChange={e=>setProjectType(e.target.value as any)}><option value="individual">Individual project</option><option value="group">Group project (private team)</option></select></label><label className="project-description-field">Purpose and plan<textarea rows={3} value={description} onChange={e=>setDescription(e.target.value)} placeholder="What question will you investigate? What do you hope to make, test or change?"/></label></div><div className="project-create-footer"><span>{projectType==='group'?'Teachers are automatically enrolled in every student group.':'Only you can see this individual workspace.'}</span><button disabled={busy||title.trim().length<3} onClick={createProject}>{busy?'Creating…':'Create workspace'} <ArrowRight size={15}/></button></div></section>}
+   {loading?<div className="project-loading">Loading your project spaces…</div>:filtered.length?<div className="projects-grid">{filtered.map(p=><button className="project-card" key={p.id} onClick={()=>openProject(p)}><div className="project-card-top"><span className="project-category-icon">{categoryIcons[p.category]||'📘'}</span><span className={'project-status status-'+p.status}>{statusLabels[p.status]||p.status}</span></div><span className="projects-kicker">{p.category} · {p.subcategory}</span><h3>{p.title}</h3><p>{p.description||'A new learning project. Open the workspace to plan your next steps.'}</p><div className="project-card-bottom"><span>{p.project_type==='group'?<><Users size={14}/> Private group</>:<>👤 Individual</>} · {p.members?.length||1} members</span><span>{p.done_count||0}/{p.task_count||0} tasks <ArrowRight size={14}/></span></div></button>)}</div>:<div className="projects-empty"><div><FlaskConical size={30}/></div><h3>Your next idea starts here.</h3><p>Create an individual investigation or open a private group workshop. You can work on science experiments, community initiatives, economics, psychology, engineering, creative builds and much more.</p><button onClick={()=>setCreating(true)}><Plus size={16}/> Create your first project</button></div>}
+  </>}
+  <div className="projects-guidance"><BookOpen size={17}/><span><strong>Workshop method:</strong> define a question, research what is already known, plan the method, divide responsibilities, document evidence, test or build, reflect on limitations and present what you learned.</span></div>
+ </div>;
+}
+
+```
+
+
+---
+
+## FILE: `src/SATCenter.tsx`
+
+```tsx
+import { useEffect, useState } from 'react';
+import { ArrowLeft, BookOpen, Calculator, GraduationCap, Library, Save, Sparkles } from 'lucide-react';
+import SATQuest from './SATQuest';
+import SATVocabTrainer from './SATVocabTrainer';
+import SATMaths from './SATMaths';
+
+type SATPreviousScores = { readingWriting: number | ''; math: number | '' };
+
+export default function SATCenter({userId,onBack,scores,onSaveScores}:{userId:string;onBack:()=>void;scores:SATPreviousScores;onSaveScores:(scores:SATPreviousScores)=>Promise<void>}) {
+  const [section,setSection]=useState<'home'|'quest'|'vocabulary'|'maths'>('home');
+  const [draft,setDraft]=useState<SATPreviousScores>(scores || {readingWriting:'',math:''});
+  useEffect(()=>{setDraft(scores || {readingWriting:'',math:''});},[scores.readingWriting,scores.math]);
+  const [saving,setSaving]=useState(false);
+  const [message,setMessage]=useState('');
+  const update=(key:keyof SATPreviousScores,raw:string)=>{
+    if(raw!=='' && (!Number.isFinite(Number(raw)) || Number(raw)>800)) {
+      setMessage('SAT section scores cannot exceed 800.');
+      return;
+    }
+    setDraft(current=>({...current,[key]:raw===''?'':Number(raw)}));
+    setMessage('');
+  };
+  const valid=(value:number|'')=>value!=='' && Number(value)>=200 && Number(value)<=800;
+  const overall=valid(draft.readingWriting)&&valid(draft.math)?Number(draft.readingWriting)+Number(draft.math):null;
+  const save=async()=>{
+    const entered=[draft.readingWriting,draft.math].filter(value=>value!=='');
+    if(!entered.length){setMessage('Enter at least one previous SAT section score.');return;}
+    if(entered.some(value=>!valid(value))){setMessage('Each entered SAT section score must be between 200 and 800.');return;}
+    setSaving(true);setMessage('');
+    try{await onSaveScores(draft);setMessage('Your previous SAT scores have been saved.');}
+    catch{setMessage('Your scores could not sync. Please try again.');}
+    finally{setSaving(false);}
+  };
+  if(section==='quest') return <SATQuest userId={userId} onBack={()=>setSection('home')}/>;
+  if(section==='vocabulary') return <SATVocabTrainer userId={userId} onBack={()=>setSection('home')}/>;
+  if(section==='maths') return <SATMaths onBack={()=>setSection('home')}/>;
+  return <main className="page sat-center-page">
+    <div className="sat-center-heading">
+      <button className="btn outline" onClick={onBack}><ArrowLeft size={16}/> Back</button>
+      <div className="sat-center-kicker"><GraduationCap size={17}/> ISOMO ACADEMY · SAT WORLD</div>
+      <h1>Welcome to SAT World.</h1>
+      <p>Build confidence through focused practice, clear explanations and academic vocabulary.</p>
+    </div>
+    <section className="sat-previous-score-panel">
+      <div className="sat-previous-score-copy"><div className="sat-center-kicker">YOUR STARTING POINT</div><h2>Enter your previous SAT scores</h2><p>Choose any section scores you already have. Each section accepts 200–800. You can leave a field blank and update it later.</p></div>
+      <div className="sat-previous-fields">
+        <label><span>Reading & Writing</span><input type="number" min="200" max="800" step="1" inputMode="numeric" placeholder="200–800" value={draft.readingWriting} onChange={e=>update('readingWriting',e.target.value)} onBlur={()=>{if(draft.readingWriting!==''&&!valid(draft.readingWriting))setMessage('Reading & Writing must be between 200 and 800.')}}/></label>
+        <label><span>Math</span><input type="number" min="200" max="800" step="1" inputMode="numeric" placeholder="200–800" value={draft.math} onChange={e=>update('math',e.target.value)} onBlur={()=>{if(draft.math!==''&&!valid(draft.math))setMessage('Math must be between 200 and 800.')}}/></label>
+      </div>
+      <div className="sat-previous-total"><span>Automatic overall SAT score</span><strong>{overall??'—'}<small> / 1600</small></strong><p>{overall!==null?'Reading & Writing + Math':'Enter both section scores to calculate your total.'}</p></div>
+      <div className="sat-previous-save"><button className="btn primary" onClick={save} disabled={saving}><Save size={15}/>{saving?'Saving…':'Save previous scores'}</button>{message&&<span role="status">{message}</span>}</div>
+    </section>
+    <div className="sat-center-grid">
+      <button className="sat-center-card sat-card-blue" onClick={()=>setSection('quest')}>
+        <span className="sat-card-icon"><Calculator size={27}/></span><span className="sat-card-label">PRACTICE & DIAGNOSTICS</span>
+        <strong>SAT Quest</strong><span>Practise Reading & Writing and Math with timed questions, explanations and a performance review.</span><em>Start SAT practice <span>→</span></em>
+      </button>
+      <button className="sat-center-card sat-card-violet" onClick={()=>setSection('vocabulary')}>
+        <span className="sat-card-icon"><Library size={27}/></span><span className="sat-card-label">ACADEMIC WORD POWER</span>
+        <strong>Vocabulary Rush</strong><span>Explore the full 611-word library, study definitions and train with timed vocabulary rounds.</span><em>Play Vocabulary Rush <span>→</span></em>
+      </button>
+      <button className="sat-center-card sat-card-blue" onClick={()=>setSection('maths')}>
+        <span className="sat-card-icon"><Calculator size={27}/></span><span className="sat-card-label">LESSONS · QUIZZES · PRACTICE PAPERS</span>
+        <strong>SAT Maths</strong><span>Study all four SAT Maths domains through guided lessons, worked examples, short videos, skill quizzes and official practice PDFs.</span><em>Explore SAT Maths <span>→</span></em>
+      </button>
+    </div>
+    <div className="sat-center-note"><Sparkles size={18}/><p><strong>Make every session count.</strong> Review explanations after each practice set and revisit unfamiliar words before moving to the next challenge.</p></div>
+  </main>;
+}
+
+```
+
+
+---
+
+## FILE: `src/SATMaths.css`
+
+```css
+.sat-maths-page{max-width:1100px;margin:0 auto;padding-bottom:60px;color:#203849}.sat-maths-top{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}.sat-maths-kicker,.sat-maths-eyebrow{display:flex;align-items:center;gap:7px;color:#647f9b;font-size:10px;font-weight:900;letter-spacing:1.3px}.sat-maths-calculator{display:inline-grid;place-items:center;width:25px;height:25px;border-radius:8px;background:#e8edf9;color:#4c64a0;font-size:17px}.sat-maths-hero{display:flex;justify-content:space-between;align-items:center;gap:25px;margin:22px 0 25px;padding:clamp(24px,4vw,42px);border-radius:23px;background:radial-gradient(circle at 85% 10%,#657fd1,transparent 34%),linear-gradient(130deg,#1b345e,#28265a);color:#fff}.sat-maths-hero h1{margin:10px 0;font:850 clamp(30px,4vw,43px) Manrope,sans-serif}.sat-maths-hero p{max-width:610px;color:#e0e7fa;font-size:13px;line-height:1.7}.sat-maths-hero-icon{display:grid;place-items:center;flex:none;width:110px;height:110px;border:1px solid #ffffff38;border-radius:25px;background:#ffffff12;color:#fff;font:700 60px Georgia}.sat-maths-stats{display:flex;gap:20px;flex-wrap:wrap;margin-top:19px;color:#dce5fa;font-size:10px}.sat-maths-stats strong{font-size:18px;color:white;margin-right:5px}.sat-maths-domain{margin:26px 0}.sat-maths-domain-heading{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}.sat-maths-domain-heading h2{margin:0;font:850 20px Manrope,sans-serif}.sat-maths-domain-heading span{color:#7d8c99;font-size:11px}.sat-maths-skill-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}.sat-maths-skill{display:flex;flex-direction:column;align-items:flex-start;gap:11px;min-height:150px;padding:19px;border:1px solid #e3e9ef;border-radius:15px;background:#fff;color:#203849;text-align:left;cursor:pointer;box-shadow:0 5px 18px #18374708;transition:.2s}.sat-maths-skill:hover{transform:translateY(-2px);border-color:#c5d0e8;box-shadow:0 12px 26px #18374712}.sat-maths-skill-top{display:flex;align-items:center;gap:7px;color:#6375aa;font-size:10px;font-weight:800}.sat-maths-skill strong{font:800 15px Manrope,sans-serif}.sat-maths-skill small{color:#7c8995;font-size:11px}.sat-maths-skill em{display:flex;align-items:center;gap:8px;margin-top:auto;color:#4864a4;font-size:11px;font-weight:850;font-style:normal}.sat-maths-skill em span{font-size:18px}.sat-maths-resource{margin:38px 0 10px;padding:clamp(18px,3vw,28px);border:1px solid #e2e8ed;border-radius:19px;background:#f8fafc}.sat-maths-resource-heading{display:flex;justify-content:space-between;gap:20px;color:#4d639e}.sat-maths-resource-heading h2{margin:7px 0;color:#203849;font:850 24px Manrope,sans-serif}.sat-maths-resource-heading p{max-width:700px;color:#73828d;font-size:12px;line-height:1.7}.sat-maths-paper-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;margin-top:18px}.sat-maths-paper{padding:15px;border:1px solid #e4e9ef;border-radius:13px;background:#fff}.sat-maths-paper>strong,.sat-maths-paper>small{display:block}.sat-maths-paper>strong{font-size:13px;color:#2a4052}.sat-maths-paper>small{margin:5px 0 12px;color:#8a969e;font-size:10px}.sat-maths-paper>div{display:flex;gap:8px;flex-wrap:wrap}.sat-maths-paper button,.sat-maths-paper>div>a{display:inline-flex;align-items:center;gap:5px;padding:8px 10px;border:1px solid #dfe5ed;border-radius:8px;background:#f8fafc;color:#455d92;font-size:10px;font-weight:800;text-decoration:none;cursor:pointer}.sat-maths-paper .sat-maths-paper-links{margin-top:9px}.sat-maths-paper-links a{border:0!important;background:transparent!important;padding:3px 0!important;color:#718092!important;text-decoration:underline!important}.sat-maths-note{margin:15px 0;color:#7b8790;font-size:10px;line-height:1.6}.sat-maths-external{display:flex;gap:14px;flex-wrap:wrap}.sat-maths-external a{display:inline-flex;align-items:center;gap:5px;color:#4c659d;font-size:10px;font-weight:800;text-decoration:none}.sat-maths-lesson{max-width:850px;margin:20px auto}.sat-maths-lesson-heading{margin:20px 0}.sat-maths-lesson-heading h1{margin:8px 0;color:#203849;font:850 clamp(25px,4vw,35px) Manrope,sans-serif}.sat-maths-lesson-heading p{color:#7b8992;font-size:12px}.sat-maths-lesson-card,.sat-maths-quiz{margin:14px 0;padding:clamp(18px,3vw,27px);border:1px solid #e3e9ef;border-radius:17px;background:#fff;box-shadow:0 6px 22px #18374708}.sat-maths-lesson-card h2,.sat-maths-quiz h2{display:flex;align-items:center;gap:9px;margin:0 0 17px;color:#2d4662;font:850 18px Manrope,sans-serif}.sat-maths-lesson-card>p,.sat-maths-example p,.sat-maths-quiz>p{color:#586c7a;font-size:13px;line-height:1.8}.sat-maths-example{margin:18px 0;padding:17px;border-radius:12px;background:#f1f5fb}.sat-maths-example strong{color:#435d94;font-size:12px}.sat-maths-video{display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap;padding:14px 0;border-top:1px solid #e9edf1;border-bottom:1px solid #e9edf1}.sat-maths-video>div,.sat-maths-video>div span{display:flex;align-items:center;gap:9px}.sat-maths-video>div{color:#536ca6}.sat-maths-video>div span{align-items:flex-start;flex-direction:column;gap:3px}.sat-maths-video strong{color:#344b60;font-size:12px}.sat-maths-video small{color:#87929b;font-size:10px}.sat-maths-video>a,.sat-maths-modal-head a{display:inline-flex;align-items:center;gap:6px;color:#526ba8;font-size:11px;font-weight:850;text-decoration:none}.sat-maths-complete,.sat-maths-submit{display:inline-flex;align-items:center;gap:7px;margin-top:17px;padding:11px 15px;border:0;border-radius:10px;background:#285c4e;color:white;font-size:11px;font-weight:850;cursor:pointer}.sat-maths-quiz.locked{background:#f5f7f9;opacity:.83}.sat-maths-quiz.locked>p{color:#84919a;font-size:12px}.sat-maths-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.sat-maths-options button{padding:12px;border:1px solid #e1e7ee;border-radius:10px;background:#fff;color:#405568;text-align:left;font-size:12px;cursor:pointer}.sat-maths-options button.selected{border-color:#7186c2;background:#f0f3fc;color:#354f92}.sat-maths-submit{background:#4b619c}.sat-maths-submit:disabled{opacity:.4;cursor:not-allowed}.sat-maths-feedback{margin-top:15px;padding:14px;border-radius:11px}.sat-maths-feedback.correct{background:#edf7f1;color:#28654a}.sat-maths-feedback.incorrect{background:#fff5eb;color:#8a6033}.sat-maths-feedback strong{font-size:12px}.sat-maths-feedback p{margin:6px 0 0;font-size:11px;line-height:1.6}.sat-maths-modal{position:fixed;z-index:1000;inset:4vh 4vw;background:#fff;border:1px solid #dfe5ea;border-radius:14px;box-shadow:0 20px 70px #10243b66;display:flex;flex-direction:column;overflow:hidden}.sat-maths-modal-head{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid #e6ebef;color:#263f55;font-size:13px}.sat-maths-modal-head>div{display:flex;align-items:center;gap:15px}.sat-maths-modal-head button{border:0;background:transparent;color:#63717c;font-size:18px;cursor:pointer}.sat-maths-modal iframe{width:100%;flex:1;border:0;background:#f1f3f5}@media(max-width:650px){.sat-maths-hero-icon{width:72px;height:72px;font-size:42px}.sat-maths-skill-grid,.sat-maths-paper-grid{grid-template-columns:1fr}.sat-maths-options{grid-template-columns:1fr}.sat-maths-hero{align-items:flex-start}.sat-maths-hero-icon{margin-top:15px}.sat-maths-modal{inset:2vh 2vw}.sat-maths-modal-head{align-items:flex-start;flex-direction:column}.sat-maths-modal-head>div{width:100%;justify-content:space-between}}
+.sat-focus-music{margin:20px 0;padding:17px 19px;border:1px solid #dfe7ef;border-radius:17px;background:linear-gradient(135deg,#f7f9fd,#f2f7f6)}
+.sat-focus-head{display:flex;align-items:center;gap:12px}
+.sat-focus-icon{display:grid;place-items:center;width:42px;height:42px;flex:none;border-radius:13px;background:#e3e9f6;color:#4c649d;font-size:24px}
+.sat-focus-head h2{margin:4px 0;color:#203849;font:850 19px Manrope,sans-serif}
+.sat-focus-head p{margin:0;color:#788792;font-size:11px}
+.sat-focus-tracks{display:flex;gap:8px;flex-wrap:wrap;margin:15px 0 12px}
+.sat-focus-tracks button{display:flex;flex-direction:column;gap:4px;padding:10px 13px;border:1px solid #dfe5ec;border-radius:10px;background:#fff;text-align:left;cursor:pointer;transition:.16s}
+.sat-focus-tracks button.active{border-color:#7085bb;background:#eaf0fb;box-shadow:0 0 0 2px #7085bb18}
+.sat-focus-tracks strong{font-size:11px;color:#3d5266}
+.sat-focus-tracks small{font-size:9px;color:#82909b}
+.sat-focus-idle{padding:11px 13px;border-radius:10px;background:#ffffffaa;color:#75838e;font-size:11px}
+.sat-focus-player{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,460px) auto;align-items:center;gap:12px;padding:12px;border-radius:12px;background:#fff;border:1px solid #e1e7ee}
+.sat-focus-playing strong,.sat-focus-playing small{display:block}
+.sat-focus-playing strong{font-size:12px;color:#344d62}
+.sat-focus-playing small{margin-top:5px;color:#83909a;font-size:10px;line-height:1.5}
+.sat-focus-player iframe{width:100%;height:90px;border:0;border-radius:8px;background:#111}
+.sat-focus-stop{padding:9px 12px;border:1px solid #e1e7ec;border-radius:9px;background:#f7f9fb;color:#60758a;font-size:10px;font-weight:800;cursor:pointer}
+@media(max-width:700px){.sat-focus-player{grid-template-columns:1fr}.sat-focus-player iframe{height:110px}.sat-focus-tracks button{flex:1 1 calc(50% - 8px)}}
+
+```
