@@ -1252,6 +1252,7 @@ function App() {
   const warningOpenRef = useRef(false);
   const cameraPreviewRef = useRef<HTMLVideoElement | null>(null);
   const [user, setUser] = useState<any>(null);
+  const activeAccountIdRef = useRef('');
   const [accountReady, setAccountReady] = useState(false);
   const [cloudLoaded, setCloudLoaded] = useState(false);
   const [detBaselineOpen, setDetBaselineOpen] = useState(false);
@@ -1445,6 +1446,7 @@ function App() {
       if (!mounted || !supabaseUser?.id) return;
       if (loadingUserId === supabaseUser.id || loadedUserId === supabaseUser.id) return;
       loadingUserId = supabaseUser.id;
+      activeAccountIdRef.current = supabaseUser.id;
       setAccountReady(false);
       // Clear the previous account's in-memory learner data before loading another identity.
       setProgress({});
@@ -1468,7 +1470,7 @@ function App() {
         const accessResult = await api.get(requestedRole ? '/api/access/status?role=' + encodeURIComponent(requestedRole) : '/api/access/status');
         window.localStorage.removeItem('isomo_requested_role');
         const access = accessResult.data;
-        if (!mounted) return;
+        if (!mounted || activeAccountIdRef.current !== supabaseUser.id) return;
         setAccessStatus(access.status || 'pending');
         setUser({ ...current, role: access.role || requestedRole || 'student' });
         if (access.status === 'approved') {
@@ -1480,7 +1482,8 @@ function App() {
             api.get('/api/assignments'),
             api.get('/api/announcements').catch(() => ({ data: { announcements: [] } })),
           ]);
-          if (mounted && data.progress) setProgress(data.progress);
+          if (!mounted || activeAccountIdRef.current !== supabaseUser.id) return;
+          if (data.progress) setProgress(data.progress);
           if (mounted) setAssessmentStage(journey.data.stage || 'baseline');
           if (mounted) setHistory((report.data.assessments || []).sort((a: any,b: any)=>b.createdAt-a.createdAt).map((x: any)=>({...x,date:new Date(x.createdAt).toISOString()})));
           if (mounted) {
@@ -1493,18 +1496,19 @@ function App() {
         }
         loadedUserId = supabaseUser.id;
       } catch (error: any) {
-        if (mounted) {
+        if (mounted && activeAccountIdRef.current === supabaseUser.id) {
           setAccessStatus('error');
           setNotice(error?.message || 'Your account is signed in, but we could not verify approval or load cloud progress. Please try again.');
         }
       } finally {
-        loadingUserId = '';
-        if (mounted) setAccountReady(true);
+        if (loadingUserId === supabaseUser.id) loadingUserId = '';
+        if (mounted && activeAccountIdRef.current === supabaseUser.id) setAccountReady(true);
       }
     };
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === 'SIGNED_OUT') {
+        activeAccountIdRef.current = '';
         loadedUserId = '';
         loadingUserId = '';
         if (mounted) {
