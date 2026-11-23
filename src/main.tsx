@@ -61,6 +61,7 @@ if (!rootElement) {
         </AppCrashBoundary>
       </StrictMode>
     );
+    window.__ISOMO_APP_STARTED__?.();
   } catch (error) {
     console.error('ISOMO startup failure:', error);
     rootElement.innerHTML = '<main style="font:16px system-ui;padding:24px">ISOMO could not start. Reload the app and try again.</main>';
