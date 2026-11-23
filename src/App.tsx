@@ -1,19 +1,19 @@
-import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { api, auth, supabase } from './lib';
-import TeacherDashboard from './TeacherDashboard';
-import StudentGrowthDashboard from './StudentGrowthDashboard';
-import LearningToolkit from './LearningToolkit';
-import AIStudyCoach from './AIStudyCoach';
-import MotivationHub from './MotivationHub';
-import GameZone from './WordArcade';
-import SATCenter from './SATCenter';
-import SkillCheckpoint from './SkillCheckpoint';
-import StudySubmission from './StudySubmission';
-import CohortChat from './CohortChat';
-import FloatingFocusMusic from './FloatingFocusMusic';
-import AppSettings from './AppSettings';
-import LanguageLearning from './LanguageLearning';
-import ProjectsHub from './ProjectsHub';
+const TeacherDashboard = lazy(() => import('./TeacherDashboard'));
+const StudentGrowthDashboard = lazy(() => import('./StudentGrowthDashboard'));
+const LearningToolkit = lazy(() => import('./LearningToolkit'));
+const AIStudyCoach = lazy(() => import('./AIStudyCoach'));
+const MotivationHub = lazy(() => import('./MotivationHub'));
+const GameZone = lazy(() => import('./WordArcade'));
+const SATCenter = lazy(() => import('./SATCenter'));
+const SkillCheckpoint = lazy(() => import('./SkillCheckpoint'));
+const StudySubmission = lazy(() => import('./StudySubmission'));
+const CohortChat = lazy(() => import('./CohortChat'));
+const FloatingFocusMusic = lazy(() => import('./FloatingFocusMusic'));
+const AppSettings = lazy(() => import('./AppSettings'));
+const LanguageLearning = lazy(() => import('./LanguageLearning'));
+const ProjectsHub = lazy(() => import('./ProjectsHub'));
 import {
   ArrowLeft,
   ArrowRight,
