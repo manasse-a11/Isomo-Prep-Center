@@ -53,7 +53,7 @@ export function buildDocumentPayload(input, userId, now = Date.now()) {
     updated_at: new Date(now).toISOString(),
   };
   if (!id) {
-    payload.document_code = 'ISOMO-DOC-' + Number(now).toString(36).toUpperCase();
+    payload.document_code = 'ISOMO-DOC-' + Number(now).toString(36).toUpperCase() + '-' + crypto.randomUUID().slice(0,6).toUpperCase();
     payload.created_by = userId;
   }
   return { id, payload };
@@ -72,7 +72,7 @@ export function buildTaskPayload(input, userId, now = Date.now()) {
   if (documentId && !isUuid(documentId)) return { error: 'Choose a valid linked document.' };
   return {
     payload: {
-      task_code: 'ISOMO-TASK-' + Number(now).toString(36).toUpperCase(),
+      task_code: 'ISOMO-TASK-' + Number(now).toString(36).toUpperCase() + '-' + crypto.randomUUID().slice(0,6).toUpperCase(),
       document_id: documentId || null,
       document_title: nullable(input.document_title, 180),
       action_required: action,
