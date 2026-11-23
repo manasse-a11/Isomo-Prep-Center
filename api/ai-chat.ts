@@ -19,7 +19,7 @@ export default async function handler(req: any, res: any) {
   const geminiKey = process.env.GEMINI_API_KEY;
 
   if (!accessToken || !supabaseUrl || !supabaseAnonKey) {
-    return reply(res, 401, { error: 'Please sign in again to use the ISOMO AI Coach.' });
+    return reply(res, 401, { error: 'Please sign in again to use Study Coach.' });
   }
 
   try {
@@ -38,14 +38,14 @@ export default async function handler(req: any, res: any) {
       if (access.ok) {
         const accessData = await access.json();
         if (accessData?.status && accessData.status !== 'approved') {
-          return reply(res, 403, { error: 'AI Coach access is available after your ISOMO account is approved.' });
+          return reply(res, 403, { error: 'Study Coach access is available after your ISOMO account is approved.' });
         }
       }
     }
 
     if (!geminiKey) {
       return reply(res, 503, {
-        error: 'The in-app AI Coach is ready, but its secure Gemini key has not been added to the server yet. Ask the ISOMO administrator to add GEMINI_API_KEY in Vercel Project Settings → Environment Variables.',
+        error: 'Study Coach is ready, but its secure language-model key has not been added to the server yet. Ask the ISOMO administrator to add GEMINI_API_KEY in Vercel Project Settings → Environment Variables.',
         needsSetup: true,
       });
     }
@@ -83,7 +83,7 @@ export default async function handler(req: any, res: any) {
     ].join('\n');
 
     const systemInstruction = [
-      'You are ISOMO AI Study Coach, a patient, rigorous and encouraging tutor embedded inside ISOMO Prep Center.',
+      'You are ISOMO Study Coach, a patient, rigorous and encouraging tutor embedded inside ISOMO Prep Center.',
       'Support Duolingo English Test (DET), SAT, academic English, writing, reading, listening, speaking, vocabulary, grammar, research skills and study planning.',
       'Ask one question at a time during interactive drills and wait for the learner to answer. Give specific feedback using evidence from the learner\'s response. Explain corrections and provide a chance to retry.',
       'Use clear international English and adapt explanations to the learner\'s level. Be accurate, constructive and concise unless depth is requested.',
@@ -93,27 +93,48 @@ export default async function handler(req: any, res: any) {
       studySummary,
     ].join('\n\n');
 
-    const model = process.env.GEMINI_MODEL || 'gemini-3.8-flash';
-    const upstream = await fetch(
-      'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent',
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': geminiKey },
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: systemInstruction }] },
-          contents: history,
-          generationConfig: { temperature: 0.65, maxOutputTokens: 1400 },
-        }),
-      },
-    );
+    const primaryModel = process.env.GEMINI_MODEL || 'gemini-3.8-flash';
+    const fallbackModel = process.env.GEMINI_FALLBACK_MODEL || 'gemini-3.5-flash-lite';
+    const models = [...new Set([primaryModel, fallbackModel])];
+    let result: any = {};
+    let activeModel = primaryModel;
+    let lastStatus = 0;
 
-    const result = await upstream.json().catch(() => ({}));
-    if (!upstream.ok) {
-      if (upstream.status === 429) {
-        return reply(res, 429, { error: 'Gemini free-tier capacity is temporarily exhausted. Please wait and try again later.' });
+    for (const candidate of models) {
+      const upstream = await fetch(
+        'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(candidate) + ':generateContent',
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': geminiKey },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: systemInstruction }] },
+            contents: history,
+            generationConfig: { temperature: 0.65, maxOutputTokens: 1400 },
+          }),
+        },
+      );
+
+      result = await upstream.json().catch(() => ({}));
+      if (upstream.ok) {
+        activeModel = candidate;
+        lastStatus = 200;
+        break;
       }
-      console.error('Gemini request failed:', upstream.status, result?.error?.message || 'Unknown provider error');
-      return reply(res, 502, { error: 'The AI service could not complete that response. Please try again shortly.' });
+
+      lastStatus = upstream.status;
+      console.error('Study Coach provider attempt failed:', candidate, upstream.status);
+      const canFailOver = [404, 408, 429, 500, 502, 503, 504].includes(upstream.status);
+      if (!canFailOver || candidate === models[models.length - 1]) {
+        break;
+      }
+    }
+
+    if (lastStatus !== 200) {
+      if (lastStatus === 429) {
+        return reply(res, 503, { error: 'Study Coach is experiencing high demand. Please try again shortly.' });
+      }
+      console.error('Study Coach providers unavailable after failover. Last status:', lastStatus);
+      return reply(res, 503, { error: 'Study Coach is temporarily unavailable. Your learning progress is safe; please try again shortly.' });
     }
 
     const answer = (result?.candidates?.[0]?.content?.parts || [])
@@ -121,7 +142,7 @@ export default async function handler(req: any, res: any) {
       .join('')
       .trim();
     if (!answer) return reply(res, 502, { error: 'The AI service returned an empty response. Please try again.' });
-    return reply(res, 200, { text: answer, model });
+    return reply(res, 200, { text: answer, model: activeModel });
   } catch (error: any) {
     console.error('ISOMO AI Coach error:', error?.message || error);
     return reply(res, 500, { error: 'The AI Coach encountered a temporary error. Please try again.' });
