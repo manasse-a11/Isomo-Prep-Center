@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ArrowLeft, BookOpen, Calculator, GraduationCap, Library, Save, Sparkles } from 'lucide-react';
+import { ArrowLeft, BookOpen, Calculator, GraduationCap, Library, Save, Sparkles, Target } from 'lucide-react';
 import SATQuest from './SATQuest';
 import SATVocabTrainer from './SATVocabTrainer';
 import SATMaths from './SATMaths';
