@@ -59,6 +59,7 @@ const writingLessons=[
  {title:'Build and practise characters',body:'Look at the Pinyin, meaning and character together. Trace the character, cover the model, write it from memory, then use it in a short phrase.',examples:['你 nǐ — you','好 hǎo — good','你好 nǐ hǎo — hello']}
 ];
 type PracticeItem={group:string;word:string;clue:string;meaning:string;example:string;sentencePrompt:string;choices:string[]};
+const shufflePractice=<T,>(items:T[]):T[]=>{const shuffled=[...items];for(let i=shuffled.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[shuffled[i],shuffled[j]]=[shuffled[j],shuffled[i]];}return shuffled;};
 const extraPractice:PracticeItem[]=[
  {group:'Everyday questions',word:'how',clue:'Ask about the way something happens or someone feels.',meaning:'Use this question word to ask about manner, condition or wellbeing.',example:'How are you today?',sentencePrompt:'Ask someone how they are feeling.',choices:['how','who','where','why']},
  {group:'Everyday questions',word:'who',clue:'Ask which person you mean.',meaning:'Use this question word when asking about a person or people.',example:'Who is your teacher?',sentencePrompt:'Ask who someone is or who is responsible.',choices:['how','who','where','when']},
@@ -150,17 +151,20 @@ export default function LanguageLearning({userId}:{userId:string}){
  const [correctCount,setCorrectCount]=useState(0);
  const [finished,setFinished]=useState(false);
  const [written,setWritten]=useState('');
+ const [practiceOrder,setPracticeOrder]=useState<number[]>(()=>shufflePractice(extraPractice.map((_,i)=>i)));
  const [practiceIndex,setPracticeIndex]=useState(0);
  const [practiceChoice,setPracticeChoice]=useState<string|null>(null);
  const [practiceSentence,setPracticeSentence]=useState('');
  const [sentenceChecked,setSentenceChecked]=useState(false);
- const practice=extraPractice[practiceIndex%extraPractice.length];
+ const practice=extraPractice[practiceOrder[practiceIndex]??0];
+ const [practiceOptions,setPracticeOptions]=useState<string[]>(()=>shufflePractice(practice.choices));
+ useEffect(()=>{setPracticeOptions(shufflePractice(practice.choices));},[practice.word]);
  const practiceEntry=(word:string)=>levels.flatMap(l=>l.words).find(e=>e.english.toLocaleLowerCase()===word.toLocaleLowerCase());
  const practiceTranslation=(word:string)=>{const e=practiceEntry(word);return e?shown(e,language):word;};
  const practiceAnswer=practiceTranslation(practice.word);
  const practiceCorrect=practiceChoice===practice.word;
  const sentenceHasWord=practiceSentence.toLocaleLowerCase().includes(practiceAnswer.toLocaleLowerCase());
- const nextPractice=()=>{setPracticeIndex(v=>(v+1)%extraPractice.length);setPracticeChoice(null);setPracticeSentence('');setSentenceChecked(false);};
+ const nextPractice=()=>{setPracticeChoice(null);setPracticeSentence('');setSentenceChecked(false);if(practiceIndex>=practiceOrder.length-1){setPracticeOrder(shufflePractice(extraPractice.map((_,i)=>i)));setPracticeIndex(0);}else setPracticeIndex(v=>v+1);};
  const lang=languages.find(x=>x.code===language)!;
  const level=activeLevel===null?null:levels[activeLevel-1];
  const current=level?.words[question];
@@ -220,7 +224,7 @@ export default function LanguageLearning({userId}:{userId:string}){
    <article className="language-extra-card">
     <div className="language-extra-top"><span>{practice.group.toUpperCase()}</span><span>CHALLENGE {String(practiceIndex+1).padStart(2,'0')} / {extraPractice.length}</span></div>
     <h3>{practice.clue}</h3><p className="language-extra-instruction">Choose the correct word in {lang.name}.</p>
-    <div className="language-extra-choices">{practice.choices.map(word=><button type="button" key={word} disabled={!!practiceChoice} className={practiceChoice?(word===practice.word?'right':word===practiceChoice?'wrong':''):''} onClick={()=>setPracticeChoice(word)}>{practiceTranslation(word)}</button>)}</div>
+    <div className="language-extra-choices">{practiceOptions.map(word=><button type="button" key={word} disabled={!!practiceChoice} className={practiceChoice?(word===practice.word?'right':word===practiceChoice?'wrong':''):''} onClick={()=>setPracticeChoice(word)}>{practiceTranslation(word)}</button>)}</div>
     {practiceChoice&&<div className={'language-extra-feedback '+(practiceCorrect?'correct':'review')}><b>{practiceCorrect?'Correct!':'Not quite. Here is the right word:'}</b><p><strong>{practice.word} — {practiceAnswer}</strong></p><p>{practice.meaning}</p><div className="language-extra-example"><span>Example in context</span><p>{practice.example}</p><button type="button" onClick={()=>speak(practiceAnswer,language)}><Volume2 size={16}/> Listen to pronunciation</button></div>
       <div className="language-sentence-builder"><label htmlFor="extra-practice-sentence">Make your own sentence using “{practiceAnswer}”</label><p>{practice.sentencePrompt}</p><textarea id="extra-practice-sentence" rows={3} value={practiceSentence} onChange={e=>{setPracticeSentence(e.target.value);setSentenceChecked(false);}} placeholder={'Write a sentence using '+practiceAnswer+'…'}/><button type="button" disabled={!practiceSentence.trim()} onClick={()=>setSentenceChecked(true)}>Check my sentence</button>{sentenceChecked&&<div className="language-sentence-feedback">{sentenceHasWord?<><b>Good — you used the target word.</b><span>{/[.!?]$/.test(practiceSentence.trim())?'Your sentence has ending punctuation.':'Add suitable ending punctuation.'} Compare your sentence with the example and check that it makes sense.</span></>:<><b>Try again with the target word.</b><span>Include “{practiceAnswer}” in a complete sentence.</span></>}</div>}</div>
       <button type="button" className="language-extra-next" onClick={nextPractice}>Next word in practice <ChevronRight size={16}/></button>
