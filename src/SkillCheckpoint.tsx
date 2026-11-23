@@ -52,6 +52,7 @@ export default function SkillCheckpoint({ area, userId, onPass, onCancel }: { ar
     const key = storagePrefix + '_start';
     const saved = Number(localStorage.getItem(key));
     if (saved && Date.now() - saved < 24 * 60 * 60 * 1000) return saved;
+    if (saved) localStorage.removeItem(storagePrefix + '_answers');
     const next = Date.now();
     localStorage.setItem(key, String(next));
     return next;
@@ -69,7 +70,7 @@ export default function SkillCheckpoint({ area, userId, onPass, onCancel }: { ar
   }, [startedAt]);
   useEffect(() => {
     localStorage.setItem(storagePrefix + '_answers', JSON.stringify(answers));
-  }, [answers, area]);
+  }, [answers, storagePrefix]);
   const finish = () => {
     if (seconds > 0 || Object.keys(answers).length !== questions.length) return;
     const score = Math.round(questions.reduce((n, q, i) => n + (answers[i] === q.answer ? 1 : 0), 0) / questions.length * 100);
