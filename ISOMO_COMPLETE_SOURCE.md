@@ -4197,3 +4197,522 @@ function SkillCard({
 export default App;
 
 ```
+
+
+---
+
+## FILE: `src/AppSettings.css`
+
+```css
+/* Generated using AppDeploy UI skill */
+.app-settings-backdrop{position:fixed;inset:0;z-index:14000;display:flex;justify-content:flex-end;background:#0d1d2b66;backdrop-filter:blur(3px)}
+.app-settings-panel{width:min(440px,100vw);height:100%;display:flex;flex-direction:column;background:var(--surface,#fff);color:var(--ink,#203849);box-shadow:-18px 0 50px #071b2b30;animation:settings-in .2s ease-out}
+@keyframes settings-in{from{transform:translateX(22px);opacity:.7}to{transform:translateX(0);opacity:1}}
+.app-settings-header{display:flex;align-items:center;justify-content:space-between;padding:20px 22px;border-bottom:1px solid var(--line,#e5eaed)}
+.app-settings-header>div{display:flex;align-items:center;gap:12px}
+.app-settings-icon{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:#eaf1ed;color:#386c58}
+.app-settings-header strong,.app-settings-header small{display:block}
+.app-settings-header strong{font-size:17px}.app-settings-header small{margin-top:3px;color:var(--muted,#82909a);font-size:11px}
+.app-settings-header>button{border:0;background:transparent;color:var(--muted,#82909a);padding:8px}
+.app-settings-content{flex:1;overflow:auto;padding:8px 22px 20px}
+.app-settings-section{padding:17px 0;border-bottom:1px solid var(--line,#e9edef)}
+.app-settings-section h3{display:flex;align-items:center;gap:8px;margin:0;color:var(--ink,#294555);font-size:13px}
+.app-settings-section>p{margin:6px 0 12px;color:var(--muted,#82909a);font-size:11px}
+.app-settings-choice-row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.app-settings-choice-row button{display:flex;align-items:center;justify-content:center;gap:7px;padding:11px 5px;border:1px solid var(--line,#e1e8eb);border-radius:10px;background:var(--surface,#fff);color:var(--ink,#526777);font-size:11px}
+.app-settings-choice-row button.selected{border-color:#6c9b83;background:#edf5f0;color:#286348;font-weight:800}
+.app-settings-field{display:flex;justify-content:space-between;align-items:center;gap:15px;margin-top:12px;color:var(--ink,#465d6d);font-size:12px}
+.app-settings-field select{min-width:145px;padding:9px 10px;border:1px solid var(--line,#dce4e8);border-radius:9px;background:var(--surface,#fff);color:var(--ink,#344b5b)}
+.app-settings-toggle{display:flex;align-items:center;justify-content:space-between;gap:15px;margin-top:14px}
+.app-settings-toggle strong,.app-settings-toggle small{display:block}
+.app-settings-toggle strong{color:var(--ink,#344b5b);font-size:12px}.app-settings-toggle small{margin-top:3px;color:var(--muted,#82909a);font-size:10px}
+.app-settings-toggle input{width:18px;height:18px;accent-color:#3b8064}
+.app-settings-action{display:flex;align-items:center;gap:8px;margin-top:13px;padding:10px 12px;border:1px solid #dce8e1;border-radius:9px;background:#f3f8f5;color:#32664f;font-size:11px;font-weight:800}
+.app-settings-note{display:flex;align-items:flex-start;gap:9px;margin-top:11px;padding:11px;border-radius:10px;background:var(--soft,#f5f7f8);color:var(--muted,#71828c);font-size:10px;line-height:1.55}
+.app-settings-footer{display:flex;justify-content:space-between;gap:10px;padding:15px 22px;border-top:1px solid var(--line,#e5eaed);background:var(--surface,#fff)}
+.app-settings-reset,.app-settings-done{display:flex;align-items:center;gap:7px;padding:10px 13px;border-radius:9px;font-size:11px;font-weight:800}
+.app-settings-reset{border:1px solid var(--line,#e1e8eb);background:transparent;color:var(--muted,#72818b)}
+.app-settings-done{border:0;background:#244e43;color:#fff}
+:root[data-text-size="small"]{font-size:14px}:root[data-text-size="normal"]{font-size:16px}:root[data-text-size="large"]{font-size:18px}
+:root[data-density="compact"] .card,:root[data-density="compact"] .panel,:root[data-density="compact"] .program-launch-card{padding:14px}
+:root[data-reduce-motion="true"] *,:root[data-reduce-motion="true"] *::before,:root[data-reduce-motion="true"] *::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+:root[data-high-contrast="true"]{--muted:#4d5d65;--line:#aab8bd}
+@media(max-width:480px){.app-settings-header,.app-settings-footer{padding-left:16px;padding-right:16px}.app-settings-content{padding-left:16px;padding-right:16px}}
+
+.isomo-google-translate{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.translate-status{display:block;margin-top:8px;color:var(--muted,#819098);font-size:10px;line-height:1.5}
+body{top:0!important}.goog-te-banner-frame{display:none!important}#goog-gt-tt,.goog-te-balloon-frame{display:none!important}
+
+```
+
+
+---
+
+## FILE: `src/AppSettings.tsx`
+
+```tsx
+import { useEffect, useState } from 'react';
+import { Settings, X, Sun, Moon, Monitor, Type, Layout, Accessibility, Volume2, Music2, RotateCcw, Eye, Languages } from 'lucide-react';
+import './AppSettings.css';
+
+type Theme = 'default' | 'light' | 'dark';
+type AppLanguage = 'en'|'rw'|'sw'|'fr'|'es'|'zh-CN';
+type Props = { themePreference: Theme; setThemePreference: (value: Theme) => void; onClose: () => void };
+const languageOptions: {code:AppLanguage;label:string;native:string;flag:string}[] = [
+ {code:'en',label:'English',native:'English',flag:'🇬🇧'},
+ {code:'rw',label:'Kinyarwanda',native:'Ikinyarwanda',flag:'🇷🇼'},
+ {code:'sw',label:'Swahili',native:'Kiswahili',flag:'🌍'},
+ {code:'fr',label:'French',native:'Français',flag:'🇫🇷'},
+ {code:'es',label:'Spanish',native:'Español',flag:'🇪🇸'},
+ {code:'zh-CN',label:'Chinese',native:'中文',flag:'🇨🇳'},
+];
+declare global { interface Window { googleTranslateElementInit?: () => void; google?: any; } }
+export default function AppSettings({ themePreference, setThemePreference, onClose }: Props) {
+  const [textSize, setTextSize] = useState(() => localStorage.getItem('isomo_text_size') || 'normal');
+  const [density, setDensity] = useState(() => localStorage.getItem('isomo_density') || 'comfortable');
+  const [reduceMotion, setReduceMotion] = useState(() => localStorage.getItem('isomo_reduce_motion') === 'true');
+  const [highContrast, setHighContrast] = useState(() => localStorage.getItem('isomo_high_contrast') === 'true');
+  const [soundEffects, setSoundEffects] = useState(() => localStorage.getItem('isomo_sound_effects') !== 'false');
+  const [appLanguage, setAppLanguage] = useState<AppLanguage>(() => (localStorage.getItem('isomo_app_language') as AppLanguage)||'en');
+  const [translateReady,setTranslateReady]=useState(false);
+  useEffect(() => {
+    document.documentElement.dataset.textSize = textSize;
+    document.documentElement.dataset.density = density;
+    document.documentElement.dataset.reduceMotion = String(reduceMotion);
+    document.documentElement.dataset.highContrast = String(highContrast);
+    try {
+      localStorage.setItem('isomo_text_size', textSize);localStorage.setItem('isomo_density', density);
+      localStorage.setItem('isomo_reduce_motion', String(reduceMotion));localStorage.setItem('isomo_high_contrast', String(highContrast));
+      localStorage.setItem('isomo_sound_effects', String(soundEffects));
+    } catch {}
+  }, [textSize, density, reduceMotion, highContrast, soundEffects]);
+  useEffect(()=>{
+    const init=()=>{if(!window.google?.translate?.TranslateElement)return;new window.google.translate.TranslateElement({pageLanguage:'en',includedLanguages:'rw,sw,fr,es,zh-CN',autoDisplay:false,layout:window.google.translate.TranslateElement.InlineLayout.SIMPLE},'isomo-google-translate');setTranslateReady(true);const saved=localStorage.getItem('isomo_app_language')||'en';if(saved!=='en')window.setTimeout(()=>{const combo=document.querySelector<HTMLSelectElement>('.goog-te-combo');if(combo){combo.value=saved;combo.dispatchEvent(new Event('change'));}},900);};
+    window.googleTranslateElementInit=init;
+    if(window.google?.translate?.TranslateElement){init();return;}
+    let script=document.querySelector<HTMLScriptElement>('script[data-isomo-translate]');
+    if(!script){script=document.createElement('script');script.src='https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit';script.async=true;script.dataset.isomoTranslate='true';document.head.appendChild(script);}
+    else script.addEventListener('load',init);
+    return()=>{if(script)script.removeEventListener('load',init);};
+  },[]);
+  const changeLanguage=(code:AppLanguage)=>{
+    setAppLanguage(code);try{localStorage.setItem('isomo_app_language',code);}catch{}
+    const apply=()=>{const combo=document.querySelector<HTMLSelectElement>('.goog-te-combo');if(combo){combo.value=code==='en'?'':code;combo.dispatchEvent(new Event('change'));}};
+    apply();window.setTimeout(apply,500);window.setTimeout(apply,1400);
+  };
+  const reset = () => {setThemePreference('default');setTextSize('normal');setDensity('comfortable');setReduceMotion(false);setHighContrast(false);setSoundEffects(true);changeLanguage('en');};
+  const openMusic = () => { document.dispatchEvent(new Event('isomo-open-focus-music')); onClose(); };
+  return <div className="app-settings-backdrop" role="presentation" onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }}>
+    <section className="app-settings-panel" role="dialog" aria-modal="true" aria-label="App settings">
+      <header className="app-settings-header"><div><span className="app-settings-icon"><Settings size={19}/></span><span><strong>Settings</strong><small>Make ISOMO feel right for you</small></span></div><button onClick={onClose} aria-label="Close settings"><X size={19}/></button></header>
+      <div className="app-settings-content">
+        <section className="app-settings-section"><h3><Languages size={16}/> App language</h3><p>Translate the app interface and visible learning content. Translation quality may vary; specialist study content should be checked against trusted references.</p>
+          <label className="app-settings-field"><span>Display language</span><select value={appLanguage} onChange={e=>changeLanguage(e.target.value as AppLanguage)}>{languageOptions.map(l=><option key={l.code} value={l.code}>{l.flag} {l.label} · {l.native}</option>)}</select></label>
+          <div id="isomo-google-translate" className="isomo-google-translate" aria-live="polite"></div><small className="translate-status">{translateReady?'Translation service ready.':'Connecting translation service…'} English is the original app language.</small>
+        </section>
+        <section className="app-settings-section"><h3><Sun size={16}/> Appearance</h3><p>Choose the look that feels most comfortable.</p><div className="app-settings-choice-row"><button className={themePreference==='default'?'selected':''} onClick={()=>setThemePreference('default')}><Monitor size={17}/>System</button><button className={themePreference==='light'?'selected':''} onClick={()=>setThemePreference('light')}><Sun size={17}/>Light</button><button className={themePreference==='dark'?'selected':''} onClick={()=>setThemePreference('dark')}><Moon size={17}/>Dark</button></div></section>
+        <section className="app-settings-section"><h3><Type size={16}/> Reading comfort</h3><label className="app-settings-field"><span>Text size</span><select value={textSize} onChange={e=>setTextSize(e.target.value)}><option value="small">Small</option><option value="normal">Normal</option><option value="large">Large</option></select></label><label className="app-settings-field"><span>Page spacing</span><select value={density} onChange={e=>setDensity(e.target.value)}><option value="comfortable">Comfortable</option><option value="compact">Compact</option></select></label></section>
+        <section className="app-settings-section"><h3><Accessibility size={16}/> Accessibility</h3><label className="app-settings-toggle"><span><strong>Reduce motion</strong><small>Limit animations and transitions.</small></span><input type="checkbox" checked={reduceMotion} onChange={e=>setReduceMotion(e.target.checked)}/></label><label className="app-settings-toggle"><span><strong>Higher contrast</strong><small>Strengthen text and interface contrast.</small></span><input type="checkbox" checked={highContrast} onChange={e=>setHighContrast(e.target.checked)}/></label></section>
+        <section className="app-settings-section"><h3><Volume2 size={16}/> Sound & focus</h3><label className="app-settings-toggle"><span><strong>Sound effects</strong><small>Preference for app interface sounds where supported.</small></span><input type="checkbox" checked={soundEffects} onChange={e=>setSoundEffects(e.target.checked)}/></label><button className="app-settings-action" onClick={openMusic}><Music2 size={16}/> Open Focus Music library</button></section>
+        <section className="app-settings-section"><h3><Layout size={16}/> Workspace</h3><div className="app-settings-note"><Eye size={16}/><span>Compact spacing reduces the amount of space used by cards and sections. Your choice is saved on this device.</span></div></section>
+      </div>
+      <footer className="app-settings-footer"><button className="app-settings-reset" onClick={reset}><RotateCcw size={15}/> Reset settings</button><button className="app-settings-done" onClick={onClose}>Done</button></footer>
+    </section>
+  </div>;
+}
+
+```
+
+
+---
+
+## FILE: `src/CandyMatch.tsx`
+
+```tsx
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
+import { ArrowLeft, RotateCcw, Volume2, VolumeX, Pause, Play, HelpCircle, X, Sparkles, Trophy } from 'lucide-react';
+
+type Tile={id:number;kind:number;special?:'row'|'column'|'bomb'};
+const ICONS=['🍓','🍋','🍇','🍊','🍏','🫐'];
+const COLORS=['#ff7193','#ffd34e','#b28aff','#ff9b55','#8edb70','#72c8ff'];
+const N=8, TARGETS=[900,1500,2200,3000,4000,5200];
+const makeTile=(id:number):Tile=>({id,kind:Math.floor(Math.random()*ICONS.length)});
+const findMatches=(b:Tile[][])=>{
+ const found=new Set<string>();
+ for(let r=0;r<N;r++){let start=0;while(start<N){let end=start+1;while(end<N&&b[r][end].kind===b[r][start].kind)end++;if(end-start>=3)for(let c=start;c<end;c++)found.add(r+','+c);start=end;}}
+ for(let c=0;c<N;c++){let start=0;while(start<N){let end=start+1;while(end<N&&b[end][c].kind===b[start][c].kind)end++;if(end-start>=3)for(let r=start;r<end;r++)found.add(r+','+c);start=end;}}
+ return found;
+};
+const hasMove=(b:Tile[][])=>{for(let r=0;r<N;r++)for(let c=0;c<N;c++)for(const [dr,dc] of [[0,1],[1,0]]){const rr=r+dr,cc=c+dc;if(rr>=N||cc>=N)continue;const cp=b.map(row=>row.slice());[cp[r][c],cp[rr][cc]]=[cp[rr][cc],cp[r][c]];if(findMatches(cp).size)return true;}return false;};
+const freshBoard=()=>{let b:Tile[][],id=0,tries=0;do{b=Array.from({length:N},()=>Array.from({length:N},()=>makeTile(id++)));tries++;}while((findMatches(b).size||!hasMove(b))&&tries<200);return b;};
+export default function CandyMatch({onBack}:{onBack:()=>void}){
+ const [board,setBoard]=useState<Tile[][]>(()=>freshBoard()),[score,setScore]=useState(0),[moves,setMoves]=useState(30),[level,setLevel]=useState(1),[target,setTarget]=useState(TARGETS[0]),[selected,setSelected]=useState<[number,number]|null>(null),[busy,setBusy]=useState(false),[paused,setPaused]=useState(false),[over,setOver]=useState(false),[won,setWon]=useState(false),[sound,setSound]=useState(true),[help,setHelp]=useState(false),[notice,setNotice]=useState('Swap two neighbouring sweets to match three or more.'),[clearing,setClearing]=useState<string[]>([]),[combo,setCombo]=useState(0);
+ const idRef=useRef(100),touchRef=useRef<{r:number;c:number;x:number;y:number}|null>(null),audioRef=useRef<AudioContext|null>(null),busyRef=useRef(false);
+ const css={'--candy-bg':'#211044','--candy-panel':'#32165d','--candy-accent':'#ffdc67','--candy-line':'#68449a'} as CSSProperties;
+ const feedback=useCallback((clear=false)=>{if(typeof navigator!=='undefined'&&'vibrate'in navigator)navigator.vibrate(clear?[18,24,45]:10);if(!sound)return;try{const AC=window.AudioContext||(window as any).webkitAudioContext;const ctx=audioRef.current??new AC();audioRef.current=ctx;[clear?660:440,clear?880:550].forEach((hz,i)=>{const o=ctx.createOscillator(),g=ctx.createGain();o.type='sine';o.frequency.value=hz;g.gain.setValueAtTime(.0001,ctx.currentTime+i*.045);g.gain.exponentialRampToValueAtTime(clear?.045:.025,ctx.currentTime+i*.045+.01);g.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+i*.045+.12);o.connect(g);g.connect(ctx.destination);o.start(ctx.currentTime+i*.045);o.stop(ctx.currentTime+i*.045+.13);});}catch{}},[sound]);
+ const cascade=useCallback(async(initial:Tile[][],firstMatches:Set<string>)=>{
+   busyRef.current=true;setBusy(true);let current=initial.map(r=>r.slice()),matches=firstMatches,total=0,chain=0;
+   while(matches.size&&chain<12){
+     chain++;total+=matches.size*(10+Math.max(0,chain-1)*5);setCombo(chain);setClearing([...matches]);feedback(true);
+     await new Promise(res=>window.setTimeout(res,230));
+     const removed=new Set(matches);
+     for(let c=0;c<N;c++){let write=N-1;for(let r=N-1;r>=0;r--)if(!removed.has(r+','+c)){current[write][c]=current[r][c];write--;}for(let r=write;r>=0;r--)current[r][c]=makeTile(idRef.current++);}
+     setBoard(current.map(r=>r.slice()));setClearing([]);await new Promise(res=>window.setTimeout(res,150));matches=findMatches(current);
+   }
+   setScore(s=>s+total);setCombo(0);
+   if(!hasMove(current)){current=freshBoard();setBoard(current);setNotice('No moves left — the sweets have been reshuffled!');}
+   busyRef.current=false;setBusy(false);
+ },[feedback]);
+ const swap=useCallback(async(a:[number,number],b:[number,number])=>{
+   if(busyRef.current||paused||over)return;
+   const [r1,c1]=a,[r2,c2]=b;if(Math.abs(r1-r2)+Math.abs(c1-c2)!==1)return;
+   const next=board.map(row=>row.slice());[next[r1][c1],next[r2][c2]]=[next[r2][c2],next[r1][c1]];
+   const matches=findMatches(next);
+   if(!matches.size){setSelected(null);setNotice('Almost! Try a swap that makes a line of three.');feedback(false);return;}
+   setBoard(next);setSelected(null);setMoves(v=>Math.max(0,v-1));setNotice('Sweet! Keep the chain going.');await cascade(next,matches);
+ },[board,paused,over,cascade,feedback]);
+ const tap=(r:number,c:number)=>{if(busy||paused||over)return;if(!selected){setSelected([r,c]);return;}const [sr,sc]=selected;if(sr===r&&sc===c){setSelected(null);return;}if(Math.abs(sr-r)+Math.abs(sc-c)===1)swap([sr,sc],[r,c]);else setSelected([r,c]);};
+ const pointerDown=(e:ReactPointerEvent<HTMLButtonElement>,r:number,c:number)=>{touchRef.current={r,c,x:e.clientX,y:e.clientY};};
+ const pointerUp=(e:ReactPointerEvent<HTMLButtonElement>,r:number,c:number)=>{const start=touchRef.current;touchRef.current=null;if(!start)return;const dx=e.clientX-start.x,dy=e.clientY-start.y;if(Math.max(Math.abs(dx),Math.abs(dy))>18){const rr=start.r+(Math.abs(dy)>Math.abs(dx)?Math.sign(dy):0),cc=start.c+(Math.abs(dx)>Math.abs(dy)?Math.sign(dx):0);if(rr>=0&&rr<N&&cc>=0&&cc<N)swap([start.r,start.c],[rr,cc]);}else tap(r,c);};
+ const restart=()=>{setBoard(freshBoard());setScore(0);setMoves(30);setSelected(null);setBusy(false);busyRef.current=false;setOver(false);setWon(false);setCombo(0);setNotice('New round! Match three or more sweets.');};
+ useEffect(()=>{if(over)return;if(score>=target){setWon(true);setOver(true);setNotice('Level complete! Sweet victory!');}else if(moves===0&&!busy){setOver(true);setWon(false);setNotice('Out of moves. Try again!');}},[score,target,moves,busy,over]);
+ const nextLevel=()=>{const next=level+1;setLevel(next);setTarget(TARGETS[Math.min(next-1,TARGETS.length-1)]+(next>TARGETS.length?(next-TARGETS.length)*1000:0));setScore(0);setMoves(30);setBoard(freshBoard());setOver(false);setWon(false);setNotice('Level '+next+' — reach your target!');};
+ const shuffle=()=>{if(busy||paused||over)return;setBoard(freshBoard());setSelected(null);setMoves(v=>Math.max(0,v-1));setNotice('Board shuffled. Find a new match!');};
+ return <div className="page arcade-page"><style>{`
+ .candy-game{max-width:850px;margin:0 auto;padding:clamp(13px,3vw,25px);border-radius:27px;color:#fff;background:radial-gradient(ellipse at 50% 0%,#6936a2 0%,#35165f 42%,#1a1037 100%);box-shadow:0 24px 65px #160b3260;border:1px solid #9865c5}
+ .candy-game button{font:inherit}.candy-game button:focus-visible{outline:3px solid #ffe98a;outline-offset:3px}
+ .candy-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.candy-title{font-weight:1000;letter-spacing:1px;font-size:clamp(23px,5vw,37px);text-shadow:0 3px 0 #8d3c9e,0 6px 18px #160b32}
+ .candy-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:16px 0}.candy-stat{background:linear-gradient(180deg,#7141a2,#47226f);border:1px solid #a477cf;border-radius:15px;padding:9px;text-align:center;box-shadow:inset 0 2px #ffffff20}.candy-stat small{display:block;color:#e5cfff;font-weight:800;font-size:11px;letter-spacing:1px}.candy-stat b{font-size:clamp(20px,4vw,28px);font-weight:1000;color:#fff}
+ .candy-progress{height:13px;border-radius:20px;background:#160d31;overflow:hidden;border:1px solid #9163bd}.candy-progress>span{display:block;height:100%;border-radius:20px;background:linear-gradient(90deg,#62e6db,#b5f66b,#ffe36d);transition:width .35s ease}
+ .candy-board{width:min(94vw,510px);aspect-ratio:1;margin:16px auto;padding:7px;display:grid;grid-template-columns:repeat(8,1fr);gap:4px;border-radius:19px;background:linear-gradient(145deg,#f4c4ff,#a66ed6 45%,#6835a2);box-shadow:inset 0 3px 8px #fff9,0 13px 35px #110824aa;touch-action:pan-y;user-select:none}
+ .candy-tile{min-width:0;min-height:0;border:0;border-radius:11px;display:grid;place-items:center;position:relative;background:linear-gradient(145deg,#ffffff24,#ffffff08);box-shadow:inset 0 1px 2px #ffffff35;cursor:pointer;padding:0;transition:transform .13s,filter .13s,background .13s}
+ .candy-tile:active{transform:scale(.91)}.candy-tile.selected{background:#fff7;box-shadow:0 0 0 3px #fff,0 0 18px #ffe46b;transform:scale(1.06);z-index:1}
+ .candy-tile span{font-size:clamp(21px,5.5vw,43px);line-height:1;filter:drop-shadow(0 3px 2px #27103b66);transition:transform .16s}.candy-tile.clearing span{animation:candy-pop .22s ease forwards}
+ @keyframes candy-pop{50%{transform:scale(1.35) rotate(12deg);filter:brightness(1.8)}100%{transform:scale(.1);opacity:0}}
+ .candy-control{border:1px solid #b58bd7;background:linear-gradient(180deg,#7545a5,#4c2875);color:white;border-radius:13px;padding:10px 13px;min-height:43px;font-weight:850;display:inline-flex;align-items:center;justify-content:center;gap:7px;cursor:pointer;box-shadow:0 3px 0 #2b1449}
+ .candy-control:disabled{opacity:.45;cursor:not-allowed}.candy-primary{background:linear-gradient(180deg,#ffe98b,#ffbd4b);color:#51275d;border-color:#fff0b0}
+ .candy-note{min-height:26px;text-align:center;font-weight:750;color:#ffe9a8;margin:8px 0}.candy-actions{display:flex;justify-content:center;gap:9px;flex-wrap:wrap}
+ .candy-overlay{position:absolute;inset:0;z-index:4;display:grid;place-items:center;text-align:center;padding:20px;border-radius:18px;background:#24103beF;backdrop-filter:blur(5px)}
+ @media(max-width:480px){.candy-board{gap:3px;padding:5px;border-radius:14px}.candy-tile{border-radius:7px}.candy-stats{gap:5px}.candy-stat{padding:8px 4px}}
+ @media(prefers-reduced-motion:reduce){.candy-game *, .candy-game *:before{animation:none!important;transition:none!important}}
+ `}</style>
+ <section className="candy-game">
+  <div className="candy-head"><button className="candy-control" onClick={onBack}><ArrowLeft size={17}/> Arcade</button><div style={{textAlign:'center',flex:1,minWidth:180}}><div className="candy-title">🍬 SWEET MATCH 🍭</div><div style={{fontSize:12,color:'#ead4ff',fontWeight:800,letterSpacing:2}}>MATCH · BLAST · CELEBRATE</div></div><div style={{display:'flex',gap:7}}><button className="candy-control" onClick={()=>setSound(v=>!v)} aria-label="Toggle sound">{sound?<Volume2 size={17}/>:<VolumeX size={17}/>}</button><button className="candy-control" onClick={()=>setHelp(true)} aria-label="How to play"><HelpCircle size={17}/></button></div></div>
+  <div className="candy-stats"><div className="candy-stat"><small>LEVEL</small><b>{level}</b></div><div className="candy-stat"><small>SCORE</small><b>{score.toLocaleString()}</b></div><div className="candy-stat"><small>MOVES</small><b>{moves}</b></div></div>
+  <div style={{display:'flex',justifyContent:'space-between',fontSize:12,fontWeight:850,marginBottom:6,color:'#f3ddff'}}><span>LEVEL GOAL</span><span>{Math.min(score,target).toLocaleString()} / {target.toLocaleString()}</span></div><div className="candy-progress"><span style={{width:Math.min(100,score/target*100)+'%'}}/></div>
+  <div style={{position:'relative'}}><div className="candy-board" role="grid" aria-label="Candy match game board">{board.map((row,r)=>row.map((tile,c)=><button key={tile.id} role="gridcell" aria-label={ICONS[tile.kind]+' at row '+(r+1)+', column '+(c+1)} className={'candy-tile '+(selected?.[0]===r&&selected?.[1]===c?'selected':'')+(clearing.includes(r+','+c)?' clearing':'')} onPointerDown={e=>pointerDown(e,r,c)} onPointerUp={e=>pointerUp(e,r,c)} onPointerCancel={()=>{touchRef.current=null;}} disabled={busy||paused||over}><span>{ICONS[tile.kind]}</span></button>))}</div>
+  {(paused||over)&&<div className="candy-overlay"><div><div style={{fontSize:48,marginBottom:8}}>{won?'🏆':paused?'⏸️':'🍬'}</div><h2 style={{fontSize:27,margin:'0 0 8px'}}>{won?'Level complete!':paused?'Game paused':'Round over'}</h2><p style={{color:'#ecdafa'}}>{won?'You reached '+target.toLocaleString()+' points!':paused?'Take a break — your sweets are waiting.':'You scored '+score.toLocaleString()+' points.'}</p><button className="candy-control candy-primary" onClick={won?nextLevel:paused?()=>setPaused(false):restart}>{won?'Next level':paused?'Resume':'Play again'}</button></div></div>}</div>
+  <div className="candy-note" aria-live="polite">{combo>1?'✨ '+combo+'× SWEET COMBO! ✨':notice}</div>
+  <div className="candy-actions"><button className="candy-control" onClick={()=>setPaused(v=>!v)} disabled={over}>{paused?<Play size={17}/>:<Pause size={17}/>} {paused?'Resume':'Pause'}</button><button className="candy-control" onClick={shuffle} disabled={busy||paused||over}>🔀 Shuffle · 1 move</button><button className="candy-control" onClick={restart}><RotateCcw size={17}/> Restart</button></div>
+  <div style={{textAlign:'center',fontSize:12,color:'#dfc7f5',marginTop:15}}>Swipe a sweet toward a neighbour, or tap two adjacent sweets. Match 3 or more to score!</div>
+ </section>
+ {help&&<div role="dialog" aria-modal="true" aria-labelledby="candy-help" style={{position:'fixed',inset:0,zIndex:1000,background:'#090515cc',display:'grid',placeItems:'center',padding:18}} onPointerDown={e=>{if(e.target===e.currentTarget)setHelp(false);}}><div style={{maxWidth:420,width:'100%',background:'#32165d',color:'white',border:'1px solid #a477cf',borderRadius:20,padding:22}}><div style={{display:'flex',justifyContent:'space-between',alignItems:'center'}}><h2 id="candy-help">How to play</h2><button className="candy-control" onClick={()=>setHelp(false)}><X size={18}/></button></div><p>Swap two neighbouring sweets to make a horizontal or vertical line of at least three matching symbols.</p><ul style={{lineHeight:1.8}}><li>Every valid swap uses one move.</li><li>Longer matches and chain reactions earn more points.</li><li>Reach the level goal before you run out of moves.</li><li>Use Shuffle if you want a fresh board (costs one move).</li></ul><button className="candy-control candy-primary" style={{width:'100%'}} onClick={()=>setHelp(false)}>Let's play!</button></div></div>}
+ </div>;
+}
+
+```
+
+
+---
+
+## FILE: `src/CohortChat.tsx`
+
+```tsx
+import { useCallback, useEffect, useState } from 'react';
+import { api } from './lib';
+import { Send, RefreshCw, MessageCircle, Eye } from 'lucide-react';
+
+const cohorts = ['Cohort I','Cohort II','Cohort III','Cohort IV','Cohort V','Cohort VI','Cohort VII','Isomo Circles','IRIS'];
+
+export default function CohortChat({ user, isTeacher }: { user:any; isTeacher:boolean }) {
+  const [cohort,setCohort] = useState(String(user?.cohort || ''));
+  const [messages,setMessages] = useState<any[]>([]);
+  const [draft,setDraft] = useState('');
+  const [busy,setBusy] = useState(false);
+  const [error,setError] = useState('');
+  const load = useCallback(async () => {
+    try {
+      const suffix = isTeacher && cohort ? '?cohort='+encodeURIComponent(cohort) : '';
+      const {data} = await api.get('/api/chat/messages'+suffix);
+      setMessages(data.messages || []);
+      if (data.cohort && !cohort) setCohort(data.cohort);
+      setError('');
+    } catch(e:any) { setError(e?.message || 'Chat could not be loaded.'); }
+  },[cohort,isTeacher]);
+  useEffect(() => { load(); const timer=window.setInterval(load,6000); return () => window.clearInterval(timer); },[load]);
+  const send = async (event:any) => {
+    event.preventDefault();
+    if(!draft.trim() || busy) return;
+    setBusy(true); setError('');
+    try {
+      await api.post('/api/chat/messages',{message:draft.trim()});
+      setDraft('');
+      await load();
+    } catch(e:any) { setError(e?.message || 'Message could not be sent.'); }
+    finally { setBusy(false); }
+  };
+  return <section className="page">
+    <div className="panel teacher-panel" style={{maxWidth:900,margin:'0 auto'}}>
+      <div className="eyebrow dark"><MessageCircle size={15}/> COHORT COMMUNITY</div>
+      <h2>ISOMO Cohort Chat</h2>
+      <p>Discuss lessons, share ideas and ask questions with members of your assigned cohort. Messages refresh automatically.</p>
+      {isTeacher && <label style={{display:'block',margin:'12px 0'}}>View cohort <select className="teacher-input" value={cohort} onChange={e=>setCohort(e.target.value)}><option value="">Choose a cohort</option>{cohorts.map(c=><option key={c}>{c}</option>)}</select></label>}
+      {cohort && <div className="eyebrow dark">{cohort.toUpperCase()}</div>}
+      <div style={{height:380,overflowY:'auto',border:'1px solid var(--line, #dce3e8)',borderRadius:12,padding:14,margin:'14px 0',background:'var(--surface, #fff)'}} aria-live="polite">
+        {!messages.length && <p className="score-disclaimer">No messages yet. Start the conversation.</p>}
+        {messages.map(m=><div key={m.id} style={{marginBottom:14,maxWidth:'88%'}}>
+          <strong style={{fontSize:13}}>{m.sender_name || 'Scholar'}</strong>
+          <div style={{padding:'9px 12px',borderRadius:12,background:'var(--panel, #f1f5f7)',whiteSpace:'pre-wrap',overflowWrap:'anywhere'}}>{m.message}</div>
+          <small style={{color:'var(--muted, #687780)'}}>{new Date(m.created_at).toLocaleString()}</small>
+        </div>)}
+      </div>
+      {!isTeacher && <form onSubmit={send} style={{display:'flex',gap:8}}>
+        <input className="teacher-input" value={draft} onChange={e=>setDraft(e.target.value)} maxLength={2000} placeholder="Write a message to your cohort…" aria-label="Message" />
+        <button className="btn primary" disabled={!draft.trim() || busy}><Send size={16}/> Send</button>
+        <button type="button" className="btn outline" onClick={load} aria-label="Refresh chat"><RefreshCw size={16}/></button>
+      </form>}
+      {isTeacher && <p className="score-disclaimer"><Eye size={14} style={{display:'inline',verticalAlign:'middle'}}/> Staff view · Read-only access. Learners are not shown when staff review cohort conversations.</p>}
+      {error && <p role="alert" className="score-disclaimer">{error}</p>}
+      {!isTeacher && <p className="score-disclaimer">Only scholars in your assigned cohort can access this conversation.</p>}
+    </div>
+  </section>;
+}
+
+```
+
+
+---
+
+## FILE: `src/DocumentManagement.tsx`
+
+```tsx
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
+import './dms.css';
+import { supabase } from './lib';
+import { Archive, CalendarClock, FilePlus2, FileText, Link2, RefreshCw, Search, Trash2, ClipboardList, CheckCircle2 } from 'lucide-react';
+
+type Doc = {
+  id: string; document_code: string; title: string; document_type: string;
+  department: string | null; owner_name: string | null; version: string;
+  status: string; confidentiality: string; storage_url: string | null;
+  review_date: string | null; last_reviewed: string | null; notes: string | null;
+  updated_at: string;
+};
+type Task = {
+  id: string; task_code: string; document_id: string | null; document_title: string | null;
+  action_required: string; assigned_to: string | null; due_date: string | null;
+  priority: string; progress: string; comments: string | null;
+};
+
+const inputClass = 'teacher-input';
+const docStatuses = ['Draft','Received','In Review','Pending Approval','Approved','Published','Archived','Expired'];
+const taskStatuses = ['Not Started','In Progress','Waiting','Completed','On Hold'];
+
+export default function DocumentManagement() {
+  const [tab, setTab] = useState<'documents'|'tasks'>('documents');
+  const [docs, setDocs] = useState<Doc[]>([]);
+  const [tasks, setTasks] = useState<Task[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState('');
+  const [search, setSearch] = useState('');
+  const [editing, setEditing] = useState<Doc|null>(null);
+  const [showDocForm, setShowDocForm] = useState(false);
+  const [showTaskForm, setShowTaskForm] = useState(false);
+  const [docForm, setDocForm] = useState({title:'',document_type:'Policy',department:'',owner_name:'',version:'1.0',status:'Draft',confidentiality:'Internal',storage_url:'',review_date:'',notes:''});
+  const [taskForm, setTaskForm] = useState({document_id:'',document_title:'',action_required:'Review document',assigned_to:'',due_date:'',priority:'Normal',progress:'Not Started',comments:''});
+
+  const load = useCallback(async () => {
+    const [d,t] = await Promise.all([
+      supabase.from('isomo_documents').select('*').order('updated_at',{ascending:false}),
+      supabase.from('isomo_document_tasks').select('*').order('created_at',{ascending:false})
+    ]);
+    if (d.error) throw d.error;
+    if (t.error) throw t.error;
+    setDocs((d.data||[]) as Doc[]);
+    setTasks((t.data||[]) as Task[]);
+  },[]);
+
+  useEffect(() => {
+    let alive = true;
+    const initial = async () => {
+      try { await load(); } catch (e:any) { if (alive) setMessage(e?.message || 'Could not load the document register.'); }
+    };
+    initial();
+    const channel = supabase.channel('isomo-dms-live')
+      .on('postgres_changes',{event:'*',schema:'public',table:'isomo_documents'},()=>{ if(alive) load().catch(()=>{}); })
+      .on('postgres_changes',{event:'*',schema:'public',table:'isomo_document_tasks'},()=>{ if(alive) load().catch(()=>{}); })
+      .subscribe();
+    return () => { alive = false; supabase.removeChannel(channel); };
+  },[load]);
+
+  const visibleDocs = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return docs.filter(d => !q || [d.document_code,d.title,d.document_type,d.department,d.owner_name,d.status].some(v=>String(v||'').toLowerCase().includes(q)));
+  },[docs,search]);
+
+  const openNewDoc = () => {
+    setEditing(null);
+    setDocForm({title:'',document_type:'Policy',department:'',owner_name:'',version:'1.0',status:'Draft',confidentiality:'Internal',storage_url:'',review_date:'',notes:''});
+    setShowDocForm(true);
+  };
+  const saveDoc = async (e:FormEvent) => {
+    e.preventDefault();
+    if (!docForm.title.trim()) { setMessage('Enter a document title.'); return; }
+    if (docForm.storage_url && !/^https:\/\//i.test(docForm.storage_url)) { setMessage('Storage link must begin with https://'); return; }
+    setBusy(true); setMessage('');
+    const payload = {...docForm,title:docForm.title.trim(),document_code:editing?.document_code || 'ISOMO-DOC-'+Date.now().toString(36).toUpperCase(),review_date:docForm.review_date || null};
+    const result = editing
+      ? await supabase.from('isomo_documents').update(payload).eq('id',editing.id)
+      : await supabase.from('isomo_documents').insert(payload);
+    setBusy(false);
+    if (result.error) { setMessage(result.error.message); return; }
+    setShowDocForm(false); setEditing(null); setMessage(editing ? 'Document updated.' : 'Document registered.');
+    await load();
+  };
+  const editDoc = (d:Doc) => {
+    setEditing(d);
+    setDocForm({title:d.title,document_type:d.document_type,department:d.department||'',owner_name:d.owner_name||'',version:d.version,status:d.status,confidentiality:d.confidentiality,storage_url:d.storage_url||'',review_date:d.review_date||'',notes:d.notes||''});
+    setShowDocForm(true);
+  };
+  const deleteDoc = async (d:Doc) => {
+    if (!window.confirm('Delete '+d.title+' from the register?')) return;
+    const {error} = await supabase.from('isomo_documents').delete().eq('id',d.id);
+    setMessage(error?.message || 'Document record deleted.');
+    if (!error) await load();
+  };
+  const saveTask = async (e:React.FormEvent) => {
+    e.preventDefault();
+    if (!taskForm.action_required.trim()) { setMessage('Enter the action required.'); return; }
+    setBusy(true);
+    const selected = docs.find(d=>d.id===taskForm.document_id);
+    const {error} = await supabase.from('isomo_document_tasks').insert({
+      ...taskForm, task_code:'ISOMO-TASK-'+Date.now().toString(36).toUpperCase(),
+      document_id:taskForm.document_id || null,
+      document_title:selected?.title || taskForm.document_title || null,
+      due_date:taskForm.due_date || null
+    });
+    setBusy(false);
+    if (error) { setMessage(error.message); return; }
+    setShowTaskForm(false);
+    setTaskForm({document_id:'',document_title:'',action_required:'Review document',assigned_to:'',due_date:'',priority:'Normal',progress:'Not Started',comments:''});
+    setMessage('Task created.');
+    await load();
+  };
+  const updateTask = async (task:Task, progress:string) => {
+    const {error} = await supabase.from('isomo_document_tasks').update({progress}).eq('id',task.id);
+    setMessage(error?.message || 'Task status updated.');
+    if (!error) await load();
+  };
+  const deleteTask = async (task:Task) => {
+    if (!window.confirm('Delete this task?')) return;
+    const {error} = await supabase.from('isomo_document_tasks').delete().eq('id',task.id);
+    setMessage(error?.message || 'Task deleted.');
+    if (!error) await load();
+  };
+  const exportCsv = () => {
+    const rows = [['Document ID','Title','Type','Department','Owner','Version','Status','Confidentiality','Storage Link','Review Date','Notes'],...docs.map(d=>[d.document_code,d.title,d.document_type,d.department||'',d.owner_name||'',d.version,d.status,d.confidentiality,d.storage_url||'',d.review_date||'',d.notes||''])];
+    const csv = rows.map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\n');
+    const url = URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+    const a=document.createElement('a'); a.href=url; a.download='isomo-document-register.csv'; a.click(); URL.revokeObjectURL(url);
+  };
+
+  const overdue = tasks.filter(t=>t.due_date && t.due_date < new Date().toISOString().slice(0,10) && t.progress!=='Completed').length;
+  return <section className="panel teacher-panel isomo-dms">
+    <div className="panel-head"><div><div className="eyebrow dark">TEACHER-ONLY · LIVE WORKSPACE</div><h2><Archive size={21}/> Document Management System</h2><p>Register, locate, review and track ISOMO documents. Changes sync live for authorised teachers.</p></div><button className="btn outline" onClick={()=>load().then(()=>setMessage('Register refreshed.')).catch((e:any)=>setMessage(e.message))}><RefreshCw size={14}/> Refresh</button></div>
+    <div className="stats-grid dms-stats">
+      <div className="stat-card"><div className="stat-icon teal"><FileText/></div><div className="stat-label">Documents</div><div className="stat-value">{docs.length}</div></div>
+      <div className="stat-card"><div className="stat-icon gold"><CalendarClock/></div><div className="stat-label">Awaiting review</div><div className="stat-value">{docs.filter(d=>['In Review','Pending Approval'].includes(d.status)).length}</div></div>
+      <div className="stat-card"><div className="stat-icon purple"><ClipboardList/></div><div className="stat-label">Open tasks</div><div className="stat-value">{tasks.filter(t=>t.progress!=='Completed').length}</div></div>
+      <div className="stat-card"><div className="stat-icon gold"><CalendarClock/></div><div className="stat-label">Overdue tasks</div><div className="stat-value">{overdue}</div></div>
+    </div>
+    <div className="dms-toolbar">
+      <div className="dms-tabs"><button className={'btn '+(tab==='documents'?'primary':'outline')} onClick={()=>setTab('documents')}><FileText size={15}/> Document register</button><button className={'btn '+(tab==='tasks'?'primary':'outline')} onClick={()=>setTab('tasks')}><ClipboardList size={15}/> Task tracker</button></div>
+      {tab==='documents' ? <div className="dms-actions"><label className="dms-search"><Search size={15}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search documents"/></label><button className="btn outline" onClick={exportCsv}>Export CSV</button><button className="btn primary" onClick={openNewDoc}><FilePlus2 size={15}/> Add document</button></div> : <button className="btn primary" onClick={()=>setShowTaskForm(true)}><FilePlus2 size={15}/> Add task</button>}
+    </div>
+    {message && <div className="note-box" role="status">{message}</div>}
+    {showDocForm && <form className="panel dms-form" onSubmit={saveDoc}>
+      <h3>{editing?'Edit document':'Register a document'}</h3>
+      <div className="teacher-grid">
+        <input className={inputClass} required placeholder="Document title" value={docForm.title} onChange={e=>setDocForm(p=>({...p,title:e.target.value}))}/>
+        <select className={inputClass} value={docForm.document_type} onChange={e=>setDocForm(p=>({...p,document_type:e.target.value}))}>{['Policy','Form','Report','Agreement','Certificate','Invoice','Letter','Minutes','Procedure','Other'].map(v=><option key={v}>{v}</option>)}</select>
+        <input className={inputClass} placeholder="Department / owner" value={docForm.department} onChange={e=>setDocForm(p=>({...p,department:e.target.value}))}/>
+        <input className={inputClass} placeholder="Responsible person" value={docForm.owner_name} onChange={e=>setDocForm(p=>({...p,owner_name:e.target.value}))}/>
+        <input className={inputClass} placeholder="Version (e.g. 1.0)" value={docForm.version} onChange={e=>setDocForm(p=>({...p,version:e.target.value}))}/>
+        <select className={inputClass} value={docForm.status} onChange={e=>setDocForm(p=>({...p,status:e.target.value}))}>{docStatuses.map(v=><option key={v}>{v}</option>)}</select>
+        <select className={inputClass} value={docForm.confidentiality} onChange={e=>setDocForm(p=>({...p,confidentiality:e.target.value}))}>{['Public','Internal','Confidential','Restricted'].map(v=><option key={v}>{v}</option>)}</select>
+        <input className={inputClass} type="date" value={docForm.review_date} onChange={e=>setDocForm(p=>({...p,review_date:e.target.value}))}/>
+        <input className={inputClass} type="url" placeholder="Google Drive / secure file URL (https://)" value={docForm.storage_url} onChange={e=>setDocForm(p=>({...p,storage_url:e.target.value}))}/>
+        <textarea className={inputClass} rows={2} placeholder="Notes" value={docForm.notes} onChange={e=>setDocForm(p=>({...p,notes:e.target.value}))}/>
+      </div>
+      <div className="access-actions"><button className="btn primary" disabled={busy}>{busy?'Saving…':'Save document'}</button><button type="button" className="btn outline" onClick={()=>setShowDocForm(false)}>Cancel</button></div>
+    </form>}
+    {showTaskForm && <form className="panel dms-form" onSubmit={saveTask}>
+      <h3>Create a document task</h3>
+      <div className="teacher-grid">
+        <select className={inputClass} value={taskForm.document_id} onChange={e=>setTaskForm(p=>({...p,document_id:e.target.value}))}><option value="">No linked document</option>{docs.map(d=><option key={d.id} value={d.id}>{d.document_code} · {d.title}</option>)}</select>
+        <input className={inputClass} required placeholder="Action required" value={taskForm.action_required} onChange={e=>setTaskForm(p=>({...p,action_required:e.target.value}))}/>
+        <input className={inputClass} placeholder="Assign to" value={taskForm.assigned_to} onChange={e=>setTaskForm(p=>({...p,assigned_to:e.target.value}))}/>
+        <input className={inputClass} type="date" value={taskForm.due_date} onChange={e=>setTaskForm(p=>({...p,due_date:e.target.value}))}/>
+        <select className={inputClass} value={taskForm.priority} onChange={e=>setTaskForm(p=>({...p,priority:e.target.value}))}>{['Low','Normal','High','Urgent'].map(v=><option key={v}>{v}</option>)}</select>
+        <textarea className={inputClass} rows={2} placeholder="Comments / next step" value={taskForm.comments} onChange={e=>setTaskForm(p=>({...p,comments:e.target.value}))}/>
+      </div>
+      <div className="access-actions"><button className="btn primary" disabled={busy}>{busy?'Saving…':'Create task'}</button><button type="button" className="btn outline" onClick={()=>setShowTaskForm(false)}>Cancel</button></div>
+    </form>}
+    {tab==='documents' ? <div className="dms-table-wrap"><table className="dms-table"><thead><tr><th>Document</th><th>Type / Owner</th><th>Status</th><th>Confidentiality</th><th>Review date</th><th>File</th><th>Actions</th></tr></thead><tbody>
+      {visibleDocs.map(d=><tr key={d.id}><td><strong>{d.title}</strong><small>{d.document_code} · v{d.version}</small></td><td>{d.document_type}<small>{d.department||d.owner_name||'—'}</small></td><td><span className={'dms-status '+d.status.toLowerCase().replace(/\s/g,'-')}>{d.status}</span></td><td>{d.confidentiality}</td><td>{d.review_date||'—'}</td><td>{d.storage_url?<a href={d.storage_url} target="_blank" rel="noreferrer"><Link2 size={14}/> Open</a>:'—'}</td><td><div className="dms-row-actions"><button className="btn outline" onClick={()=>editDoc(d)}>Edit</button><button className="btn outline" aria-label={'Delete '+d.title} onClick={()=>deleteDoc(d)}><Trash2 size={14}/></button></div></td></tr>)}
+      {!visibleDocs.length && <tr><td colSpan={7} className="dms-empty">No documents found. Add your first document record.</td></tr>}
+    </tbody></table></div> : <div className="dms-table-wrap"><table className="dms-table"><thead><tr><th>Task</th><th>Document</th><th>Assigned to</th><th>Due</th><th>Priority</th><th>Progress</th><th>Action</th></tr></thead><tbody>
+      {tasks.map(t=><tr key={t.id}><td><strong>{t.action_required}</strong><small>{t.task_code}</small></td><td>{t.document_title||'—'}</td><td>{t.assigned_to||'—'}</td><td>{t.due_date||'—'}</td><td>{t.priority}</td><td><select className={inputClass} value={t.progress} onChange={e=>updateTask(t,e.target.value)}>{taskStatuses.map(v=><option key={v}>{v}</option>)}</select></td><td><button className="btn outline" onClick={()=>deleteTask(t)} aria-label="Delete task"><Trash2 size={14}/></button></td></tr>)}
+      {!tasks.length && <tr><td colSpan={7} className="dms-empty">No tasks yet. Add a task to track document work.</td></tr>}
+    </tbody></table></div>}
+    <p className="score-disclaimer"><CheckCircle2 size={14}/> Access is enforced by Supabase Row Level Security: only approved teacher and administrator accounts can read or change these records. Documents remain in their secured Drive or file location; this register stores metadata and links.</p>
+  </section>;
+}
+
+```
+
+
+---
+
+## FILE: `src/FloatingFocusMusic.css`
+
+```css
+/* Generated using AppDeploy UI skill */
+.focus-music-float-wrap{position:fixed;z-index:1200;display:flex;align-items:flex-end;gap:10px}
+.focus-music-float-button{position:relative;width:54px;height:54px;border:1px solid #d7e1e4;border-radius:50%;display:grid;place-items:center;background:#153746;color:#eac36e;box-shadow:0 9px 30px #0c243644;touch-action:none;user-select:none;cursor:grab}
+.focus-music-float-button.dragging{cursor:grabbing;transform:scale(1.06)}
+.focus-music-grip{position:absolute;top:5px;right:5px;color:#8ca9b3}
+.focus-music-live-dot{position:absolute;top:4px;left:4px;width:9px;height:9px;background:#67c69b;border:2px solid #153746;border-radius:50%}
+.focus-music-float-panel{position:absolute;right:64px;bottom:0;width:min(370px,calc(100vw - 92px));max-height:min(78vh,680px);overflow:auto;padding:15px;border:1px solid #dce5e8;border-radius:18px;background:#fff;color:#203849;box-shadow:0 18px 48px #0c243633;transition:opacity .16s,transform .16s}
+.focus-music-float-panel.closed{visibility:hidden;opacity:0;pointer-events:none;transform:translateY(5px)}
+.focus-music-float-panel header{display:flex;justify-content:space-between;align-items:center;position:sticky;top:-15px;margin:-15px -15px 0;padding:14px 15px;background:#fff;border-bottom:1px solid #edf0f1;z-index:2}
+.focus-music-float-panel header>div{display:flex;align-items:center;gap:8px;color:#41649b}
+.focus-music-float-panel header strong{font-size:14px}
+.focus-music-float-panel header button{border:0;background:transparent;color:#72828d;padding:5px}
+.focus-music-float-panel>p{font-size:11px;line-height:1.6;color:#7a8994;margin:10px 0 12px}
+.focus-music-search{display:flex;align-items:center;gap:8px;padding:10px 11px;border:1px solid #e2e8ed;border-radius:10px;color:#80909a;background:#f9fbfc}
+.focus-music-search input{width:100%;border:0;outline:0;background:transparent;color:#344e63;font:inherit;font-size:11px}
+.focus-music-genres{display:grid;gap:9px;margin-top:12px}
+.focus-music-genre{border:1px solid #e5eaed;border-radius:12px;overflow:hidden}
+.focus-music-genre-heading{width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:11px;background:#f7f9fa;color:#405b70;text-align:left;border:0}
+.focus-music-genre-heading span{display:grid;gap:3px}
+.focus-music-genre-heading strong{font-size:11px}
+.focus-music-genre-heading small{font-size:9px;color:#87949c}
+.focus-music-genre-heading svg{transition:transform .15s}
+.focus-music-genre-heading svg.rotated{transform:rotate(-90deg)}
+.focus-music-track-list{display:grid;gap:6px;padding:8px}
+.focus-music-track-list button{display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;padding:10px;border:1px solid #e2e8ed;border-radius:9px;background:#fff;color:#4c659a}
+.focus-music-track-list button.chosen{border-color:#7e96c5;background:#edf2fb}
+.focus-music-track-list button span{display:grid;gap:3px}
+.focus-music-track-list strong{font-size:11px;color:#344e63}
+.focus-music-track-list small{font-size:9px;color:#82909a}
+.focus-music-now-playing{display:flex;align-items:center;gap:6px;margin-top:10px;padding:9px;border-radius:9px;background:#edf6f1;color:#3e765f;font-size:10px}
+.focus-music-now-playing span{flex:1}
+.focus-music-now-playing button{border:0;border-radius:7px;background:#fff;color:#527b6b;padding:6px 8px;font-size:10px;font-weight:700}
+.focus-music-not-playing{display:block;margin:12px 0;color:#82909a;font-size:10px}
+.focus-music-tip{margin-top:10px;color:#87939b;font-size:9px;line-height:1.5}
+.focus-music-empty{padding:12px;color:#87939b;font-size:11px}
+.focus-music-player-embed{display:block;width:100%;height:116px;margin:10px 0 0;border:0;border-radius:10px;background:#102b3a}
+@media(max-width:600px){.focus-music-float-panel{width:min(330px,calc(100vw - 82px));padding:12px}.focus-music-float-panel header{top:-12px;margin:-12px -12px 0;padding:12px}.focus-music-float-button{width:48px;height:48px}}
+
+```
