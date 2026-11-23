@@ -1183,6 +1183,7 @@ function downloadPracticePdf(title: string, report: any) {
 function App() {
   const [tab, setTab] = useState('Home');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [targetPopoverOpen, setTargetPopoverOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [exitPromptOpen, setExitPromptOpen] = useState(false);
   const exitPromptOpenRef = useRef(false);
@@ -2196,6 +2197,8 @@ function App() {
     if (['DET','SAT World','Cohort chat','Skill practice','Mock test','Results','My dashboard','Study toolkit','Study Coach','Game Zone','Projects'].includes(name) && !user) { setNotice('Create a student account or sign in to practise and save your private progress.'); return; }
     if (['Skill practice','Mock test','Results'].includes(name) && ['baseline','midline','endline'].includes(assessmentStage)) { beginMock(assessmentStage); return; }
     setTab(name);
+    setMobileMenuOpen(false);
+    setTargetPopoverOpen(false);
     setActive(null);
     setResult(null);
   };
@@ -2221,24 +2224,7 @@ function App() {
             ))}
           </section>)}
         </div>
-        <div className="sidebar-bottom">
-          <div className="goal-card">
-            <div className="goal-icon">
-              <Target size={18} />
-            </div>
-            <strong>Your target</strong>
-            <div className="goal-number">145–160</div>
-            <p>Build the skills. Trust your preparation.</p>
-          </div>
-          <a
-            className="side-link"
-            href="https://www.isomo-rw.com/isomo-academy/"
-            target="_blank"
-            rel="noreferrer"
-          >
-            Isomo Academy <ExternalLink size={13} />
-          </a>
-        </div>
+
       </aside>
       {mobileMenuOpen && <div className="mobile-menu-backdrop" onClick={() => setMobileMenuOpen(false)}>
         <nav className="mobile-full-menu" aria-label="All application sections" onClick={event => event.stopPropagation()}>
@@ -2274,6 +2260,10 @@ function App() {
           <div className="mobile-brand">
             <button className="mobile-menu-trigger" type="button" onClick={() => setMobileMenuOpen(true)} aria-label="Open all sections" aria-expanded={mobileMenuOpen}><Menu size={21}/><span>Menu</span></button>
             <img className="isomo-logo mobile-logo" src="https://www.isomo-rw.com/wp-content/uploads/2024/01/isomo_academy_white-logo-1024x471.png" alt="Isomo Academy" />
+            {tab === 'DET' && <div className="target-popover-wrap">
+              <button className="target-popover-trigger" type="button" onClick={() => setTargetPopoverOpen(open => !open)} aria-expanded={targetPopoverOpen} aria-controls="det-target-popover"><Target size={16}/><span>Your target</span><ChevronRight size={14} className={targetPopoverOpen ? 'target-popover-chevron open' : 'target-popover-chevron'}/></button>
+              {targetPopoverOpen && <div className="target-popover" id="det-target-popover" role="dialog" aria-label="Your DET target"><strong>Your target</strong><div className="goal-number">145–160</div><p>Build the skills. Trust your preparation.</p></div>}
+            </div>}
           </div>
           <div className="breadcrumb">
             <button className="btn outline" type="button" onClick={goBack} disabled={pageHistoryRef.current.length === 0} aria-label="Go back to previous page" title="Go back to previous page" style={{padding:'8px 11px',marginRight:10,display:'inline-flex',alignItems:'center',gap:6}}>
