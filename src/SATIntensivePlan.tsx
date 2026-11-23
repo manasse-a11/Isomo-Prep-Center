@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ArrowLeft, BookOpen, CheckCircle2, Clock3, Flame, Target } from 'lucide-react';
+import { ArrowLeft, BookOpen, Clock3, Flame, Target } from 'lucide-react';
 import './SATIntensivePlan.css';
 type Day={title:string;focus:string;tasks:string[];minutes:number};
 const days:Day[]=[
