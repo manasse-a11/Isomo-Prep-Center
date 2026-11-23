@@ -26,6 +26,8 @@ const loadAppSettings = () => import('./AppSettings');
 const AppSettings = lazy(loadAppSettings);
 const loadLanguageLearning = () => import('./LanguageLearning');
 const LanguageLearning = lazy(loadLanguageLearning);
+const loadFluencyStudio = () => import('./FluencyStudio');
+const FluencyStudio = lazy(loadFluencyStudio);
 const loadProjectsHub = () => import('./ProjectsHub');
 const ProjectsHub = lazy(loadProjectsHub);
 
@@ -40,6 +42,7 @@ const sectionPrefetchers: Record<string, () => Promise<unknown>> = {
   'Skill practice': loadSkillCheckpoint,
   'Cohort chat': loadCohortChat,
   'Language Learning': loadLanguageLearning,
+  'Fluency Studio': loadFluencyStudio,
   Projects: loadProjectsHub,
   'Study submission': loadStudySubmission,
 };
@@ -2128,8 +2131,8 @@ function App() {
       ? [{ title: 'EXPLORE', items: [['Home', Home], ['Learning library', Library], ['About', Info]] as const }]
       : [
           { title: 'START HERE', items: [['Home', Home], ['My dashboard', BarChart3]] as const },
-          { title: 'LEARN', items: [['DET', BookOpen], ['SAT World', GraduationCap], ['Skill practice', PenLine], ['Mock test', Target]] as const },
-          { title: 'BUILD & EXPLORE', items: [['Projects', FolderKanban], ['Game Zone', Gamepad2], ['Learning library', Library], ['Study toolkit', Sparkles], ['Language Learning', Languages]] as const },
+          { title: 'LEARN', items: [['DET', BookOpen], ['SAT World', GraduationCap], ['Skill practice', PenLine], ['Mock test', Target], ['Language Learning', Languages], ['Fluency Studio', Sparkles]] as const },
+          { title: 'BUILD & EXPLORE', items: [['Projects', FolderKanban], ['Game Zone', Gamepad2], ['Learning library', Library], ['Study toolkit', Sparkles]] as const },
           { title: 'SUPPORT & COMMUNITY', items: [['Study Coach', Brain], ['Results', BarChart3], ['Cohort chat', MessageCircle], ['Contact teacher', ExternalLink]] as const },
         ];
   const goBack = () => {
@@ -2193,7 +2196,7 @@ function App() {
   };
   const go = (name: string) => {
     if (studentPreview && ['Skill practice','Mock test','Results'].includes(name)) { setNotice('Student preview is read-only. Sign in with a student account to practise, take tests and view private progress.'); return; }
-    if (isTeacher && !['Teacher dashboard','Cohort chat','Language Learning','Projects'].includes(name)) { setNotice('The teacher workspace is separate. Teachers manage learners and assign materials here; tests and student lessons are not available on teacher accounts.'); return; }
+    if (isTeacher && !['Teacher dashboard','Cohort chat','Language Learning','Fluency Studio','Projects'].includes(name)) { setNotice('The teacher workspace is separate. Teachers manage learners and assign materials here; tests and student lessons are not available on teacher accounts.'); return; }
     if (['DET','SAT World','Cohort chat','Skill practice','Mock test','Results','My dashboard','Study toolkit','Study Coach','Game Zone','Projects'].includes(name) && !user) { setNotice('Create a student account or sign in to practise and save your private progress.'); return; }
     if (['Skill practice','Mock test','Results'].includes(name) && ['baseline','midline','endline'].includes(assessmentStage)) { beginMock(assessmentStage); return; }
     setTab(name);
@@ -2516,6 +2519,7 @@ function App() {
         )}
         {!isTeacher && !guestMode && tab === 'SAT World' && user && <SATCenter key={user.userId} userId={user.userId} scores={progress._sat_previous_scores || {readingWriting:'',math:''}} onSaveScores={saveSatPreviousScores} onBack={()=>go('Home')}/>}
         {tab === 'Language Learning' && <LanguageLearning key={user?.userId || 'guest'} userId={user?.userId || 'guest'} />}
+        {tab === 'Fluency Studio' && <div className="page"><FluencyStudio /></div>}
         {tab === 'Projects' && user && <ProjectsHub key={user?.userId || 'guest'} user={user} />}
         {tab === 'About' && (
           <div className="page about-page">
