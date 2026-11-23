@@ -2172,7 +2172,7 @@ function App() {
         </nav>
       </div>}
       <main className="main" data-section={tab}>
-        {checkpointArea && <SkillCheckpoint area={checkpointArea} onCancel={() => { setCheckpointArea(''); setPendingSkill(null); }} onPass={() => {
+        {checkpointArea && <SkillCheckpoint key={user?.userId || 'guest'} userId={user?.userId || 'guest'} area={checkpointArea} onCancel={() => { setCheckpointArea(''); setPendingSkill(null); }} onPass={() => {
           const target = pendingSkill;
           const next = { ...progress, ['_checkpoint_' + checkpointArea]: true };
           setProgress(next);
@@ -2327,9 +2327,9 @@ function App() {
           </div>
         )}
         {isTeacher && tab === 'Teacher dashboard' && <TeacherDashboard user={user} progress={{}} onViewAsStudent={() => { setStudentPreview(true); setTab('Home'); setNotice('You are viewing the student experience in read-only preview mode. No student scores or activity will be changed.'); }} />}
-        {!isTeacher && !guestMode && tab === 'My dashboard' && <StudentGrowthDashboard progress={progress} history={history} user={user} onPractice={() => go('Skill practice')} />}
+        {!isTeacher && !guestMode && tab === 'My dashboard' && <StudentGrowthDashboard key={user?.userId || 'guest'} progress={progress} history={history} user={user} onPractice={() => go('Skill practice')} />}
         {!isTeacher && !guestMode && tab === 'Study Coach' && <AIStudyCoach user={user} priorMarks={priorMarks} progress={progress} onPractice={(skill?:string)=>{const s=skills.find(x=>x.area.toLowerCase()===String(skill||'').toLowerCase());if(s)startSkill(s);else go('Skill practice')}} />}
-        {!isTeacher && !guestMode && tab === 'Study toolkit' && <LearningToolkit user={user} progress={progress} history={history} onPractice={(skill?:string)=>{if(skill){const s=skills.find(x=>x.area.toLowerCase()===skill.toLowerCase());if(s)startSkill(s);else go('Skill practice')}else go('Skill practice')}} />}
+        {!isTeacher && !guestMode && tab === 'Study toolkit' && <LearningToolkit key={user?.userId || 'guest'} user={user} progress={progress} history={history} onPractice={(skill?:string)=>{if(skill){const s=skills.find(x=>x.area.toLowerCase()===skill.toLowerCase());if(s)startSkill(s);else go('Skill practice')}else go('Skill practice')}} />}
         {!isTeacher && tab === 'Home' && user && !guestMode && (
           <div className="page"><MotivationHub userId={user.userId} name={user.name || user.email || 'Scholar'} /></div>
         )}
@@ -2436,9 +2436,9 @@ function App() {
             </section>
           </div>
         )}
-        {!isTeacher && !guestMode && tab === 'SAT World' && user && <SATCenter userId={user.userId} scores={progress._sat_previous_scores || {readingWriting:'',math:''}} onSaveScores={saveSatPreviousScores} onBack={()=>go('Home')}/>}
+        {!isTeacher && !guestMode && tab === 'SAT World' && user && <SATCenter key={user.userId} userId={user.userId} scores={progress._sat_previous_scores || {readingWriting:'',math:''}} onSaveScores={saveSatPreviousScores} onBack={()=>go('Home')}/>}
         {tab === 'Language Learning' && <LanguageLearning />}
-        {tab === 'Projects' && user && <ProjectsHub user={user} />}
+        {tab === 'Projects' && user && <ProjectsHub key={user?.userId || 'guest'} user={user} />}
         {tab === 'About' && (
           <div className="page about-page">
             <div className="about-hero">
