@@ -24,11 +24,12 @@ const focusTracks:FocusTrack[] = [
 ];
 const papers = Array.from({length:8},(_,i)=>{const n=i+4;return {n,test:`https://satsuite.collegeboard.org/media/pdf/sat-practice-test-${n}-digital.pdf`,scoring:`https://satsuite.collegeboard.org/media/pdf/scoring-sat-practice-test-${n}-digital.pdf`,answers:`https://satsuite.collegeboard.org/media/pdf/sat-practice-test-${n}-answers-digital.pdf`};});
 
-export default function SATMaths({onBack}:{onBack:()=>void}) {
+export default function SATMaths({userId,onBack}:{userId:string;onBack:()=>void}) {
+ const storagePrefix='isomo_sat_maths_'+userId+'_';
  const [active,setActive]=useState<string|null>(null);
- const [lessonDone,setLessonDone]=useState<Record<string,boolean>>(()=>{try{return JSON.parse(localStorage.getItem('isomo_sat_maths_lessons_v1')||'{}');}catch{return {};}});
- const [answers,setAnswers]=useState<Record<string,number>>(()=>{try{return JSON.parse(localStorage.getItem('isomo_sat_maths_answers_v1')||'{}');}catch{return {};}});
- const [submitted,setSubmitted]=useState<Record<string,boolean>>(()=>{try{return JSON.parse(localStorage.getItem('isomo_sat_maths_submitted_v1')||'{}');}catch{return {};}});
+ const [lessonDone,setLessonDone]=useState<Record<string,boolean>>(()=>{try{return JSON.parse(localStorage.getItem(storagePrefix+'lessons')||'{}');}catch{return {};}});
+ const [answers,setAnswers]=useState<Record<string,number>>(()=>{try{return JSON.parse(localStorage.getItem(storagePrefix+'answers')||'{}');}catch{return {};}});
+ const [submitted,setSubmitted]=useState<Record<string,boolean>>(()=>{try{return JSON.parse(localStorage.getItem(storagePrefix+'submitted')||'{}');}catch{return {};}});
  const [preview,setPreview]=useState<{title:string;url:string}|null>(null);
  useEffect(()=>{try{localStorage.setItem('isomo_sat_maths_lessons_v1',JSON.stringify(lessonDone));}catch{/* Storage may be unavailable; lessons still work for this session. */}},[lessonDone]);
  useEffect(()=>{try{localStorage.setItem('isomo_sat_maths_answers_v1',JSON.stringify(answers));}catch{/* Storage may be unavailable; answers still work for this session. */}},[answers]);
