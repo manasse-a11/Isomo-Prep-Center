@@ -87,6 +87,34 @@ Deno.serve(async (req: Request) => {
     }
     const isAdmin = access.requested_role === "admin";
     const isTeacher = isAdmin || access.requested_role === "teacher";
+    if (route === "/api/language-progress" && req.method === "GET") {
+      const { data, error } = await adminDb.from("isomo_language_progress")
+        .select("progress,updated_at").eq("user_id",user.id).maybeSingle();
+      if (error) throw error;
+      return json({ progress:data?.progress && typeof data.progress === "object" && !Array.isArray(data.progress) ? data.progress : {}, updatedAt:data?.updated_at || null });
+    }
+    if (route === "/api/language-progress" && req.method === "POST") {
+      if (!body.progress || typeof body.progress !== "object" || Array.isArray(body.progress)) return fail("A valid language progress record is required.");
+      if (JSON.stringify(body.progress).length > 900000) return fail("The language progress record is too large to save.");
+      const progress:Record<string,any[]> = {};
+      for (const [key, value] of Object.entries(body.progress)) {
+        if (!/^(rw|sw|fr|es|zh-Hans):(100|[1-9][0-9]?)$/.test(key) || !Array.isArray(value) || value.length > 250) return fail("The language progress record contains an invalid level.");
+        const attempts = value.map((attempt:any) => {
+          if (!attempt || typeof attempt !== "object" || Array.isArray(attempt)) return null;
+          const score = Number(attempt.score), correct = Number(attempt.correct), total = Number(attempt.total);
+          const date = String(attempt.date || "");
+          if (!Number.isInteger(score) || score < 0 || score > 100 || !Number.isInteger(correct) || correct < 0 || correct > 20 || total !== 20 || !Number.isFinite(Date.parse(date))) return null;
+          return { score, correct, total:20, date:new Date(date).toISOString() };
+        });
+        if (attempts.some((attempt:any) => attempt === null)) return fail("A language attempt contains invalid marks or a date.");
+        progress[key] = attempts;
+      }
+      const { error } = await adminDb.from("isomo_language_progress").upsert({
+        user_id:user.id, progress, updated_at:new Date().toISOString()
+      }, { onConflict:"user_id" });
+      if (error) throw error;
+      return json({ saved:true, levels:Object.keys(progress).length });
+    }
     if ((route === "/api/ai-coach" || route === "/api/assess") && req.method === "POST") return fail("ISOMO does not process paid AI requests. Use the free external AI assistant hub.",410);
     if (route === "/api/announcements" && req.method === "GET") {
       const { data, error } = await adminDb.from("isomo_announcements")
