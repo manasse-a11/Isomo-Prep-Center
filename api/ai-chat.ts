@@ -95,8 +95,8 @@ export default async function handler(req: any, res: any) {
       studySummary,
     ].join('\n\n');
 
-    const primaryModel = process.env.GEMINI_MODEL || 'gemini-3.8-flash';
-    const fallbackModel = process.env.GEMINI_FALLBACK_MODEL || 'gemini-3.5-flash-lite';
+    const primaryModel = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
+    const fallbackModel = process.env.GEMINI_FALLBACK_MODEL || 'gemini-3.8-flash';
     const models = [...new Set([primaryModel, fallbackModel])];
     let result: any = {};
     let activeModel = primaryModel;
@@ -111,7 +111,7 @@ export default async function handler(req: any, res: any) {
           body: JSON.stringify({
             systemInstruction: { parts: [{ text: systemInstruction }] },
             contents: history,
-            generationConfig: { temperature: 0.65, maxOutputTokens: 1400 },
+            generationConfig: { temperature: 0.45, maxOutputTokens: 1000 },
           }),
         },
       );
