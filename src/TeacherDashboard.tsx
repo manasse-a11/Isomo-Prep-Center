@@ -4,7 +4,6 @@ import DocumentManagement from './DocumentManagement';
 import { Users, Plus, RefreshCw, Download, ShieldCheck, Activity, Target, BookOpen } from 'lucide-react';
 
 type Props = { user: any; progress: Record<string, number>; onViewAsStudent: () => void };
-const ADMIN_EMAIL = 'manasse@icircles.rw';
 const cohorts = ['Cohort I','Cohort II','Cohort III','Cohort IV','Cohort V','Cohort VI','Cohort VII','Isomo Circles','IRIS'];
 const label = (key: string) => key.replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
 
@@ -24,7 +23,7 @@ export default function TeacherDashboard({ user, onViewAsStudent }: Props) {
   const [announcementMessage, setAnnouncementMessage] = useState('');
   const [announcementCohort, setAnnouncementCohort] = useState('');
   const [cohortFilter, setCohortFilter] = useState('All cohorts');
-  const isAdmin = user?.role === 'admin' || String(user?.email || '').toLowerCase() === ADMIN_EMAIL;
+  const isAdmin = user?.role === 'admin';
   const isTeacher = isAdmin || user?.role === 'teacher';
 
   const loadOverview = async () => {
