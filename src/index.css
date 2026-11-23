@@ -3952,3 +3952,27 @@ html[data-theme="dark"] .main[data-section="Mock test"] [style*="background: whi
   color:#ffffff !important;
   border-color:#426b72 !important;
 }
+
+
+/* Visual QA follow-up: keep standalone icons visible on dark surfaces while
+   preserving dark teal artwork on light icon tiles. Avoid the blanket dark-icon
+   rule making SVGs disappear against deep teal cards. */
+html[data-theme="dark"] .main[data-section] svg:not(.isomo-logo) {
+  color:#72d8c1 !important;
+  stroke:currentColor;
+}
+html[data-theme="dark"] .main[data-section] :is(.stat-icon,.skill-icon,.practice-icon,.resource-icon,.game-icon,.tool-icon,.module-icon,.icon-wrap,.icon-badge) svg {
+  color:#174c49 !important;
+  stroke:currentColor;
+}
+html[data-theme="dark"] .main[data-section] :is(.stat-icon,.skill-icon,.practice-icon,.resource-icon,.game-icon,.tool-icon,.module-icon,.icon-wrap,.icon-badge) {
+  background:linear-gradient(145deg,#b7dfce,#e4c77e) !important;
+  border-color:#d0bb78 !important;
+}
+html[data-theme="dark"] .main[data-section] :is(button,a):not(.btn.primary):not(.primary-module-item) svg {
+  color:#72d8c1 !important;
+}
+html[data-theme="dark"] .main[data-section] .btn.primary svg,
+html[data-theme="dark"] .main[data-section] .primary-module-item.active svg {
+  color:#173f43 !important;
+}
