@@ -2808,3 +2808,22 @@ a svg,
   .btn { padding: 10px 12px; }
   .primary-module-item { gap: 3px; }
 }
+
+
+/* Mobile navigation mirrors the complete desktop navigation tree. */
+.mobile-menu-trigger { display:none; align-items:center; justify-content:center; gap:6px; padding:8px 10px; border:1px solid var(--isomo-line); border-radius:5px; background:var(--isomo-surface); color:var(--isomo-deep); font:700 12px 'Source Sans 3',sans-serif; white-space:nowrap; }
+.mobile-menu-backdrop { display:none; }
+@media (max-width:780px) {
+  .mobile-brand { display:flex; align-items:center; gap:10px; min-width:0; }
+  .mobile-menu-trigger { display:inline-flex; flex:0 0 auto; }
+  .mobile-logo { max-width:112px; height:auto; }
+  .mobile-menu-backdrop { display:flex; position:fixed; inset:0; z-index:80; align-items:stretch; background:rgba(17,34,29,.48); }
+  .mobile-full-menu { width:min(86vw,340px); max-height:100dvh; overflow-y:auto; padding:16px 14px calc(22px + env(safe-area-inset-bottom)); background:var(--isomo-deep); color:#fffdf8; box-shadow:12px 0 35px #10251f33; }
+  .mobile-full-menu-head { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:5px 4px 15px; margin-bottom:10px; border-bottom:1px solid #49665d; font:700 17px 'Lora',Georgia,serif; }
+  .mobile-full-menu-head button { display:grid; place-items:center; width:36px; height:36px; border:1px solid #668077; border-radius:5px; background:transparent; color:#fffdf8; }
+  .mobile-full-menu-group { margin:0 0 15px; }
+  .mobile-full-menu .side-label { padding:9px 12px 7px; color:#b6c7bd; }
+  .mobile-full-menu .nav-item { min-height:43px; color:#e2e9e3; }
+  .mobile-full-menu .nav-item.selected { background:#f2ead8; color:#203f39; }
+  .mobile-menu-settings { display:flex; align-items:center; gap:9px; width:100%; padding:12px; border:1px solid #668077; border-radius:5px; background:transparent; color:#fffdf8; text-align:left; }
+}
