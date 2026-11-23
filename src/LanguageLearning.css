@@ -98,3 +98,13 @@
 .language-attempt-history li span{color:var(--muted,#82918f)}
 
 .language-source-note{margin:-12px 0 14px;color:var(--muted,#82918f);font-size:9px;line-height:1.5}
+
+
+.language-cloud-status{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;font-weight:700;color:var(--muted,#64748b);padding:0 0 10px}
+.language-cloud-dot{width:8px;height:8px;border-radius:50%;background:#94a3b8;display:inline-block;flex:0 0 auto}
+.language-cloud-dot.saved{background:#16a34a;box-shadow:0 0 0 3px rgba(22,163,74,.12)}
+.language-cloud-dot.syncing{background:#d97706;box-shadow:0 0 0 3px rgba(217,119,6,.12);animation:language-sync-pulse 1.4s ease-in-out infinite}
+.language-cloud-dot.offline{background:#dc6b42}
+.language-cloud-status button{border:1px solid var(--border,#cbd5e1);border-radius:999px;background:transparent;color:inherit;padding:4px 10px;font:inherit;cursor:pointer}
+@keyframes language-sync-pulse{50%{opacity:.35}}
+@media(prefers-reduced-motion:reduce){.language-cloud-dot.syncing{animation:none}}
