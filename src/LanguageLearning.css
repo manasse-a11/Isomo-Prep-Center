@@ -96,3 +96,5 @@
 .language-attempt-history li{display:flex;align-items:center;gap:8px;color:var(--muted,#82918f);font-size:9px}
 .language-attempt-history li b{color:var(--ink,#294552)}.language-attempt-history li time{margin-left:auto}
 .language-attempt-history li span{color:var(--muted,#82918f)}
+
+.language-source-note{margin:-12px 0 14px;color:var(--muted,#82918f);font-size:9px;line-height:1.5}
