@@ -47,6 +47,7 @@ import {
   Users,
   Settings,
   Languages,
+  FolderKanban,
 } from 'lucide-react';
 
 type Skill = {
