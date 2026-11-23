@@ -3878,3 +3878,77 @@ html[data-theme="dark"] [style*="background: #fff"] :is(h1,h2,h3,h4,strong,b,lab
 html[data-theme="dark"] [style*="background:#fff"] :is(h1,h2,h3,h4,strong,b,label) {
   color:#fff6df !important;
 }
+
+
+/* Focused dark-theme treatment for the main learning and workspace sections.
+   Text stays crisp white on dark surfaces; icon artwork uses saturated teal/gold,
+   never white. */
+html[data-theme="dark"] .main[data-section="Home"],
+html[data-theme="dark"] .main[data-section="Learning library"],
+html[data-theme="dark"] .main[data-section="Projects"],
+html[data-theme="dark"] .main[data-section="SAT World"],
+html[data-theme="dark"] .main[data-section="DET"],
+html[data-theme="dark"] .main[data-section="Skill practice"],
+html[data-theme="dark"] .main[data-section="Mock test"] {
+  color:#ffffff !important;
+}
+html[data-theme="dark"] .main[data-section="Home"] :is(h1,h2,h3,h4,h5,h6,p,span,strong,b,label,small,li,td,th,a),
+html[data-theme="dark"] .main[data-section="Learning library"] :is(h1,h2,h3,h4,h5,h6,p,span,strong,b,label,small,li,td,th,a),
+html[data-theme="dark"] .main[data-section="Projects"] :is(h1,h2,h3,h4,h5,h6,p,span,strong,b,label,small,li,td,th,a),
+html[data-theme="dark"] .main[data-section="SAT World"] :is(h1,h2,h3,h4,h5,h6,p,span,strong,b,label,small,li,td,th,a),
+html[data-theme="dark"] .main[data-section="DET"] :is(h1,h2,h3,h4,h5,h6,p,span,strong,b,label,small,li,td,th,a),
+html[data-theme="dark"] .main[data-section="Skill practice"] :is(h1,h2,h3,h4,h5,h6,p,span,strong,b,label,small,li,td,th,a),
+html[data-theme="dark"] .main[data-section="Mock test"] :is(h1,h2,h3,h4,h5,h6,p,span,strong,b,label,small,li,td,th,a) {
+  color:#ffffff !important;
+}
+html[data-theme="dark"] .main[data-section="Home"] :is(.panel,.card,.stat-card,.skill-card,.practice-card,.resource-card,.project-card,.project-panel,.sat-card,.sat-module-card,.library-feature,.entry-card,.tool-card,.dashboard-card,.empty-state,.modal,.modal-content,.question-card,.lesson-card,.course-card),
+html[data-theme="dark"] .main[data-section="Learning library"] :is(.panel,.card,.stat-card,.skill-card,.practice-card,.resource-card,.project-card,.project-panel,.sat-card,.sat-module-card,.library-feature,.entry-card,.tool-card,.dashboard-card,.empty-state,.modal,.modal-content,.question-card,.lesson-card,.course-card),
+html[data-theme="dark"] .main[data-section="Projects"] :is(.panel,.card,.stat-card,.skill-card,.practice-card,.resource-card,.project-card,.project-panel,.sat-card,.sat-module-card,.library-feature,.entry-card,.tool-card,.dashboard-card,.empty-state,.modal,.modal-content,.question-card,.lesson-card,.course-card),
+html[data-theme="dark"] .main[data-section="SAT World"] :is(.panel,.card,.stat-card,.skill-card,.practice-card,.resource-card,.project-card,.project-panel,.sat-card,.sat-module-card,.library-feature,.entry-card,.tool-card,.dashboard-card,.empty-state,.modal,.modal-content,.question-card,.lesson-card,.course-card),
+html[data-theme="dark"] .main[data-section="DET"] :is(.panel,.card,.stat-card,.skill-card,.practice-card,.resource-card,.project-card,.project-panel,.sat-card,.sat-module-card,.library-feature,.entry-card,.tool-card,.dashboard-card,.empty-state,.modal,.modal-content,.question-card,.lesson-card,.course-card),
+html[data-theme="dark"] .main[data-section="Skill practice"] :is(.panel,.card,.stat-card,.skill-card,.practice-card,.resource-card,.project-card,.project-panel,.sat-card,.sat-module-card,.library-feature,.entry-card,.tool-card,.dashboard-card,.empty-state,.modal,.modal-content,.question-card,.lesson-card,.course-card),
+html[data-theme="dark"] .main[data-section="Mock test"] :is(.panel,.card,.stat-card,.skill-card,.practice-card,.resource-card,.project-card,.project-panel,.sat-card,.sat-module-card,.library-feature,.entry-card,.tool-card,.dashboard-card,.empty-state,.modal,.modal-content,.question-card,.lesson-card,.course-card) {
+  background:linear-gradient(145deg,#12343f 0%,#0b2733 62%,#173b3a 100%) !important;
+  color:#ffffff !important;
+  border-color:#426b72 !important;
+}
+html[data-theme="dark"] .main[data-section="Home"] :is(.stat-icon,.skill-icon,.practice-icon,.resource-icon,.game-icon,.tool-icon,.module-icon,.icon-wrap,.icon-badge),
+html[data-theme="dark"] .main[data-section="Learning library"] :is(.stat-icon,.skill-icon,.practice-icon,.resource-icon,.game-icon,.tool-icon,.module-icon,.icon-wrap,.icon-badge),
+html[data-theme="dark"] .main[data-section="Projects"] :is(.stat-icon,.skill-icon,.practice-icon,.resource-icon,.game-icon,.tool-icon,.module-icon,.icon-wrap,.icon-badge),
+html[data-theme="dark"] .main[data-section="SAT World"] :is(.stat-icon,.skill-icon,.practice-icon,.resource-icon,.game-icon,.tool-icon,.module-icon,.icon-wrap,.icon-badge),
+html[data-theme="dark"] .main[data-section="DET"] :is(.stat-icon,.skill-icon,.practice-icon,.resource-icon,.game-icon,.tool-icon,.module-icon,.icon-wrap,.icon-badge),
+html[data-theme="dark"] .main[data-section="Skill practice"] :is(.stat-icon,.skill-icon,.practice-icon,.resource-icon,.game-icon,.tool-icon,.module-icon,.icon-wrap,.icon-badge),
+html[data-theme="dark"] .main[data-section="Mock test"] :is(.stat-icon,.skill-icon,.practice-icon,.resource-icon,.game-icon,.tool-icon,.module-icon,.icon-wrap,.icon-badge) {
+  background:linear-gradient(145deg,#b7dfce,#e4c77e) !important;
+  border:1px solid #d0bb78 !important;
+}
+html[data-theme="dark"] .main[data-section="Home"] svg:not(.isomo-logo),
+html[data-theme="dark"] .main[data-section="Learning library"] svg:not(.isomo-logo),
+html[data-theme="dark"] .main[data-section="Projects"] svg:not(.isomo-logo),
+html[data-theme="dark"] .main[data-section="SAT World"] svg:not(.isomo-logo),
+html[data-theme="dark"] .main[data-section="DET"] svg:not(.isomo-logo),
+html[data-theme="dark"] .main[data-section="Skill practice"] svg:not(.isomo-logo),
+html[data-theme="dark"] .main[data-section="Mock test"] svg:not(.isomo-logo) {
+  color:#174c49 !important;
+  stroke:currentColor;
+}
+html[data-theme="dark"] .main[data-section="Home"] :is(.stat-icon,.skill-icon,.practice-icon,.resource-icon,.game-icon,.tool-icon,.module-icon,.icon-wrap,.icon-badge) svg,
+html[data-theme="dark"] .main[data-section="Learning library"] :is(.stat-icon,.skill-icon,.practice-icon,.resource-icon,.game-icon,.tool-icon,.module-icon,.icon-wrap,.icon-badge) svg,
+html[data-theme="dark"] .main[data-section="Projects"] :is(.stat-icon,.skill-icon,.practice-icon,.resource-icon,.game-icon,.tool-icon,.module-icon,.icon-wrap,.icon-badge) svg,
+html[data-theme="dark"] .main[data-section="SAT World"] :is(.stat-icon,.skill-icon,.practice-icon,.resource-icon,.game-icon,.tool-icon,.module-icon,.icon-wrap,.icon-badge) svg,
+html[data-theme="dark"] .main[data-section="DET"] :is(.stat-icon,.skill-icon,.practice-icon,.resource-icon,.game-icon,.tool-icon,.module-icon,.icon-wrap,.icon-badge) svg,
+html[data-theme="dark"] .main[data-section="Skill practice"] :is(.stat-icon,.skill-icon,.practice-icon,.resource-icon,.game-icon,.tool-icon,.module-icon,.icon-wrap,.icon-badge) svg,
+html[data-theme="dark"] .main[data-section="Mock test"] :is(.stat-icon,.skill-icon,.practice-icon,.resource-icon,.game-icon,.tool-icon,.module-icon,.icon-wrap,.icon-badge) svg {
+  color:#174c49 !important;
+}
+html[data-theme="dark"] .main[data-section="Home"] [style*="background: white"],
+html[data-theme="dark"] .main[data-section="Learning library"] [style*="background: white"],
+html[data-theme="dark"] .main[data-section="Projects"] [style*="background: white"],
+html[data-theme="dark"] .main[data-section="SAT World"] [style*="background: white"],
+html[data-theme="dark"] .main[data-section="DET"] [style*="background: white"],
+html[data-theme="dark"] .main[data-section="Skill practice"] [style*="background: white"],
+html[data-theme="dark"] .main[data-section="Mock test"] [style*="background: white"] {
+  background:linear-gradient(145deg,#12343f,#0b2733 72%,#173b3a) !important;
+  color:#ffffff !important;
+  border-color:#426b72 !important;
+}
