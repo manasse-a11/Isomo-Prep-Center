@@ -2459,3 +2459,12 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
   .primary-module-item { font-size:9px; }
   .program-launch-card { min-height:170px; }
 }
+
+/* Library discovery controls */
+.library-search-row { display:flex; align-items:center; gap:13px; margin:18px 0 22px; padding:13px 15px; border:1px solid var(--isomo-line); border-radius:6px; background:var(--isomo-surface); }
+.library-search-label { flex:none; color:var(--isomo-muted); font-size:10px; font-weight:800; letter-spacing:1.2px; }
+.library-search-control { display:flex; align-items:center; gap:9px; flex:1; min-width:0; color:var(--isomo-teal); }
+.library-search-control input { width:100%; min-width:0; border:0; outline:0; background:transparent; color:var(--isomo-ink); font:500 13px 'Source Sans 3',sans-serif; }
+.library-search-control input::placeholder { color:#9a9e94; }
+.library-result-count { flex:none; color:var(--isomo-muted); font-size:11px; }
+@media(max-width:600px) { .library-search-row { flex-wrap:wrap; gap:8px; } .library-search-control { order:3; flex-basis:100%; } .library-result-count { margin-left:auto; } }
