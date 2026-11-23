@@ -3287,3 +3287,153 @@ html[data-theme="dark"] :is(.game-card button,.game-zone .btn.primary) {
   color:#182d32;
 }
 html[data-theme="dark"] :focus-visible { outline-color:#ffd166 !important; }
+
+
+/* Generated using AppDeploy UI skill */
+/* ISOMO colour harmonisation: extend the menu's layered teal–gold blends across every workspace. */
+html[data-theme="light"] {
+  color-scheme: light;
+  --isomo-gradient-main:linear-gradient(118deg,#123b45 0%,#1e6868 54%,#347f75 100%);
+  --isomo-gradient-soft:linear-gradient(135deg,#edf5ef 0%,#f8f0dc 100%);
+  --isomo-gradient-card:linear-gradient(145deg,#ffffff 0%,#f4f7f0 58%,#f9f1df 100%);
+  --isomo-gradient-icon:linear-gradient(145deg,#dcefe8 0%,#f7e8c6 100%);
+  --isomo-illustration:#286b66;
+}
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --isomo-gradient-main:linear-gradient(118deg,#09232e 0%,#104b51 54%,#17675f 100%);
+  --isomo-gradient-soft:linear-gradient(135deg,#102f3b 0%,#183c43 58%,#3b321e 100%);
+  --isomo-gradient-card:linear-gradient(145deg,#153542 0%,#102a36 58%,#263624 100%);
+  --isomo-gradient-icon:linear-gradient(145deg,#155b58 0%,#3e492c 100%);
+  --isomo-illustration:#7cebd0;
+}
+
+/* Give the page canvas a quiet colour wash instead of disconnected flat blocks. */
+html[data-theme="light"] body,
+html[data-theme="light"] .main {
+  background:
+    radial-gradient(ellipse at 92% 4%,rgba(230,173,62,.10),transparent 34rem),
+    radial-gradient(ellipse at 8% 42%,rgba(38,127,120,.07),transparent 38rem),
+    var(--app-bg);
+}
+html[data-theme="dark"] body,
+html[data-theme="dark"] .main {
+  background:
+    radial-gradient(ellipse at 92% 3%,rgba(255,209,102,.09),transparent 34rem),
+    radial-gradient(ellipse at 8% 45%,rgba(69,224,193,.10),transparent 42rem),
+    var(--app-bg);
+}
+
+/* Consistent blended surfaces for dashboard, lessons, resources, SAT, teacher and profile areas. */
+html[data-theme="light"] :is(
+  .panel,.practice-card,.result-card,.stat-card,.skill-card,.resource-card,
+  .setting-row,.achievement-item,.mistake-card,.lesson-card,.course-card,
+  .game-card,.game-panel,.word-card,.question-card,.history-card,.analytics-card,
+  .teacher-card,.student-card,.table-wrap,.modal-card,.dialog-card,
+  .profile-editor-card,.auth-card,.resource-preview,.pdf-viewer-panel,
+  .submission-card,.assignment-card,.vocabulary-card,.word-list-card,
+  .sat-card,.sat-module-card,.tool-card,.dashboard-card
+) {
+  background:var(--isomo-gradient-card);
+  border-color:#d8e4d9;
+  color:#173b45;
+  box-shadow:0 8px 24px rgba(23,59,69,.045);
+}
+html[data-theme="dark"] :is(
+  .panel,.practice-card,.result-card,.stat-card,.skill-card,.resource-card,
+  .setting-row,.achievement-item,.mistake-card,.lesson-card,.course-card,
+  .game-card,.game-panel,.word-card,.question-card,.history-card,.analytics-card,
+  .teacher-card,.student-card,.table-wrap,.modal-card,.dialog-card,
+  .profile-editor-card,.auth-card,.resource-preview,.pdf-viewer-panel,
+  .submission-card,.assignment-card,.vocabulary-card,.word-list-card,
+  .sat-card,.sat-module-card,.tool-card,.dashboard-card
+) {
+  background:var(--isomo-gradient-card) !important;
+  border-color:#37616a !important;
+  color:#f2faf7 !important;
+  box-shadow:0 12px 30px rgba(0,0,0,.20),inset 0 1px rgba(255,255,255,.035);
+}
+
+/* Feature bands and callouts use the same rich blend as the navigation. */
+html[data-theme="light"] :is(.hero,.library-feature,.toolkit-feature,.welcome-banner,.feature-banner,.module-banner,.dashboard-hero) {
+  background:var(--isomo-gradient-main);
+  color:#fff;
+}
+html[data-theme="dark"] :is(.hero,.library-feature,.toolkit-feature,.welcome-banner,.feature-banner,.module-banner,.dashboard-hero) {
+  background:var(--isomo-gradient-main) !important;
+  color:#f5fffc !important;
+  border-color:#36766f;
+}
+html[data-theme="light"] :is(.focus-panel,.note-box,.prompt-box,.feedback-grid > div,.resource-strip,.lesson-pathway,.checkpoint-clock,.study-timer) {
+  background:var(--isomo-gradient-soft);
+  border-color:#d9e6da;
+  color:#21474a;
+}
+html[data-theme="dark"] :is(.focus-panel,.note-box,.prompt-box,.feedback-grid > div,.resource-strip,.lesson-pathway,.checkpoint-clock,.study-timer) {
+  background:var(--isomo-gradient-soft) !important;
+  border-color:#3b6a68 !important;
+  color:#effbf7 !important;
+}
+
+/* Icon tiles and small illustrations remain distinct from their backgrounds. */
+html[data-theme="light"] :is(.stat-icon,.skill-icon,.practice-icon,.resource-icon,.library-feature-icon,.game-icon,.tool-icon,.module-icon,.illustration-badge) {
+  background:var(--isomo-gradient-icon);
+  color:var(--isomo-illustration);
+  border:1px solid rgba(38,127,120,.15);
+}
+html[data-theme="dark"] :is(.stat-icon,.skill-icon,.practice-icon,.resource-icon,.library-feature-icon,.game-icon,.tool-icon,.module-icon,.illustration-badge) {
+  background:var(--isomo-gradient-icon) !important;
+  color:var(--isomo-illustration) !important;
+  border:1px solid rgba(124,235,208,.24);
+}
+html[data-theme="light"] :is(.section-heading h2,.area-heading h2,.panel h3,.practice-card h2,.page-intro h1,.entry-card h1,.skill-card > strong,.resource-card strong) {
+  color:#173b45;
+}
+html[data-theme="dark"] :is(.section-heading h2,.area-heading h2,.panel h3,.practice-card h2,.page-intro h1,.entry-card h1,.skill-card > strong,.resource-card strong,.skill-meta strong) {
+  color:#f4fbf8 !important;
+}
+html[data-theme="dark"] :is(.page-intro p,.panel p,.skill-card > p,.resource-card p,.skill-meta span,.stat-label,.stat-note,.helper-text,.hint,.muted) {
+  color:#bdd1d4 !important;
+}
+html[data-theme="dark"] :is(.skill-row,.option,.word-option,.resource-card,.resource-strip,.answer-box) {
+  color:#edf8f5;
+  border-color:#365d67;
+}
+html[data-theme="dark"] .skill-row { background:transparent !important; border-top-color:#31515b; }
+html[data-theme="dark"] .answer-box,
+html[data-theme="dark"] :is(input,textarea,select) {
+  background:#091f2a !important;
+  color:#f3faf8 !important;
+  border-color:#426a72 !important;
+}
+html[data-theme="light"] :is(input,textarea,select) { color:#173b45; }
+html[data-theme="dark"] :is(input,textarea,select)::placeholder { color:#9bb8bd !important; }
+
+/* Status colours stay semantic and pass contrast on both theme surfaces. */
+html[data-theme="light"] :is(.success,.correct,.status-success) { color:#176448 !important; }
+html[data-theme="light"] :is(.error,.incorrect,.status-error) { color:#a33232 !important; }
+html[data-theme="light"] :is(.warning,.status-warning) { color:#81540b !important; }
+html[data-theme="dark"] :is(.success,.correct,.status-success) { color:#83f0c2 !important; }
+html[data-theme="dark"] :is(.error,.incorrect,.status-error) { color:#ffaaaa !important; }
+html[data-theme="dark"] :is(.warning,.status-warning) { color:#ffda7a !important; }
+
+/* Keep inline SVG artwork readable; illustrations inherit a high-contrast foreground. */
+html[data-theme="light"] :is(.illustration,.empty-state-illustration,.chart-illustration,.decorative-icon) { color:#286b66; }
+html[data-theme="dark"] :is(.illustration,.empty-state-illustration,.chart-illustration,.decorative-icon) { color:#7cebd0; }
+html[data-theme="dark"] svg:not([data-no-theme]) { max-width:100%; }
+html[data-theme="dark"] :is(.hero,.library-feature,.welcome-banner,.feature-banner,.module-banner,.dashboard-hero) :is(p,small,.eyebrow) { color:#d4e9e4 !important; }
+html[data-theme="dark"] :is(.hero,.library-feature,.welcome-banner,.feature-banner,.module-banner,.dashboard-hero) h1,
+html[data-theme="dark"] :is(.hero,.library-feature,.welcome-banner,.feature-banner,.module-banner,.dashboard-hero) h2 { color:#fff !important; }
+html[data-theme="dark"] :is(.btn.primary,.game-card button,.game-zone .btn.primary) {
+  background:linear-gradient(115deg,#ffda78 0%,#e6ad3e 100%);
+  color:#172f36 !important;
+  border:1px solid #ffe29a;
+}
+html[data-theme="light"] :focus-visible { outline:3px solid #267f78; outline-offset:3px; }
+html[data-theme="dark"] :focus-visible { outline:3px solid #ffd166 !important; outline-offset:3px; }
+@media (prefers-reduced-motion:no-preference) {
+  html[data-theme="light"] :is(.panel,.stat-card,.skill-card,.resource-card,.tool-card),
+  html[data-theme="dark"] :is(.panel,.stat-card,.skill-card,.resource-card,.tool-card) {
+    transition:background .22s ease,border-color .22s ease,box-shadow .22s ease;
+  }
+}
