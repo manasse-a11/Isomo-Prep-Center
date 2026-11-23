@@ -1,0 +1,16 @@
+import { useState } from 'react';
+import { ArrowLeft, BookOpen, Download, ExternalLink, FileText } from 'lucide-react';
+const tests=[6,7,8,9,10,11].map(n=>({n,test:`https://satsuite.collegeboard.org/media/pdf/sat-practice-test-${n}-digital.pdf`,scoring:`https://satsuite.collegeboard.org/media/pdf/scoring-sat-practice-test-${n}-digital.pdf`,answers:`https://satsuite.collegeboard.org/media/pdf/sat-practice-test-${n}-answers-digital.pdf`}));
+export default function SATPracticePapers({onBack}:{onBack:()=>void}){
+ const [preview,setPreview]=useState<{title:string;url:string}|null>(null);
+ return <main className="page sat-maths-page">
+  <div className="sat-maths-top"><button className="btn outline" onClick={onBack}><ArrowLeft size={16}/> SAT World</button><span className="sat-maths-kicker"><FileText size={16}/> ISOMO ACADEMY · FREE SAT PAPERS</span></div>
+  <header className="sat-maths-hero"><div><span className="sat-maths-eyebrow">OFFICIAL COLLEGE BOARD RESOURCES</span><h1>Free SAT practice papers.</h1><p>Preview a paper in the app, download it, and use its scoring guide and answer explanations.</p></div><div className="sat-maths-hero-icon"><FileText size={40}/></div></header>
+  <section className="sat-maths-resource"><div className="sat-maths-resource-heading"><div><h2>Released full-length practice tests</h2><p>Official free paper practice tests. These are nonadaptive; use Bluebook for the current adaptive digital SAT experience.</p></div></div>
+   <div className="sat-maths-paper-grid">{tests.map(t=><article className="sat-maths-paper" key={t.n}><strong>SAT Practice Test {t.n}</strong><small>Official College Board · PDF bundle</small><div><button onClick={()=>setPreview({title:'SAT Practice Test '+t.n,url:t.test})}><BookOpen size={14}/> Preview</button><a href={t.test} target="_blank" rel="noreferrer" download><Download size={14}/> Test PDF</a></div><div className="sat-maths-paper-links"><a href={t.scoring} target="_blank" rel="noreferrer">Scoring guide</a><a href={t.answers} target="_blank" rel="noreferrer">Answer explanations</a></div></article>)}</div>
+   <p className="sat-maths-note">Check College Board’s official page for the latest available bundles and instructions.</p>
+   <div className="sat-maths-external"><a href="https://satsuite.collegeboard.org/practice/practice-tests/paper" target="_blank" rel="noreferrer"><ExternalLink size={14}/> All official paper tests</a><a href="https://satsuite.collegeboard.org/practice/student-question-bank/math" target="_blank" rel="noreferrer"><ExternalLink size={14}/> Genuine SAT Math question bank</a><a href="https://satsuite.collegeboard.org/practice/practice-tests/bluebook" target="_blank" rel="noreferrer"><ExternalLink size={14}/> Digital tests in Bluebook</a></div>
+  </section>
+  {preview&&<div className="sat-maths-modal" role="dialog" aria-modal="true" aria-label={preview.title}><div className="sat-maths-modal-head"><strong>{preview.title}</strong><div><a href={preview.url} target="_blank" rel="noreferrer"><Download size={15}/> Download PDF</a><button onClick={()=>setPreview(null)} aria-label="Close preview">✕</button></div></div><iframe src={preview.url} title={preview.title+' PDF preview'}/></div>}
+ </main>;
+}
