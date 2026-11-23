@@ -1,4 +1,11 @@
-from api.python import analyse_response, make_study_plan
+from importlib.util import module_from_spec, spec_from_file_location
+from pathlib import Path
+
+spec = spec_from_file_location('isomo_python_api', Path(__file__).resolve().parents[1] / 'api' / 'python.py')
+module = module_from_spec(spec)
+spec.loader.exec_module(module)
+analyse_response = module.analyse_response
+make_study_plan = module.make_study_plan
 
 
 def test_study_plan_has_seven_days_and_valid_focus():
