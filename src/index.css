@@ -2486,3 +2486,165 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 
 /* Application loading state */
 .app-loading{min-height:100vh;display:grid;place-items:center;padding:24px;background:var(--isomo-paper,#f6f3eb);color:var(--isomo-deep,#203f39);font:600 14px 'Source Sans 3',sans-serif;letter-spacing:.02em}
+
+
+/* Mobile viewport fit: keep the full interface inside the device width */
+html, body, #root {
+  width: 100%;
+  max-width: 100%;
+  min-width: 320px;
+}
+@media (max-width: 780px) {
+  html, body {
+    overflow-x: clip;
+  }
+  body {
+    -webkit-text-size-adjust: 100%;
+  }
+  #root, .shell, .main {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    margin-left: 0;
+  }
+  .main {
+    overflow-x: clip;
+  }
+  .page {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    padding: 18px 14px calc(94px + env(safe-area-inset-bottom));
+  }
+  .topbar {
+    width: 100%;
+    min-width: 0;
+    height: auto;
+    min-height: 58px;
+    padding: 10px 14px;
+    gap: 8px;
+  }
+  .breadcrumb, .top-right {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .top-right {
+    gap: 9px;
+  }
+  .hero {
+    min-height: 0;
+    padding: 25px 20px;
+    border-radius: 6px;
+  }
+  .hero-copy {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
+  .hero-art {
+    display: none;
+  }
+  .hero h1, .page-intro h1 {
+    overflow-wrap: anywhere;
+  }
+  .stats-grid, .skill-cards, .two-col, .feedback-grid,
+  .ai-workspace-grid, .home-next-step {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+  }
+  .stat-card, .panel, .skill-card, .practice-card, .result-card,
+  .resource-strip, .library-feature, .home-next-step {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .skill-card, .panel, .practice-card {
+    padding: 15px;
+  }
+  .practice-head, .section-heading, .panel-head, .result-top {
+    min-width: 0;
+    flex-wrap: wrap;
+    gap: 9px;
+  }
+  .time-chip {
+    margin-left: 0;
+  }
+  .word-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .skill-progress {
+    width: min(100px, 32%);
+  }
+  .skill-meta {
+    min-width: 0;
+  }
+  .resource-strip, .library-feature {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+  .resource-strip > div:nth-child(2) {
+    min-width: 0;
+    flex: 1 1 180px;
+  }
+  .home-next-facts {
+    min-width: 0;
+  }
+  .primary-module-nav {
+    width: 100%;
+    max-width: 100vw;
+    overflow: hidden;
+  }
+  .primary-module-item {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  img, video, iframe, canvas, svg {
+    max-width: 100%;
+  }
+  input, select, textarea, button {
+    max-width: 100%;
+  }
+  pre, code, .prompt-box, .ai-chat-message-text {
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+  table {
+    width: 100%;
+    max-width: 100%;
+    table-layout: fixed;
+  }
+  th, td {
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+  .isomo-focus-float {
+    max-width: calc(100vw - 16px);
+  }
+}
+@media (max-width: 430px) {
+  .page {
+    padding-left: 11px;
+    padding-right: 11px;
+  }
+  .stats-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .hero {
+    padding: 22px 16px;
+  }
+  .hero h1 {
+    font-size: clamp(24px, 8vw, 31px);
+    letter-spacing: -.8px;
+  }
+  .practice-head {
+    align-items: flex-start;
+  }
+  .practice-head > div {
+    min-width: 0;
+  }
+  .word-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
