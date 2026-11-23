@@ -12,9 +12,37 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="ISOMO Prep Center" />
     <title>ISOMO Academy Prep Center</title>
+    <style>
+      #isomo-startup { min-height:100vh;display:grid;place-items:center;padding:24px;background:#f4f7f8;color:#163848;font:16px system-ui,sans-serif }
+      #isomo-startup-card { max-width:440px;padding:28px;background:#fff;border-radius:18px;box-shadow:0 10px 40px #16384816;text-align:center }
+      #isomo-startup-card h1 { font-size:22px;margin:0 0 10px }
+      #isomo-startup-card p { line-height:1.6;color:#61757c }
+      #isomo-startup-error { text-align:left;white-space:pre-wrap;overflow-wrap:anywhere;background:#f1f4f7;padding:12px;border-radius:9px;color:#8b2d27;font-size:13px }
+      #isomo-startup-card button { background:#126f73;color:white;border:0;padding:12px 18px;border-radius:9px;font-weight:700 }
+    </style>
+    <script>
+      (function(){
+        var started=false;
+        function showError(message){
+          var root=document.getElementById('root');
+          if(!root)return;
+          if(root.querySelector('#isomo-startup-error'))return;
+          root.innerHTML='<div id="isomo-startup"><section id="isomo-startup-card"><h1>ISOMO could not start</h1><p>The app has caught a startup error instead of leaving a blank screen. Please reload, or send this message to the app administrator.</p><pre id="isomo-startup-error"></pre><button onclick="location.reload()">Reload app</button></section></div>';
+          var detail=root.querySelector('#isomo-startup-error');if(detail)detail.textContent=String(message||'Unknown startup error');
+        }
+        window.addEventListener('error',function(e){if(e.message||e.error)showError(e.message||e.error);});
+        window.addEventListener('unhandledrejection',function(e){showError(e.reason&&e.reason.message||e.reason||'Unhandled promise rejection');});
+        window.__ISOMO_APP_STARTED__=function(){started=true;};
+        window.addEventListener('load',function(){setTimeout(function(){
+          if(!started && (!document.getElementById('root')||!document.getElementById('root').children.length)){
+            showError('The app script loaded but React did not mount. This can be caused by a blocked script, stale browser cache, or a startup failure.');
+          }
+        },9000);});
+      })();
+    </script>
   </head>
   <body>
-    <div id="root"></div>
-    <script type="module" src="./src/main.tsx"></script>
+    <div id="root"><div id="isomo-startup"><section id="isomo-startup-card"><h1>ISOMO Prep Center</h1><p>Loading your learning centre…</p><button onclick="location.reload()">Reload</button></section></div></div>
+    <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
