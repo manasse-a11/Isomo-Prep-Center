@@ -41,3 +41,51 @@
 .language-tools-section{margin:35px 0 20px;padding-top:20px;border-top:1px solid var(--line,#e2e9e6)}.language-tools-section h2{margin:5px 0;font-size:19px}.language-tools-section p{margin:0 0 14px;color:var(--muted,#82918f);font-size:11px}.language-tools-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.language-tools-grid a{display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px 8px;padding:13px;border:1px solid var(--line,#e2e9e6);border-radius:11px;color:var(--ink,#294552);text-decoration:none;background:var(--surface,#fff)}.language-tools-grid a strong{font-size:11px}.language-tools-grid a span{grid-column:1;color:var(--muted,#84928e);font-size:9px}.language-tools-grid a svg{grid-column:2;grid-row:1/3;color:#71927e}.language-tools-grid a:hover{border-color:#8db79b;background:#f5faf6}
 @media(max-width:760px){.language-game-top{align-items:flex-start;flex-direction:column}.language-game-stats{width:100%;justify-content:space-between}.language-course-bar{align-items:stretch;flex-direction:column;gap:12px}.language-course-bar label{min-width:0}.language-pack-btn{width:100%}.language-tools-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:480px){.language-game-top{padding:21px}.language-path-row{grid-template-columns:1fr 82px 1fr;min-height:128px}.language-unit-node{width:65px;height:65px;font-size:25px}.language-unit-meta{padding:7px}.language-unit-meta strong{font-size:12px}.language-unit-meta span{font-size:9px}.language-unit-xp{font-size:8px}.language-question-card{padding:20px 14px}.language-question-card h2{font-size:19px}.language-answer-grid{gap:8px}.language-answer-grid button{min-height:50px;padding:8px;font-size:11px}.language-lesson-toolbar{gap:7px}.language-hearts{gap:0}.language-tools-grid{grid-template-columns:1fr}}
+
+
+/* 100-level language curriculum */
+.language-mode-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 22px;padding:5px;border:1px solid var(--line,#e1e8e4);border-radius:12px;background:var(--surface,#fff)}
+.language-mode-tabs button{display:flex;align-items:center;gap:7px;padding:10px 13px;border:0;border-radius:8px;background:transparent;color:var(--muted,#73847f);font-size:11px;font-weight:800;cursor:pointer}
+.language-mode-tabs button.active{background:#e6f2e9;color:#245d42}
+.language-record{display:grid;justify-items:end;gap:3px}.language-record b{font-size:20px;color:var(--ink,#294552)}.language-record small{font-size:9px;color:var(--muted,#84928e)}
+.language-level-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:18px 0}
+.language-level-card{display:flex;flex-direction:column;min-width:0;padding:15px;border:1px solid var(--line,#e1e8e4);border-radius:13px;background:var(--surface,#fff);box-shadow:0 4px 15px #203d3010}
+.language-level-card.locked{opacity:.62;background:var(--surface,#fff)}
+.language-level-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.language-level-top>span{color:#668b73;font-size:9px;font-weight:900;letter-spacing:.12em}
+.language-level-top>small{color:var(--muted,#82918f);font-size:9px}
+.language-score{padding:4px 7px;border-radius:7px;background:#e5f4e9;color:#276b44;font-size:11px}
+.language-level-card h3{margin:11px 0 5px;color:var(--ink,#294552);font-size:14px;line-height:1.3}
+.language-level-card>p{min-height:32px;margin:0;color:var(--muted,#82918f);font-size:10px;line-height:1.5}
+.language-level-meta{display:flex;justify-content:space-between;gap:6px;margin:12px 0 10px;color:var(--muted,#82918f);font-size:9px}
+.language-level-actions{display:flex;gap:7px;margin-top:auto}
+.language-level-actions button{display:flex;align-items:center;justify-content:center;gap:5px;flex:1;min-height:34px;padding:7px 9px;border:0;border-radius:8px;background:#2f7854;color:#fff;font-size:10px;font-weight:800;cursor:pointer}
+.language-level-actions button:disabled{background:#e8ece9;color:#9aa6a0;cursor:not-allowed}
+.language-level-actions .language-level-download{flex:0 0 34px;background:#edf4ef;color:#386b4d}
+.language-attempt-count{display:block;margin-top:8px;color:var(--muted,#85928d);font-size:9px}
+.language-loading{padding:35px 15px;border:1px dashed var(--line,#dce6df);border-radius:13px;color:var(--muted,#788a82);font-size:12px;text-align:center}
+.language-error{display:flex;align-items:flex-start;gap:12px;padding:18px;border:1px solid #edc8bd;border-radius:12px;background:#fff6f2;color:#854c3b}
+.language-error>svg{flex-shrink:0}.language-error p{font-size:11px;line-height:1.5}.language-error button{padding:7px 11px;border:0;border-radius:7px;background:#7d4b3d;color:#fff;font-size:10px;cursor:pointer}
+.language-sentence-section{margin:8px 0 28px}
+.language-sentence-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.language-sentence-card{padding:17px;border:1px solid var(--line,#e1e8e4);border-radius:13px;background:var(--surface,#fff)}
+.language-sentence-card>span,.language-writing-grid article>span{color:#648a72;font-size:9px;font-weight:900;letter-spacing:.12em}
+.language-sentence-card h3{margin:8px 0 10px;color:var(--ink,#294552);font-size:15px}
+.language-sentence-card code{display:block;padding:10px;border-radius:8px;background:#edf4ef;color:#285b42;font-size:12px;white-space:normal}
+.language-sentence-card>p,.language-writing-grid article>p{color:var(--muted,#7e8e88);font-size:11px;line-height:1.65}
+.language-example{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:7px 0;padding:9px 10px;border:1px solid var(--line,#e4ebe7);border-radius:8px;color:var(--ink,#294552);font-size:11px;line-height:1.5}
+.language-example button{display:grid;place-items:center;flex-shrink:0;width:28px;height:28px;border:0;border-radius:50%;background:#eaf3ec;color:#356c4c;cursor:pointer}
+.language-task{margin-top:10px;padding-top:10px;border-top:1px solid var(--line,#e4ebe7);color:var(--muted,#71827a);font-size:10px;line-height:1.55}
+.language-writing-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.language-writing-grid article,.language-writing-practice{padding:17px;border:1px solid var(--line,#e1e8e4);border-radius:13px;background:var(--surface,#fff)}
+.language-writing-grid h3,.language-writing-practice h3{margin:8px 0;color:var(--ink,#294552);font-size:15px}
+.language-writing-example{margin-top:7px;padding:9px;border-radius:8px;background:#eff5f0;color:var(--ink,#294552);font-size:12px;line-height:1.5}
+.language-writing-practice{margin-top:13px}
+.language-writing-practice p{color:var(--muted,#7e8e88);font-size:11px;line-height:1.6}
+.language-writing-practice textarea{width:100%;box-sizing:border-box;padding:12px;border:1px solid var(--line,#dce5df);border-radius:9px;background:var(--surface,#fff);color:var(--ink,#294552);font:inherit;font-size:16px;resize:vertical}
+.language-writing-suggestions{margin-top:8px;color:var(--muted,#819087);font-size:10px}
+.language-secondary-action{margin-top:8px;background:#edf4ef!important;color:#2e6848!important}
+.language-data-attribution{margin-top:14px;color:var(--muted,#83918b);font-size:9px;line-height:1.6}
+@media(max-width:900px){.language-level-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.language-level-grid,.language-sentence-grid,.language-writing-grid{grid-template-columns:1fr}.language-mode-tabs{display:grid;grid-template-columns:1fr}.language-mode-tabs button{justify-content:center}.language-path-heading{align-items:flex-start}.language-record{display:none}.language-level-card>p{min-height:0}}
+@media(prefers-color-scheme:dark){.language-mode-tabs,.language-level-card,.language-sentence-card,.language-writing-grid article,.language-writing-practice{background:var(--surface,#172421);border-color:var(--line,#33443d)}.language-mode-tabs button.active{background:#244a35;color:#c5ead0}.language-level-card h3,.language-sentence-card h3,.language-writing-grid h3,.language-writing-practice h3{color:var(--ink,#eaf2ed)}.language-level-card>p,.language-sentence-card>p,.language-writing-grid article>p,.language-writing-practice p,.language-level-meta,.language-attempt-count{color:var(--muted,#a4b3aa)}.language-level-actions .language-level-download{background:#2b4235;color:#d6e8db}.language-sentence-card code,.language-writing-example{background:#263d31;color:#d7ecdd}.language-example{color:var(--ink,#eaf2ed);border-color:var(--line,#394a40)}.language-example button{background:#2c4938;color:#d6ebdc}.language-writing-practice textarea{background:#182822;color:#eef4ef;border-color:#405347}}
