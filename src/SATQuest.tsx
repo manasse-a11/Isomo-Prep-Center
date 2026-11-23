@@ -29,16 +29,19 @@ const BANK:Question[]=[
 ];
 const shuffle=<T,>(a:T[])=>[...a].sort(()=>Math.random()-.5);
 type Stats={best:number;attempts:number;correct:number;domains:Record<string,{right:number;total:number}>};
+const loadStats=(key:string):Stats=>{try{return JSON.parse(localStorage.getItem(key)||'')||{best:0,attempts:0,correct:0,domains:{}}}catch{return {best:0,attempts:0,correct:0,domains:{}}}};
 export default function SATQuest({onBack,userId}:{onBack:()=>void;userId:string}){
  const [section,setSection]=useState<Section>('Reading & Writing'),[screen,setScreen]=useState<'home'|'quiz'|'result'>('home'),[questions,setQuestions]=useState<Question[]>([]),[index,setIndex]=useState(0),[chosen,setChosen]=useState<number|null>(null),[answers,setAnswers]=useState<(number|null)[]>([]),[seconds,setSeconds]=useState(600),[timed,setTimed]=useState(true),[showExplain,setShowExplain]=useState(false);
  const storageKey='isomo-satquest-'+(userId||'guest');
  const recorded=useRef(false);
- const [stats,setStats]=useState<Stats>(()=>{try{return JSON.parse(localStorage.getItem(storageKey)||'')||{best:0,attempts:0,correct:0,domains:{}}}catch{return {best:0,attempts:0,correct:0,domains:{}}}});
+ const [statsState,setStatsState]=useState<{key:string;value:Stats}>(()=>({key:storageKey,value:loadStats(storageKey)}));
+ const stats=statsState.key===storageKey?statsState.value:loadStats(storageKey);
+ const setStats=(update:Stats|((old:Stats)=>Stats))=>setStatsState(current=>{const old=current.key===storageKey?current.value:loadStats(storageKey);return {key:storageKey,value:typeof update==='function'?update(old):update}});
  const current=questions[index];
  const score=answers.reduce((n,a,i)=>n+(a===questions[i]?.answer?1:0),0);
  const sectionStats=(s:Section)=>{const qs=questions.filter(q=>q.section===s);const right=qs.filter(q=>answers[questions.indexOf(q)]===q.answer).length;return {right,total:qs.length,pct:qs.length?Math.round(right/qs.length*100):0};};
  const finish=useCallback((finalAnswers:(number|null)[]=answers)=>{if(recorded.current)return;recorded.current=true;const total=finalAnswers.length,right=finalAnswers.reduce((n,a,i)=>n+(a===questions[i]?.answer?1:0),0);setStats(old=>{const domains={...old.domains};questions.forEach((q,i)=>{const d=domains[q.domain]||{right:0,total:0};d.total++;if(finalAnswers[i]===q.answer)d.right++;domains[q.domain]=d;});return {...old,attempts:old.attempts+1,correct:old.correct+right,best:Math.max(old.best,Math.round(right/Math.max(1,total)*100)),domains};});setScreen('result');},[answers,questions]);
- useEffect(()=>{localStorage.setItem(storageKey,JSON.stringify(stats));},[stats,storageKey]);
+ useEffect(()=>{if(statsState.key===storageKey)localStorage.setItem(storageKey,JSON.stringify(statsState.value));},[statsState,storageKey]);
  useEffect(()=>{if(screen!=='quiz'||!timed||showExplain)return;if(seconds<=0){finish();return;}const id=window.setInterval(()=>setSeconds(s=>s-1),1000);return()=>window.clearInterval(id);},[screen,timed,showExplain,seconds,finish]);
  const begin=(s:Section,review=false)=>{const pool=review?BANK.filter(q=>answers.some((a,i)=>a!==null&&a!==questions[i]?.answer&&q.id===questions[i]?.id)):BANK.filter(q=>q.section===s);const selected=shuffle(pool).slice(0,10);recorded.current=false;setSection(s);setQuestions(selected);setAnswers(Array(selected.length).fill(null));setIndex(0);setChosen(null);setShowExplain(false);setSeconds(600);setTimed(true);setScreen('quiz');};
  const beginComplete=()=>{const selected=shuffle(BANK);recorded.current=false;setSection('Reading & Writing');setQuestions(selected);setAnswers(Array(selected.length).fill(null));setIndex(0);setChosen(null);setShowExplain(false);setSeconds(1800);setTimed(true);setScreen('quiz');};
