@@ -9,15 +9,15 @@ const featuredTutor:VideoItem={id:'-qK1rXOFFVI',title:'Featured lesson from your
 const english:SkillGroup[]=[
  {title:'Information and Ideas',description:'Central ideas, details, inferences, and textual or quantitative evidence.',videos:[
   {id:'PWgMcZLDpkE',title:'SAT Inference Question Strategies',creator:'Strategic Test Prep',length:'20 min',kind:'short',note:'A focused strategy lesson with worked difficult inference questions.'},
-  {id:'WL61t23IOyE',title:'The Last SAT Punctuation Guide You’ll Need',creator:'James Lu SAT',length:'1 hr 26 min',kind:'full',note:'Detailed punctuation and sentence-structure walkthrough.'}
+  {id:'VKreBSzWpt0',title:'Digital SAT: Inferences (Full Guide)',creator:'SAT Mastermind',length:'8 min',kind:'full',note:'A complete method with easy, medium, and hard inference examples.'}
  ]},
  {title:'Craft and Structure',description:'Words in context, text purpose, structure, and cross-text connections.',videos:[
   {id:'a0B4TYCjciA',title:'The Fanciest Word Is the Trap — Words in Context',creator:'SAT Climb',length:'3 min',kind:'short',note:'A focused lesson on context clues, prediction, and common traps.'},
-  {id:'WL61t23IOyE',title:'Punctuation and sentence logic: full lesson',creator:'James Lu SAT',length:'1 hr 26 min',kind:'full',note:'Long-form explanation with a repeatable solving process.'}
+  {id:'0jBKALpJSuA',title:'Master SAT Words in Context',creator:'Veena Sree',length:'Under 20 min',kind:'full',note:'A focused lesson on context clues, eliminating distractors, and common traps.'}
  ]},
  {title:'Expression of Ideas',description:'Transitions, rhetorical synthesis, and logical relationships.',videos:[
   {id:'8cxBQnzCyUM',title:'Fast grammar and structure review',creator:'Pratik Vangal',length:'18 min',kind:'short',note:'Review sentence relationships and common conventions.'},
-  {id:'WL61t23IOyE',title:'Full punctuation and sentence decision guide',creator:'James Lu SAT',length:'1 hr 26 min',kind:'full',note:'Detailed lesson; pause and attempt each example first.'}
+  {id:'lgG_-3G3ITk',title:'Top Transitions Strategies to Score 1500+',creator:'Strategic Test Prep',length:'18 min',kind:'full',note:'Full framework with real SAT transition examples and timed strategies.'}
  ]},
  {title:'Standard English Conventions',description:'Boundaries, punctuation, form, structure, and usage.',videos:[
   {id:'8cxBQnzCyUM',title:'Every SAT Grammar Rule You Need',creator:'Pratik Vangal',length:'18 min',kind:'short',note:'Covers commas, semicolons, agreement, modifiers, and more.'},
