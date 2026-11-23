@@ -43,11 +43,16 @@ const maths:SkillGroup[]=[
  ]}
 ];
 function Player({video}:{video:VideoItem}){
+ const [playing,setPlaying]=useState(false);
  const src='https://www.youtube-nocookie.com/embed/'+video.id+'?rel=0&playsinline=1';
  return <div className="satvl-player-wrap">
-  <div className="satvl-player"><iframe src={src} title={video.title} loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen /></div>
+  <div className="satvl-player">{playing?<iframe src={src} title={video.title} allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen />:<button className="satvl-player-start" onClick={()=>setPlaying(true)}><PlayCircle size={38}/><strong>Play lesson inside ISOMO</strong><small>{video.title}</small></button>}</div>
   <div className="satvl-player-foot"><span>{video.creator} · {video.length}</span><a href={'https://www.youtube.com/watch?v='+video.id} target="_blank" rel="noreferrer">Open on YouTube <ExternalLink size={13}/></a></div>
  </div>;
+}
+function PlaylistPlayer(){
+ const [opened,setOpened]=useState(false);
+ return <div className="satvl-player">{opened?<iframe src={'https://www.youtube-nocookie.com/embed/videoseries?list='+tutorPlaylist+'&rel=0&playsinline=1'} title="ISOMO recommended SAT tutor playlist" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen/>:<button className="satvl-player-start" onClick={()=>setOpened(true)}><PlayCircle size={38}/><strong>Open tutor playlist inside ISOMO</strong><small>Choose any lesson from the playlist after it loads.</small></button>}</div>;
 }
 export default function SATVideoLibrary({onBack}:{onBack:()=>void}){
  const [subject,setSubject]=useState<'english'|'maths'>('english');
@@ -71,7 +76,7 @@ export default function SATVideoLibrary({onBack}:{onBack:()=>void}){
   </section>
   <section className="satvl-playlist">
    <div><small>COMPLETE TUTOR PLAYLIST</small><h2>More lessons from the tutor</h2><p>Browse the playlist without leaving ISOMO. Use the playlist controls to choose another lesson.</p></div>
-   <div className="satvl-player"><iframe src={'https://www.youtube-nocookie.com/embed/videoseries?list='+tutorPlaylist+'&rel=0&playsinline=1'} title="ISOMO recommended SAT tutor playlist" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen /></div>
+   <PlaylistPlayer />
    <a href={'https://www.youtube.com/playlist?list='+tutorPlaylist} target="_blank" rel="noreferrer">Open full playlist on YouTube <ExternalLink size={13}/></a>
   </section>
   <div className="satvl-controls">
