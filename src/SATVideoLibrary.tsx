@@ -12,7 +12,7 @@ const english:SkillGroup[]=[
   {id:'WL61t23IOyE',title:'The Last SAT Punctuation Guide You’ll Need',creator:'James Lu SAT',length:'1 hr 26 min',kind:'full',note:'Detailed punctuation and sentence-structure walkthrough.'}
  ]},
  {title:'Craft and Structure',description:'Words in context, text purpose, structure, and cross-text connections.',videos:[
-  {id:'8cxBQnzCyUM',title:'Grammar and sentence clues: rapid review',creator:'Pratik Vangal',length:'18 min',kind:'short',note:'Short revision before targeted question practice.'},
+  {id:'a0B4TYCjciA',title:'The Fanciest Word Is the Trap — Words in Context',creator:'SAT Climb',length:'3 min',kind:'short',note:'A focused lesson on context clues, prediction, and common traps.'},
   {id:'WL61t23IOyE',title:'Punctuation and sentence logic: full lesson',creator:'James Lu SAT',length:'1 hr 26 min',kind:'full',note:'Long-form explanation with a repeatable solving process.'}
  ]},
  {title:'Expression of Ideas',description:'Transitions, rhetorical synthesis, and logical relationships.',videos:[
