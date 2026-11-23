@@ -2173,8 +2173,8 @@ function App() {
         </header>
         <nav className="primary-module-nav" aria-label="Quick destinations">
           {[
-            {label:'Home', icon:Home, target:'Home'},
-            ...(isTeacher ? [{label:'Community', icon:Users, target:'Cohort chat'}] : guestMode ? [{label:'Library', icon:Library, target:'Learning library'}, {label:'About', icon:Info, target:'About'}] : [{label:'Learn', icon:BookOpen, target:'DET'}, {label:'SAT', icon:GraduationCap, target:'SAT World'}, {label:'Projects', icon:FolderKanban, target:'Projects'}, {label:'Library', icon:Library, target:'Learning library'}, {label:'Progress', icon:BarChart3, target:'My dashboard'}]),
+            ...(isTeacher ? [{label:'Teaching', icon:GraduationCap, target:'Teacher dashboard'}] : [{label:'Home', icon:Home, target:'Home'}]),
+            ...(isTeacher ? [{label:'Community', icon:Users, target:'Cohort chat'}, {label:'Projects', icon:FolderKanban, target:'Projects'}] : guestMode ? [{label:'Library', icon:Library, target:'Learning library'}, {label:'About', icon:Info, target:'About'}] : [{label:'Learn', icon:BookOpen, target:'DET'}, {label:'SAT', icon:GraduationCap, target:'SAT World'}, {label:'Projects', icon:FolderKanban, target:'Projects'}, {label:'Library', icon:Library, target:'Learning library'}, {label:'Progress', icon:BarChart3, target:'My dashboard'}]),
           ].map(item => <button key={item.target} type="button" className={'primary-module-item '+((tab===item.target || (item.target==='DET' && ['Skill practice','Practice'].includes(tab)) || (item.target==='My dashboard' && tab==='Results'))?'active':'')} onClick={()=>go(item.target)} aria-label={'Open '+item.label} title={'Open '+item.label}>
             <span className="primary-module-icon"><item.icon size={19}/></span><span>{item.label}</span>
           </button>)}
