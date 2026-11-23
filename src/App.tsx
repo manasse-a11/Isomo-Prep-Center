@@ -1,19 +1,56 @@
 import { Fragment, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { api, auth, supabase } from './lib';
-const TeacherDashboard = lazy(() => import('./TeacherDashboard'));
-const StudentGrowthDashboard = lazy(() => import('./StudentGrowthDashboard'));
-const LearningToolkit = lazy(() => import('./LearningToolkit'));
-const AIStudyCoach = lazy(() => import('./AIStudyCoach'));
-const MotivationHub = lazy(() => import('./MotivationHub'));
-const GameZone = lazy(() => import('./WordArcade'));
-const SATCenter = lazy(() => import('./SATCenter'));
-const SkillCheckpoint = lazy(() => import('./SkillCheckpoint'));
-const StudySubmission = lazy(() => import('./StudySubmission'));
-const CohortChat = lazy(() => import('./CohortChat'));
-const FloatingFocusMusic = lazy(() => import('./FloatingFocusMusic'));
-const AppSettings = lazy(() => import('./AppSettings'));
-const LanguageLearning = lazy(() => import('./LanguageLearning'));
-const ProjectsHub = lazy(() => import('./ProjectsHub'));
+const loadTeacherDashboard = () => import('./TeacherDashboard');
+const TeacherDashboard = lazy(loadTeacherDashboard);
+const loadStudentGrowthDashboard = () => import('./StudentGrowthDashboard');
+const StudentGrowthDashboard = lazy(loadStudentGrowthDashboard);
+const loadLearningToolkit = () => import('./LearningToolkit');
+const LearningToolkit = lazy(loadLearningToolkit);
+const loadAIStudyCoach = () => import('./AIStudyCoach');
+const AIStudyCoach = lazy(loadAIStudyCoach);
+const loadMotivationHub = () => import('./MotivationHub');
+const MotivationHub = lazy(loadMotivationHub);
+const loadGameZone = () => import('./WordArcade');
+const GameZone = lazy(loadGameZone);
+const loadSATCenter = () => import('./SATCenter');
+const SATCenter = lazy(loadSATCenter);
+const loadSkillCheckpoint = () => import('./SkillCheckpoint');
+const SkillCheckpoint = lazy(loadSkillCheckpoint);
+const loadStudySubmission = () => import('./StudySubmission');
+const StudySubmission = lazy(loadStudySubmission);
+const loadCohortChat = () => import('./CohortChat');
+const CohortChat = lazy(loadCohortChat);
+const loadFloatingFocusMusic = () => import('./FloatingFocusMusic');
+const FloatingFocusMusic = lazy(loadFloatingFocusMusic);
+const loadAppSettings = () => import('./AppSettings');
+const AppSettings = lazy(loadAppSettings);
+const loadLanguageLearning = () => import('./LanguageLearning');
+const LanguageLearning = lazy(loadLanguageLearning);
+const loadProjectsHub = () => import('./ProjectsHub');
+const ProjectsHub = lazy(loadProjectsHub);
+
+const sectionPrefetchers: Record<string, () => Promise<unknown>> = {
+  'Teacher dashboard': loadTeacherDashboard,
+  'My dashboard': loadStudentGrowthDashboard,
+  'Study toolkit': loadLearningToolkit,
+  'Learning library': loadLearningToolkit,
+  'Study Coach': loadAIStudyCoach,
+  'Game Zone': loadGameZone,
+  'SAT World': loadSATCenter,
+  DET: loadSATCenter,
+  'Skill practice': loadSkillCheckpoint,
+  'Mock test': loadSATCenter,
+  Results: loadStudentGrowthDashboard,
+  'Cohort chat': loadCohortChat,
+  'Language Learning': loadLanguageLearning,
+  Projects: loadProjectsHub,
+  'Study submission': loadStudySubmission,
+};
+const prefetchSection = (name: string) => {
+  const load = sectionPrefetchers[name];
+  if (load) void load().catch(() => {});
+};
+
 import {
   ArrowLeft,
   ArrowRight,
@@ -2179,7 +2216,7 @@ function App() {
           {navGroups.map(group => <section className="side-nav-group" key={group.title}>
             <div className="side-label">{group.title}</div>
             {group.items.map(([name, Icon]) => (
-              <button key={name} className={'nav-item ' + (tab === name ? 'selected' : '')} onClick={() => go(name)} aria-current={tab === name ? 'page' : undefined}>
+              <button key={name} className={'nav-item ' + (tab === name ? 'selected' : '')} onMouseEnter={() => prefetchSection(name)} onFocus={() => prefetchSection(name)} onPointerDown={() => prefetchSection(name)} onClick={() => go(name)} aria-current={tab === name ? 'page' : undefined}>
                 <Icon size={17} strokeWidth={1.8} />
                 <span>{name}</span>
                 {name === 'Mock test' && <span className="nav-tag">45 min</span>}
@@ -2211,7 +2248,7 @@ function App() {
           <div className="mobile-full-menu-head"><strong>All sections</strong><button type="button" onClick={() => setMobileMenuOpen(false)} aria-label="Close menu"><X size={19}/></button></div>
           {navGroups.map(group => <section className="mobile-full-menu-group" key={group.title}>
             <div className="side-label">{group.title}</div>
-            {group.items.map(([name, Icon]) => <button key={name} type="button" className={'nav-item ' + (tab === name ? 'selected' : '')} onClick={() => { setMobileMenuOpen(false); go(name); }} aria-current={tab === name ? 'page' : undefined}>
+            {group.items.map(([name, Icon]) => <button key={name} type="button" className={'nav-item ' + (tab === name ? 'selected' : '')} onFocus={() => prefetchSection(name)} onPointerDown={() => prefetchSection(name)} onClick={() => { setMobileMenuOpen(false); go(name); }} aria-current={tab === name ? 'page' : undefined}>
               <Icon size={18} strokeWidth={1.8}/><span>{name}</span>{name === 'Mock test' && <span className="nav-tag">45 min</span>}
             </button>)}
           </section>)}
