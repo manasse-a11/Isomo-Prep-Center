@@ -33,3 +33,15 @@
 .satvl-api-needed{display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:18px;border:1px dashed #aab8d1;border-radius:10px;background:#f0f3fa;color:#344e78}
 .satvl-api-needed strong{font-size:12px}
 .satvl-api-needed p{margin:0;color:#687b95;font-size:11px;line-height:1.65}
+
+.satvl-topic-results{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+.satvl-topic-results button{display:flex;gap:10px;align-items:flex-start;min-width:0;padding:9px;border:1px solid #e1e7ef;border-radius:10px;background:#fff;color:#30485c;text-align:left;cursor:pointer}
+.satvl-topic-results button.active{border-color:#7186bd;background:#eef2fb}
+.satvl-topic-results img{width:112px;max-width:38%;aspect-ratio:16/9;object-fit:cover;border-radius:6px}
+.satvl-topic-results span{display:flex;flex-direction:column;gap:6px;min-width:0}
+.satvl-topic-results strong{font-size:11px;line-height:1.45}
+.satvl-topic-results small,.satvl-topic-player small{color:#7b8995;font-size:10px}
+.satvl-topic-player{display:flex;flex-direction:column;gap:7px;margin-top:14px}
+.satvl-topic-player iframe{width:100%;aspect-ratio:16/9;border:0;border-radius:10px;background:#101b2c}
+.satvl-topic-player>strong{color:#30485c;font-size:13px}
+@media(max-width:650px){.satvl-topic-results{grid-template-columns:1fr}}
