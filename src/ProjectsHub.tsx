@@ -151,8 +151,7 @@ export default function ProjectsHub({user}:{user:any}){
  const isOverdue=(t:Task)=>!!t.due_date&&t.status!=='done'&&new Date(t.due_date+'T23:59:59')<new Date();
  const displayMember=(id:string|null)=>members.find(m=>m.user_id===id)?.role==='owner'?'Project owner':members.find(m=>m.user_id===id)?.role==='teacher'?'Teacher':'Team member';
  const visibleTasks=tasks.filter(t=>taskFilter==='All'||t.status===taskFilter);
- const teacher=String(user?.role||'').toLowerCase()==='teacher'||String(user?.role||'').toLowerCase()==='admin';
-
+ 
  return <div className="page projects-page">
   <div className="projects-hero">
    <div><span className="projects-kicker">ISOMO PROJECT LAB · LEARN BY MAKING</span><h1>Turn good questions into real work.</h1><p>Research, build, test and improve ideas. Every project gives you a clear plan, shared responsibilities, milestones and a record of what you learn.</p></div>
@@ -213,8 +212,8 @@ export default function ProjectsHub({user}:{user:any}){
     <div><span className="projects-summary-icon"><CheckCircle2 size={17}/></span><small>COMPLETED</small><strong>{totals.completed}</strong></div>
     <div><span className="projects-summary-icon"><ClipboardList size={17}/></span><small>MILESTONES DONE</small><strong>{totals.done}/{totals.tasks}</strong></div>
    </div>
-   <div className="projects-toolbar"><div><span className="projects-kicker">YOUR WORKSPACES</span><h2>Projects and workshops</h2></div><button className="project-create-button" onClick={()=>{setCreating(v=>!v);setShowTemplates(false);}}><Plus size={17}/> Start a project</button></div>
-   {showTemplates&&!projects.length&&<section className="project-template-section"><div className="project-template-heading"><div><span className="projects-kicker">START WITH A STRONG PLAN</span><h3>Choose a project pathway</h3><p>Use a practical structure as your starting point. You can change every detail before creating the workspace.</p></div><button onClick={()=>setShowTemplates(false)} aria-label="Hide templates"><X size={16}/></button></div><div className="project-template-grid">{templates.map(t=><button key={t.id} className="project-template-card" onClick={()=>chooseTemplate(t)}><span>{t.icon}</span><strong>{t.title}</strong><small>Use this structure <ArrowRight size={13}/></small></button>)}</div></section>}
+   <div className="projects-toolbar"><div><span className="projects-kicker">YOUR WORKSPACES</span><h2>Projects and workshops</h2></div><div className="projects-toolbar-actions"><button className="project-template-toggle" onClick={()=>{setShowTemplates(v=>!v);setCreating(false);}}><Sparkles size={14}/> {showTemplates?'Hide templates':'Project templates'}</button><button className="project-create-button" onClick={()=>{setCreating(v=>!v);setShowTemplates(false);}}><Plus size={17}/> Start a project</button></div></div>
+   {showTemplates&&<section className="project-template-section"><div className="project-template-heading"><div><span className="projects-kicker">START WITH A STRONG PLAN</span><h3>Choose a project pathway</h3><p>Use a practical structure as your starting point. You can change every detail before creating the workspace.</p></div><button onClick={()=>setShowTemplates(false)} aria-label="Hide templates"><X size={16}/></button></div><div className="project-template-grid">{templates.map(t=><button key={t.id} className="project-template-card" onClick={()=>chooseTemplate(t)}><span>{t.icon}</span><strong>{t.title}</strong><small>Use this structure <ArrowRight size={13}/></small></button>)}</div></section>}
    <div className="projects-filter-row">
     <div className="projects-search"><Search size={16}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search projects, questions or subject areas…"/></div>
     <div className="projects-filter-controls"><div className="projects-filter-chips"><button className={filter==='All'?'active':''} onClick={()=>setFilter('All')}>All subjects</button>{categories.map(c=><button key={c} className={filter===c?'active':''} onClick={()=>setFilter(c)}>{categoryIcons[c]} {c}</button>)}</div>
