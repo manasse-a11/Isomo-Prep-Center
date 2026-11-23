@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, BookOpen, CheckCircle2, ChevronDown, ChevronUp, Download, ExternalLink, FileText, PlayCircle, Target } from 'lucide-react';
+import { ArrowLeft, BookOpen, CheckCircle2, ExternalLink, PlayCircle, Target } from 'lucide-react';
 import './SATMaths.css';
 
 type Question = { prompt:string; choices:string[]; answer:number; explanation:string };
