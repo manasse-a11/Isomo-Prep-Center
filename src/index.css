@@ -3976,3 +3976,51 @@ html[data-theme="dark"] .main[data-section] .btn.primary svg,
 html[data-theme="dark"] .main[data-section] .primary-module-item.active svg {
   color:#173f43 !important;
 }
+
+
+/* Refined achievement and accent contrast: bright fills always use a readable ink tone. */
+html[data-theme="light"] .achievement-item {
+  background:linear-gradient(135deg,#f4f8f2 0%,#f4edda 100%) !important;
+  border-color:#cbd9cb !important;
+  color:#183b3d !important;
+}
+html[data-theme="light"] .achievement-item > span {
+  width:36px;height:36px;flex:0 0 36px;display:grid;place-items:center;
+  border-radius:10px;background:#dcebe1;color:#205e55;
+}
+html[data-theme="light"] .achievement-item strong { color:#183b3d !important; }
+html[data-theme="light"] .achievement-item small { color:#526b65 !important; }
+html[data-theme="light"] .achievement-item b { color:#526b65 !important; }
+html[data-theme="light"] .achievement-item.earned b { color:#176344 !important; }
+html[data-theme="light"] :is(.status-active,.status-review,.status-completed,.status-success,.status-warning,.status-error) {
+  font-weight:750;
+}
+html[data-theme="light"] .status-active { background:#dcefe2 !important;color:#155b3c !important; }
+html[data-theme="light"] .status-review { background:#f7e9c9 !important;color:#67480e !important; }
+html[data-theme="light"] .status-completed { background:#e2e8f7 !important;color:#344b82 !important; }
+html[data-theme="dark"] .achievement-item {
+  background:linear-gradient(135deg,#173b3d 0%,#263c38 100%) !important;
+  border-color:#45665c !important;color:#eaf7f1 !important;opacity:1;
+}
+html[data-theme="dark"] .achievement-item > span {
+  width:36px;height:36px;flex:0 0 36px;display:grid;place-items:center;
+  border-radius:10px;background:linear-gradient(145deg,#c8e8d8,#f0d99e) !important;
+  color:#174b45 !important;
+}
+html[data-theme="dark"] .achievement-item strong { color:#f0fbf5 !important; }
+html[data-theme="dark"] .achievement-item small { color:#c4d9d0 !important; }
+html[data-theme="dark"] .achievement-item b { color:#c4d9d0 !important; }
+html[data-theme="dark"] .achievement-item.earned b { color:#9af0c9 !important; }
+html[data-theme="dark"] .achievement-item.locked { opacity:.82; }
+html[data-theme="dark"] :is(.status-active,.status-review,.status-completed) {
+  font-weight:800;border:1px solid transparent;
+}
+html[data-theme="dark"] .status-active { background:#bdebd0 !important;color:#123f30 !important;border-color:#8acaa8 !important; }
+html[data-theme="dark"] .status-review { background:#f4d99d !important;color:#52380a !important;border-color:#d7b96e !important; }
+html[data-theme="dark"] .status-completed { background:#d7def6 !important;color:#283d72 !important;border-color:#aebce8 !important; }
+html[data-theme="dark"] :is(.tab.active,.tab-button.active,.filter-chip.active,.chip.active,.selected-option,[aria-selected="true"]) {
+  color:#f1fffb !important;
+}
+html[data-theme="light"] :is(.tab.active,.tab-button.active,.filter-chip.active,.chip.active,.selected-option,[aria-selected="true"]) {
+  color:#123f3c !important;
+}
