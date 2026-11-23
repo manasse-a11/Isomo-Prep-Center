@@ -108,6 +108,7 @@ type Result = {
   feedback: string;
   strengths?: string[];
   improvements?: string[];
+  criteria?: Record<string, number>;
 };
 const skills: Skill[] = [
   {
