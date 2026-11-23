@@ -3,7 +3,7 @@ import { api } from './lib';
 import {
   ArrowLeft, ArrowRight, CalendarDays, CheckCircle2, Circle, ClipboardList,
   FolderKanban, Plus, Users, X, MessageSquare, UserPlus, BookOpen, Search,
-  FlaskConical, Target, Sparkles, Clock3, TrendingUp, LayoutGrid, Filter
+  FlaskConical, Target, Sparkles, Clock3, TrendingUp, LayoutGrid, Filter, Brain, Globe2, ChartNoAxesCombined, Wrench, Laptop, Sprout, Lightbulb, Palette, Heart, Wheat
 } from 'lucide-react';
 import './ProjectsHub.css';
 
@@ -16,7 +16,7 @@ type Task = {
   id:string; title:string; description:string; status:'todo'|'doing'|'done';
   priority:string; assignee_id:string|null; due_date:string|null; created_by?:string;
 };
-const categoryIcons:Record<string,string>={Science:'🧪',Psychology:'🧠',Community:'🌍',Economics:'📈',DIY:'🛠️',Technology:'💻',Environment:'🌱',Business:'💡','Arts & Design':'🎨',Health:'❤️',Agriculture:'🌾',Humanities:'📚'};
+const categoryIcons:Record<string,React.ReactNode>={Science:<FlaskConical size={17}/>,Psychology:<Brain size={17}/>,Community:<Globe2 size={17}/>,Economics:<ChartNoAxesCombined size={17}/>,DIY:<Wrench size={17}/>,Technology:<Laptop size={17}/>,Environment:<Sprout size={17}/>,Business:<Lightbulb size={17}/>, 'Arts & Design':<Palette size={17}/>,Health:<Heart size={17}/>,Agriculture:<Wheat size={17}/>,Humanities:<BookOpen size={17}/>};
 const statusLabels:Record<string,string>={planning:'Planning',active:'In progress',review:'Ready for review',completed:'Completed'};
 const taskLabels:Record<string,string>={todo:'To do',doing:'In progress',done:'Done'};
 const templates = [
@@ -162,7 +162,7 @@ export default function ProjectsHub({user}:{user:any}){
   {selected? <div className="project-detail">
    <button className="project-back" onClick={()=>{setSelected(null);load();}}><ArrowLeft size={16}/> All projects</button>
    <div className="project-detail-head">
-    <div><span className="projects-kicker">{categoryIcons[selected.category]||'📘'} {selected.category} / {selected.subcategory} · {selected.project_type==='group'?'PRIVATE GROUP WORKSPACE':'INDIVIDUAL PROJECT'}</span><h2>{selected.title}</h2><p>{selected.description||'A space to explore the question, plan the work and document what you discover.'}</p></div>
+    <div><span className="projects-kicker">{categoryIcons[selected.category]||<FolderKanban size={17}/>} {selected.category} / {selected.subcategory} · {selected.project_type==='group'?'PRIVATE GROUP WORKSPACE':'INDIVIDUAL PROJECT'}</span><h2>{selected.title}</h2><p>{selected.description||'A space to explore the question, plan the work and document what you discover.'}</p></div>
     <label className="project-status-control"><span>PROJECT STAGE</span><select aria-label="Project status" value={selected.status} disabled={!['owner','teacher'].includes(selected.viewer_role)||busy} onChange={e=>changeStatus(e.target.value)}>{Object.entries(statusLabels).map(([k,v])=><option value={k} key={k}>{v}</option>)}</select></label>
    </div>
    <div className="project-progress-strip">
@@ -233,7 +233,7 @@ export default function ProjectsHub({user}:{user:any}){
     <div className="project-create-footer"><span>{projectType==='group'?'Private team: only invited students and enrolled teachers can access it.':'Private workspace: only you and enrolled teachers can access it.'}</span><button disabled={busy||title.trim().length<3||!subcategory} onClick={createProject}>{busy?'Creating…':'Create project workspace'} <ArrowRight size={15}/></button></div>
    </section>}
    {loading?<div className="project-loading">Loading your project spaces…</div>:filtered.length?<div className="projects-grid">{filtered.map(p=><button className="project-card" key={p.id} onClick={()=>openProject(p)}>
-    <div className="project-card-top"><span className="project-category-icon">{categoryIcons[p.category]||'📘'}</span><span className={'project-status status-'+p.status}>{statusLabels[p.status]||p.status}</span></div>
+    <div className="project-card-top"><span className="project-category-icon">{categoryIcons[p.category]||<FolderKanban size={17}/>}</span><span className={'project-status status-'+p.status}>{statusLabels[p.status]||p.status}</span></div>
     <span className="projects-kicker">{p.category} · {p.subcategory}</span><h3>{p.title}</h3><p>{p.description||'A new learning project. Open the workspace to plan your next steps.'}</p>
     <div className="project-card-progress"><span style={{width:progress(p)+'%'}}/></div>
     <div className="project-card-bottom"><span>{p.project_type==='group'?<><Users size={14}/> Private group</>:<>👤 Individual</>} · {p.members?.length||1} members</span><span>{p.done_count||0}/{p.task_count||0} tasks <ArrowRight size={14}/></span></div>
