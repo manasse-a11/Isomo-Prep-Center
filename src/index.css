@@ -3784,3 +3784,97 @@ html[data-theme="dark"] .getting-started-actions .btn.outline:hover {
   background:#2a6263 !important;
   border-color:#8be5cf !important;
 }
+
+
+/* App-wide dark-mode surface and contrast normalization.
+   Covers shared cards, learning tools, forms, dialogs, tables and inline white panels. */
+html[data-theme="dark"] :is(
+  .topbar,.panel,.stat-card,.skill-card,.practice-card,.result-card,
+  .resource-strip,.library-feature,.lesson-pathway,.entry-card,.entry-option,
+  .program-launch-card,.getting-started-panel,.home-next-step,
+  .class-row,.assignment-card,.course-card,.lesson-card,.question-card,
+  .answer-card,.feedback-card,.score-card,.history-card,.resource-card,
+  .tool-card,.toolkit-card,.dashboard-card,.progress-card,.goal-card,
+  .modal,.modal-content,.dialog,.dialog-content,.popover,.dropdown-menu,
+  .menu-panel,.profile-card,.profile-editor-card,.settings-card,
+  .auth-card,.form-card,.table-wrap,.table-container,.empty-state,
+  .notice,.announcement-card,.project-card,.project-panel,.sat-card,
+  .det-card,.game-card,.arcade-panel,.arcade-room,.word-arcade,
+  .ai-panel,.ai-chat-panel,.chat-panel,.chat-message,.prompt-card,
+  .calendar-card,.event-card,.community-card,.cohort-card
+) {
+  background:linear-gradient(145deg,#173b47 0%,#102d39 62%,#193b3b 100%) !important;
+  color:#eaf6f2 !important;
+  border-color:#426b72 !important;
+}
+html[data-theme="dark"] :is(
+  .topbar,.panel,.stat-card,.skill-card,.practice-card,.result-card,
+  .resource-strip,.library-feature,.lesson-pathway,.entry-card,.entry-option,
+  .program-launch-card,.getting-started-panel,.home-next-step,
+  .class-row,.assignment-card,.course-card,.lesson-card,.question-card,
+  .answer-card,.feedback-card,.score-card,.history-card,.resource-card,
+  .tool-card,.toolkit-card,.dashboard-card,.progress-card,.modal,
+  .modal-content,.dialog,.dialog-content,.popover,.dropdown-menu,
+  .menu-panel,.profile-card,.profile-editor-card,.settings-card,
+  .auth-card,.form-card,.table-wrap,.table-container,.empty-state,
+  .notice,.announcement-card,.project-card,.project-panel,.sat-card,
+  .det-card,.game-card,.arcade-panel,.arcade-room,.word-arcade,
+  .ai-panel,.ai-chat-panel,.chat-panel,.chat-message,.prompt-card,
+  .calendar-card,.event-card,.community-card,.cohort-card
+) :is(h1,h2,h3,h4,h5,h6,strong,b,th,legend,label) {
+  color:#fff6df !important;
+}
+html[data-theme="dark"] :is(
+  .topbar,.panel,.stat-card,.skill-card,.practice-card,.result-card,
+  .resource-strip,.library-feature,.lesson-pathway,.entry-card,.entry-option,
+  .program-launch-card,.getting-started-panel,.home-next-step,
+  .class-row,.assignment-card,.course-card,.lesson-card,.question-card,
+  .answer-card,.feedback-card,.score-card,.history-card,.resource-card,
+  .tool-card,.toolkit-card,.dashboard-card,.progress-card,.modal,
+  .modal-content,.dialog,.dialog-content,.popover,.dropdown-menu,
+  .menu-panel,.profile-card,.profile-editor-card,.settings-card,
+  .auth-card,.form-card,.table-wrap,.table-container,.empty-state,
+  .notice,.announcement-card,.project-card,.project-panel,.sat-card,
+  .det-card,.game-card,.arcade-panel,.arcade-room,.word-arcade,
+  .ai-panel,.ai-chat-panel,.chat-panel,.chat-message,.prompt-card,
+  .calendar-card,.event-card,.community-card,.cohort-card
+) :is(p,small,span,li,td,caption,.muted,.description,.helper-text,.subtext) {
+  color:#c5dcd9 !important;
+}
+html[data-theme="dark"] :is(
+  input,textarea,select,.form-control,.search-input,
+  .btn.outline,.text-button,.tab,.tab-button,.nav-tab,
+  .filter-button,.chip,.badge-button,.account-button,
+  .entry-option,.ai-starter-prompts button,.ai-quick-links button
+) {
+  background-color:#12323d !important;
+  color:#f0faf6 !important;
+  border-color:#52777c !important;
+}
+html[data-theme="dark"] :is(input,textarea,select)::placeholder {
+  color:#a9c4c3 !important;
+  opacity:1 !important;
+}
+html[data-theme="dark"] :is(button,a):focus-visible,
+html[data-theme="dark"] :is(input,textarea,select):focus-visible {
+  outline:3px solid #e7bd67 !important;
+  outline-offset:3px !important;
+}
+html[data-theme="dark"] [style*="background: white"],
+html[data-theme="dark"] [style*="background:white"],
+html[data-theme="dark"] [style*="background-color: white"],
+html[data-theme="dark"] [style*="background-color:white"],
+html[data-theme="dark"] [style*="background: #fff"],
+html[data-theme="dark"] [style*="background:#fff"],
+html[data-theme="dark"] [style*="background-color: #fff"],
+html[data-theme="dark"] [style*="background-color:#fff"] {
+  background:linear-gradient(145deg,#173b47,#102d39 70%,#193b3b) !important;
+  color:#edf8f4 !important;
+  border-color:#426b72 !important;
+}
+html[data-theme="dark"] [style*="background: white"] :is(h1,h2,h3,h4,strong,b,label),
+html[data-theme="dark"] [style*="background:white"] :is(h1,h2,h3,h4,strong,b,label),
+html[data-theme="dark"] [style*="background: #fff"] :is(h1,h2,h3,h4,strong,b,label),
+html[data-theme="dark"] [style*="background:#fff"] :is(h1,h2,h3,h4,strong,b,label) {
+  color:#fff6df !important;
+}
