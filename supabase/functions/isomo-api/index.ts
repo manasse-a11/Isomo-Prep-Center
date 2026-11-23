@@ -226,6 +226,34 @@ Deno.serve(async (req: Request) => {
       if (error) throw error;
       return json({ saved: true, id });
     }
+    if (route === "/api/vocabulary" && req.method === "GET") {
+      const {data,error}=await adminDb.from("isomo_vocabulary").select("words,updated_at").eq("user_id",user.id).maybeSingle();
+      if(error) throw error;
+      return json({words:Array.isArray(data?.words)?data.words:[],updatedAt:data?.updated_at||null});
+    }
+    if (route === "/api/vocabulary" && req.method === "POST") {
+      if(!Array.isArray(body.words) || body.words.length>500) return fail("Provide a vocabulary list containing no more than 500 words.");
+      const words=body.words.map((item:any)=>{
+        if(!item || typeof item!=="object" || Array.isArray(item)) return null;
+        const word=String(item.word||item.term||"").trim().slice(0,160);
+        const meaning=String(item.meaning||"").trim().slice(0,1000);
+        if(!word || !meaning) return null;
+        const due=Number(item.dueAt), added=Number(item.addedAt), interval=Number(item.interval);
+        return {
+          id:String(item.id||crypto.randomUUID()).slice(0,100),
+          word,term:word,meaning,
+          example:String(item.example||"").trim().slice(0,1000),
+          dueAt:Number.isFinite(due)&&due>0?due:now,
+          addedAt:Number.isFinite(added)&&added>0?added:now,
+          interval:Number.isFinite(interval)?Math.max(0,Math.min(365,interval)):0
+        };
+      });
+      if(words.some((item:any)=>item===null)) return fail("Each vocabulary entry needs a word and meaning.");
+      if(JSON.stringify(words).length>350000) return fail("The vocabulary list is too large to save.");
+      const {error}=await adminDb.from("isomo_vocabulary").upsert({user_id:user.id,words,updated_at:new Date().toISOString()},{onConflict:"user_id"});
+      if(error) throw error;
+      return json({saved:true,count:words.length});
+    }
     if (route === "/api/progress" && req.method === "GET") {
       const { data, error } = await supabase.from("isomo_progress").select("progress").eq("id",user.id).maybeSingle();
       if (error) throw error;
@@ -344,7 +372,7 @@ Deno.serve(async (req: Request) => {
       if (selectedCohort && !cohorts.includes(selectedCohort)) return fail("Select a valid cohort.");
       if (!isAdmin && !selectedCohort) return fail("Select one cohort to view its private learner records.");
       const names=["isomo_progress","isomo_activity","isomo_assessments","isomo_classes","isomo_members","isomo_profiles"];
-      const rows=await Promise.all(names.map(n=>supabase.from(n).select("*").limit(500)));
+      const rows=await Promise.all(names.map(n=>adminDb.from(n).select("*").limit(500)));
       for(const r of rows) if(r.error) throw r.error;
       const [allProgress,allActivity,allAssessments,classes,allMembers,profiles]=rows.map(r=>r.data||[]);
       const cohortMap=new Map(profiles.map(p=>[p.id,p.cohort]));
@@ -376,21 +404,21 @@ Deno.serve(async (req: Request) => {
     }
     if (route === "/api/classes" && req.method === "GET") {
       const [owned,memberships]=await Promise.all([
-        supabase.from("isomo_classes").select("*").eq("ownerId",user.id),
-        supabase.from("isomo_members").select("*").eq("userId",user.id)
+        adminDb.from("isomo_classes").select("*").eq("ownerId",user.id),
+        adminDb.from("isomo_members").select("*").eq("userId",user.id)
       ]);
       if(owned.error) throw owned.error; if(memberships.error) throw memberships.error;
       const codes=(memberships.data||[]).map(m=>m.classCode);
       let joined:any[]=[];
-      if(codes.length){const q=await supabase.from("isomo_classes").select("*").in("code",codes);if(q.error)throw q.error;joined=q.data||[];}
+      if(codes.length){const q=await adminDb.from("isomo_classes").select("*").in("code",codes);if(q.error)throw q.error;joined=q.data||[];}
       return json({owned:owned.data||[],joined});
     }
     if (route === "/api/classes/join" && req.method === "POST") {
       const code=String(body.code||"").trim().toUpperCase();
       if(!/^[A-Z0-9]{5,8}$/.test(code)) return fail("Enter a valid class code.");
-      const {data:klass,error:findError}=await supabase.from("isomo_classes").select("*").eq("code",code).maybeSingle();
+      const {data:klass,error:findError}=await adminDb.from("isomo_classes").select("*").eq("code",code).maybeSingle();
       if(findError) throw findError; if(!klass) return fail("Class not found.",404);
-      const {error}=await supabase.from("isomo_members").upsert({id:code+"_"+user.id,classCode:code,userId:user.id,name:user.user_metadata?.full_name||user.email||"Student",joinedAt:now},{onConflict:"classCode,userId"});
+      const {error}=await adminDb.from("isomo_members").upsert({id:code+"_"+user.id,classCode:code,userId:user.id,name:user.user_metadata?.full_name||user.email||"Student",joinedAt:now},{onConflict:"classCode,userId"});
       if(error) throw error;
       return json({joined:true,className:klass.className});
     }
@@ -398,11 +426,11 @@ Deno.serve(async (req: Request) => {
     if(classMatch && req.method==="GET"){
       if(!isTeacher) return fail("Teacher access denied.",403);
       const code=classMatch[1];
-      const {data:klass,error:ke}=await supabase.from("isomo_classes").select("*").eq("code",code).maybeSingle();
+      const {data:klass,error:ke}=await adminDb.from("isomo_classes").select("*").eq("code",code).maybeSingle();
       if(ke) throw ke; if(!klass || klass.ownerId!==user.id) return fail("Class report access denied.",403);
-      const {data:members,error:me}=await supabase.from("isomo_members").select("*").eq("classCode",code);
+      const {data:members,error:me}=await adminDb.from("isomo_members").select("*").eq("classCode",code);
       if(me) throw me;
-      const students=await Promise.all((members||[]).map(async m=>{const {data}=await supabase.from("isomo_progress").select("progress").eq("id",m.userId).maybeSingle();const vals=Object.values(data?.progress||{}).filter((v:any)=>typeof v==="number") as number[];return {userId:m.userId,name:m.name,average:vals.length?Math.round(vals.reduce((a,b)=>a+b,0)/vals.length):0,mastered:vals.filter(v=>v>=80).length};}));
+      const students=await Promise.all((members||[]).map(async m=>{const {data}=await adminDb.from("isomo_progress").select("progress").eq("id",m.userId).maybeSingle();const vals=Object.values(data?.progress||{}).filter((v:any)=>typeof v==="number") as number[];return {userId:m.userId,name:m.name,average:vals.length?Math.round(vals.reduce((a,b)=>a+b,0)/vals.length):0,mastered:vals.filter(v=>v>=80).length};}));
       return json({className:klass.className,students});
     }
     if (route === "/api/chat/messages" && req.method === "GET") {
