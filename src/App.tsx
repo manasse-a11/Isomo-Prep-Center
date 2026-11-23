@@ -1446,6 +1446,15 @@ function App() {
       if (loadingUserId === supabaseUser.id || loadedUserId === supabaseUser.id) return;
       loadingUserId = supabaseUser.id;
       setAccountReady(false);
+      // Clear the previous account's in-memory learner data before loading another identity.
+      setProgress({});
+      setHistory([]);
+      setAnnouncements([]);
+      setAssignedMaterials([]);
+      setCohort('');
+      setNeedsCohort(false);
+      setAssessmentStage('baseline');
+      setCloudLoaded(false);
       const current = {
         userId: supabaseUser.id,
         email: supabaseUser.email,
@@ -1500,6 +1509,13 @@ function App() {
         loadingUserId = '';
         if (mounted) {
           setUser(null);
+          setProgress({});
+          setHistory([]);
+          setAnnouncements([]);
+          setAssignedMaterials([]);
+          setCohort('');
+          setNeedsCohort(false);
+          setAssessmentStage('baseline');
           setAccessStatus('checking');
           setAccountReady(true);
           setCloudLoaded(false);
