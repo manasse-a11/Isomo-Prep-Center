@@ -1158,6 +1158,7 @@ function App() {
     }
   }, [tab]);
   const [progress, setProgress] = useState<Record<string, any>>({});
+  const [announcements, setAnnouncements] = useState<any[]>([]);
   const priorMarks = (progress._prior_skill_marks || {}) as Record<string, number | ''>;
   const skillAreas = ['Reading', 'Writing', 'Listening', 'Speaking', 'Literacy', 'Comprehension', 'Conversation', 'Production'];
   const detIndividualValues = ['Reading','Writing','Listening','Speaking'].map(key => Number(priorMarks[key] ?? 0));
@@ -1419,7 +1420,7 @@ function App() {
       setNotice(error?.message || 'Your profile could not be updated. Please try again.');
     } finally { setProfileSaving(false); }
   };
-  const isTeacherAccount = ['teacher','admin'].includes(String(user?.role || '')) || String(user?.email || '').toLowerCase() === 'manasse@icircles.rw';
+  const isTeacherAccount = ['teacher','admin'].includes(String(user?.role || ''));
   const isTeacher = isTeacherAccount && !studentPreview;
   useEffect(() => { if (user && isTeacher) setTab('Teacher dashboard'); }, [user?.userId, isTeacher]);
   useEffect(() => {
@@ -1449,20 +1450,22 @@ function App() {
         setAccessStatus(access.status || 'pending');
         setUser({ ...current, role: access.role || requestedRole || 'student' });
         if (access.status === 'approved') {
-          const [{ data }, journey, report, profile, assigned] = await Promise.all([
+          const [{ data }, journey, report, profile, assigned, announcementResult] = await Promise.all([
             api.get('/api/progress'),
             api.get('/api/journey'),
             api.get('/api/my-report'),
             api.get('/api/profile'),
             api.get('/api/assignments'),
+            api.get('/api/announcements').catch(() => ({ data: { announcements: [] } })),
           ]);
           if (mounted && data.progress) setProgress(data.progress);
           if (mounted) setAssessmentStage(journey.data.stage || 'baseline');
           if (mounted) setHistory((report.data.assessments || []).sort((a: any,b: any)=>b.createdAt-a.createdAt).map((x: any)=>({...x,date:new Date(x.createdAt).toISOString()})));
           if (mounted) {
             setCohort(profile.data.cohort || '');
-            setNeedsCohort(!profile.data.cohort && String(current.email || '').toLowerCase() !== 'manasse@icircles.rw');
+            setNeedsCohort(!profile.data.cohort && access.role !== 'admin');
             setAssignedMaterials(assigned.data.assignments || []);
+            setAnnouncements(announcementResult.data.announcements || []);
           }
           if (mounted) setCloudLoaded(true);
         }
@@ -2308,6 +2311,10 @@ function App() {
                 <div><span>LAST MOCK SCORE</span><strong>{history.length ? String(history[0].overall ?? '—') : '—'}<small>{history.length ? ' / 160' : ' not yet'}</small></strong></div>
                 <button type="button" onClick={()=>go('Projects')}><FolderKanban size={17}/> Continue building in Projects <ArrowRight size={14}/></button>
               </div>
+            </section>}
+            {user && announcements.length > 0 && <section className="panel" aria-labelledby="isomo-announcements-title" style={{margin:'0 0 22px'}}>
+              <div className="panel-head"><div><div className="eyebrow dark">SCHOOL & COHORT UPDATES</div><h2 id="isomo-announcements-title">Announcements</h2><p>Important notices shared by the ISOMO administration.</p></div></div>
+              <div className="class-list">{announcements.slice(0,5).map((item:any)=><article className="class-row" key={item.id}><div style={{flex:1,minWidth:0}}><strong>{item.title}</strong><p style={{whiteSpace:'pre-wrap',margin:'6px 0'}}>{item.message}</p><small>{item.cohort || 'All cohorts'} · {new Date(item.created_at).toLocaleDateString()}</small></div></article>)}</div>
             </section>}
             <section className="program-launchpad" id="program-launchpad">
               <div className="program-launchpad-heading">
