@@ -3437,3 +3437,37 @@ html[data-theme="dark"] :focus-visible { outline:3px solid #ffd166 !important; o
     transition:background .22s ease,border-color .22s ease,box-shadow .22s ease;
   }
 }
+
+
+/* Reduce the overall white cast: warmer, sage-tinted light surfaces with stronger menu-like colour. */
+html[data-theme="light"] {
+  --app-bg:#e9eee7; --app-surface:#e4ece5; --app-surface-raised:#edf0e5;
+  --app-text:#173b45; --app-muted:#526d6b; --app-border:#c8d8ce;
+  --isomo-gradient-soft:linear-gradient(135deg,#dcebe3 0%,#eee5cc 100%);
+  --isomo-gradient-card:linear-gradient(145deg,#e5eee7 0%,#dce9e1 54%,#eee5cf 100%);
+  --isomo-gradient-icon:linear-gradient(145deg,#c8e4d9 0%,#efdbad 100%);
+}
+html[data-theme="light"] body,html[data-theme="light"] .main {
+  background:radial-gradient(ellipse at 92% 4%,rgba(214,158,48,.20),transparent 34rem),
+  radial-gradient(ellipse at 8% 42%,rgba(38,127,120,.16),transparent 38rem),
+  linear-gradient(135deg,#e7eee7 0%,#e5ebe3 48%,#eee8d8 100%) !important;
+}
+html[data-theme="light"] :is(.panel,.practice-card,.result-card,.stat-card,.skill-card,.resource-card,.entry-card,.setting-row,.achievement-item,.feedback-grid > div,.focus-panel,.mistake-card,.toolkit-feature,.lesson-card,.course-card,.game-card,.game-panel,.word-card,.question-card,.history-card,.analytics-card,.teacher-card,.student-card,.table-wrap,.modal-card,.dialog-card,.profile-editor-card,.auth-card,.resource-preview,.pdf-viewer-panel,.submission-card,.assignment-card,.vocabulary-card,.word-list-card,.sat-card,.sat-module-card,.tool-card,.dashboard-card) {
+  background:var(--isomo-gradient-card) !important; border-color:#c5d8cc !important;
+  color:#173b45 !important; box-shadow:0 8px 22px rgba(23,59,69,.07);
+}
+html[data-theme="light"] :is(input,textarea,select,.teacher-input,.answer-box,.search-input,.date-input) {
+  background:#eaf0e9 !important; color:#173b45 !important; border-color:#b9cec3 !important;
+}
+html[data-theme="light"] :is(.tab,.tab-button,.filter-chip,.chip,.pill,.tag,.nav-tag,.badge) {
+  background:linear-gradient(120deg,#d8e9df,#eee2c5) !important; color:#214e4b !important; border-color:#bfd3c7 !important;
+}
+html[data-theme="light"] :is(.tab.active,.tab-button.active,.filter-chip.active,.chip.active,.selected-option) {
+  background:linear-gradient(120deg,#b9ded1,#ead49f) !important; color:#123f3c !important; border-color:#6da99a !important;
+}
+html[data-theme="light"] :is(.stat-icon,.skill-icon,.practice-icon,.resource-icon,.library-feature-icon,.game-icon,.tool-icon,.module-icon,.illustration-badge) {
+  background:linear-gradient(145deg,#bfe0d4 0%,#efd9a7 100%) !important; color:#185d56 !important; border-color:#b2cfc1 !important;
+}
+html[data-theme="light"] :is(.progress-track,.progress-bar-bg,.meter-track) { background:#cbdcd2 !important; }
+html[data-theme="light"] :is(.progress-fill,.progress-bar,.meter-fill) { background:linear-gradient(90deg,#267f78,#d3a13b) !important; }
+html[data-theme="light"] :is(.page-intro p,.panel p,.stat-note,.stat-label,.skill-card > p,.entry-card > p,.muted,.helper-text) { color:#526d6b !important; }
