@@ -21,3 +21,11 @@
 .satvl-practice-links{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
 .satvl-practice-links a{display:inline-flex;align-items:center;gap:7px;color:#4e659a;font-size:11px;font-weight:850;text-decoration:none}
 @media(max-width:650px){.satvl-skill-grid,.satvl-more-videos>div{grid-template-columns:1fr}.satvl-thumb{max-width:34%;width:120px}.satvl-video-card{padding:10px}}
+
+.satvl-more-videos button{display:flex;align-items:center;gap:7px;padding:10px;border:1px solid #e3e8ef;border-radius:9px;background:#fff;color:#526b9d;font-size:10px;text-align:left;cursor:pointer}
+.satvl-more-videos button.active{border-color:#7588bd;background:#edf1fb;color:#304b85}
+.satvl-search-player{margin-top:16px;padding:13px;border:1px solid #dfe6ed;border-radius:12px;background:#f8fafc}
+.satvl-search-player-heading{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;color:#30485c;font-size:12px}
+.satvl-search-player-heading small{color:#718096;font-size:10px}
+.satvl-search-player iframe{display:block;width:100%;aspect-ratio:16/9;border:0;border-radius:9px;background:#101b2c}
+.satvl-search-player p{margin:9px 0 0;color:#7b8995;font-size:10px;line-height:1.6}
