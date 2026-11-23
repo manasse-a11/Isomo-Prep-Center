@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Activity, BookOpen, Brain, CalendarCheck, CheckCircle2, Download, Languages, MonitorDown, RotateCcw, Settings2, Target, Volume2 } from 'lucide-react';
+import { api } from './lib';
 
 type Props = { user:any; progress:Record<string,number>; history:any[]; onPractice:(skill?:string)=>void };
 const reviewSeeds = [
@@ -29,13 +30,15 @@ export default function LearningToolkit({user,progress,history,onPractice}:Props
  const [msg,setMsg]=useState('');
  const t=guidance[language]||guidance.en;
  useEffect(()=>{try{setMistakes(JSON.parse(localStorage.getItem(key)||'[]'))}catch{}},[key]);
+ useEffect(()=>{try{setWords(JSON.parse(localStorage.getItem(vocabularyKey)||'[]').map((w:any)=>({...w,term:w.term||w.word||''})))}catch{setWords([])}},[vocabularyKey]);
+ useEffect(()=>{let live=true;if(user?.userId){api.get('/api/vocabulary').then(({data})=>{if(live&&Array.isArray(data.words)){setWords(data.words.map((w:any)=>({...w,term:w.term||w.word||''})));localStorage.setItem(vocabularyKey,JSON.stringify(data.words));}}).catch(()=>{});}return()=>{live=false}},[user?.userId,vocabularyKey]);
  const skills=[['Reading','Reading'],['Listening','Listening'],['Writing','Writing'],['Speaking','Speaking']];
  const ranked=skills.map(([id,label])=>{const matches=Object.entries(progress).filter(([k,v])=>{const key=k.toLowerCase();const belongs=id==='Reading'?/(read|interactive-reading)/.test(key):id==='Listening'?/listen/.test(key):id==='Writing'?/write/.test(key):/speak/.test(key);return belongs&&Number(v)>0});const score=matches.length?Math.round(matches.reduce((n,[,v])=>n+Number(v),0)/matches.length):Number(progress[id.toLowerCase()]??progress[id]??0);return {id,label,score}}).sort((a,b)=>a.score-b.score);
  const weak=ranked[0];
  const avg=history.length?Math.round(history.reduce((n:any,x:any)=>n+(Number(x.overall)||0),0)/history.length):0;
  const today=new Date().toLocaleDateString('en-CA');
  const due=words.filter(w=>(w.dueAt||0)<=Date.now());
- const saveWords=(next:any[])=>{const shared=next.map(w=>({...w,word:w.word||w.term||'',term:w.term||w.word||''}));setWords(shared);localStorage.setItem(vocabularyKey,JSON.stringify(shared))};
+ const saveWords=(next:any[])=>{const shared=next.map(w=>({...w,word:w.word||w.term||'',term:w.term||w.word||''}));setWords(shared);localStorage.setItem(vocabularyKey,JSON.stringify(shared));if(user?.userId)api.post('/api/vocabulary',{words:shared}).then(()=>setMsg('Your revision words are synced to your account.')).catch(()=>setMsg('Your revision words remain saved on this device. Cloud sync will retry when connected.'))};
  const addWord=()=>{if(!term.trim()||!meaning.trim())return;saveWords([{id:crypto.randomUUID(),term:term.trim(),word:term.trim(),meaning:meaning.trim(),example,dueAt:Date.now(),interval:0},...words]);setTerm('');setMeaning('');setExample('')};
  const review=(w:any,known:boolean)=>saveWords(words.map(x=>x.id===w.id?{...x,interval:known?Math.min(30,(x.interval||0)*2||1):1,dueAt:Date.now()+(known?Math.min(30,(x.interval||0)*2||1):1)*86400000}:x));
  const checkin=()=>{if(checkins.includes(today))return;const next=[today,...checkins];setCheckins(next);localStorage.setItem('isomo_checkins_'+(user?.userId||'guest'),JSON.stringify(next));apiActivity()};
