@@ -45,10 +45,11 @@ const banks: Record<string, Question[]> = {
   ]
 };
 
-export default function SkillCheckpoint({ area, onPass, onCancel }: { area: string; onPass: () => void; onCancel: () => void }) {
+export default function SkillCheckpoint({ area, userId, onPass, onCancel }: { area: string; userId: string; onPass: () => void; onCancel: () => void }) {
+  const storagePrefix = 'isomo_checkpoint_' + userId + '_' + area;
   const questions = useMemo(() => banks[area] || banks.Reading, [area]);
   const [startedAt, setStartedAt] = useState(() => {
-    const key = 'isomo_checkpoint_start_' + area;
+    const key = storagePrefix + '_start';
     const saved = Number(localStorage.getItem(key));
     if (saved && Date.now() - saved < 24 * 60 * 60 * 1000) return saved;
     const next = Date.now();
@@ -56,7 +57,7 @@ export default function SkillCheckpoint({ area, onPass, onCancel }: { area: stri
     return next;
   });
   const [answers, setAnswers] = useState<Record<number, number>>(() => {
-    try { return JSON.parse(localStorage.getItem('isomo_checkpoint_answers_' + area) || '{}'); } catch { return {}; }
+    try { return JSON.parse(localStorage.getItem(storagePrefix + '_answers') || '{}'); } catch { return {}; }
   });
   const [seconds, setSeconds] = useState(1200);
   const [result, setResult] = useState<number | null>(null);
@@ -74,15 +75,15 @@ export default function SkillCheckpoint({ area, onPass, onCancel }: { area: stri
     const score = Math.round(questions.reduce((n, q, i) => n + (answers[i] === q.answer ? 1 : 0), 0) / questions.length * 100);
     setResult(score);
     if (score >= 70) {
-      localStorage.removeItem('isomo_checkpoint_start_' + area);
-      localStorage.removeItem('isomo_checkpoint_answers_' + area);
+      localStorage.removeItem(storagePrefix + '_start');
+      localStorage.removeItem(storagePrefix + '_answers');
       onPass();
     }
   };
   const retry = () => {
     const next = Date.now();
-    localStorage.setItem('isomo_checkpoint_start_' + area, String(next));
-    localStorage.removeItem('isomo_checkpoint_answers_' + area);
+    localStorage.setItem(storagePrefix + '_start', String(next));
+    localStorage.removeItem(storagePrefix + '_answers');
     setStartedAt(next); setAnswers({}); setResult(null);
   };
   const clock = String(Math.floor(seconds / 60)).padStart(2,'0') + ':' + String(seconds % 60).padStart(2,'0');
