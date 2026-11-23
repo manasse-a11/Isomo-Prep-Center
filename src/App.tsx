@@ -2009,19 +2009,16 @@ function App() {
       speechSynthesis.speak(u);
     }
   };
-  const nav = [
-    ['Home', Home],
-    ['Cohort chat', MessageCircle],
-    ['My dashboard', BarChart3],
-    ['Skill practice', BookOpen],
-    ['Learning library', GraduationCap],
-    ['Study toolkit', Sparkles],
-    ['AI Study Coach', Brain],
-    ['Mock test', Target],
-    ['Results', BarChart3],
-    ['Contact teacher', ExternalLink],
-    ['Teacher dashboard', GraduationCap],
-  ] as const;
+  const navGroups = isTeacher
+    ? [{ title: 'TEACHING SPACE', items: [['Teacher dashboard', GraduationCap], ['Cohort chat', MessageCircle], ['Projects', FolderKanban]] as const }]
+    : guestMode
+      ? [{ title: 'EXPLORE', items: [['Home', Home], ['Learning library', Library], ['About', Info]] as const }]
+      : [
+          { title: 'START HERE', items: [['Home', Home], ['My dashboard', BarChart3]] as const },
+          { title: 'LEARN', items: [['DET', BookOpen], ['SAT World', GraduationCap], ['Skill practice', PenLine], ['Mock test', Target]] as const },
+          { title: 'BUILD & EXPLORE', items: [['Projects', FolderKanban], ['Game Zone', Gamepad2], ['Learning library', Library], ['Study toolkit', Sparkles], ['Language Learning', Languages]] as const },
+          { title: 'SUPPORT & COMMUNITY', items: [['AI Study Coach', Brain], ['Results', BarChart3], ['Cohort chat', MessageCircle], ['Contact teacher', ExternalLink]] as const },
+        ];
   const goBack = () => {
     const previousPage = pageHistoryRef.current.pop();
     if (!previousPage) return;
@@ -2100,18 +2097,18 @@ function App() {
         <div className="brand">
           <img className="isomo-logo" src="https://www.isomo-rw.com/wp-content/uploads/2024/01/isomo_academy_white-logo-1024x471.png" alt="Isomo Academy" />
         </div>
-        <div className="side-label">LEARNING SPACE</div>
-        {(isTeacher ? nav.filter(([name]) => ['Teacher dashboard','Cohort chat'].includes(name)) : nav.filter(([name]) => name !== 'Teacher dashboard' && (!guestMode || ['Home','Learning library'].includes(name)))).map(([name, Icon]) => (
-          <button
-            key={name}
-            className={'nav-item ' + (tab === name ? 'selected' : '')}
-            onClick={() => go(name)}
-          >
-            <Icon size={18} />
-            <span>{name}</span>
-            {name === 'Mock test' && <span className="nav-tag">45 min</span>}
-          </button>
-        ))}
+        <div className="side-navigation">
+          {navGroups.map(group => <section className="side-nav-group" key={group.title}>
+            <div className="side-label">{group.title}</div>
+            {group.items.map(([name, Icon]) => (
+              <button key={name} className={'nav-item ' + (tab === name ? 'selected' : '')} onClick={() => go(name)} aria-current={tab === name ? 'page' : undefined}>
+                <Icon size={17} strokeWidth={1.8} />
+                <span>{name}</span>
+                {name === 'Mock test' && <span className="nav-tag">45 min</span>}
+              </button>
+            ))}
+          </section>)}
+        </div>
         <div className="sidebar-bottom">
           <div className="goal-card">
             <div className="goal-icon">
@@ -2172,19 +2169,14 @@ function App() {
             ) : <div className="avatar">IA</div>}
           </div>
         </header>
-        <nav className="primary-module-nav" aria-label="Main sections">
+        <nav className="primary-module-nav" aria-label="Quick destinations">
           {[
-            ...(!isTeacher && !guestMode ? [
-              {label:'DET', icon:BookOpen, target:'DET', hint:'English Test preparation'},
-              {label:'SAT WORLD', icon:GraduationCap, target:'SAT World', hint:'SAT Quest and Vocabulary Rush'},
-              {label:'GAME', icon:Gamepad2, target:'Game Zone', hint:'Learning games'},
-            ] : []),
-            {label:'LANGUAGES', icon:Languages, target:'Language Learning', hint:'Learn Kinyarwanda, Swahili, French, Spanish and Chinese'},
-            {label:'PROJECTS', icon:FolderKanban, target:'Projects', hint:'Create individual projects and private group workshops'},
-            {label:'About', icon:Info, target:'About', hint:'About ISOMO Prep Center'},
-            {label:'Groups', icon:Users, target:'Cohort chat', hint:'Cohort community'},
-          ].map(item => <button key={item.label} type="button" className={'primary-module-item '+((tab===item.target || (item.target==='DET' && tab==='Skill practice') || (item.target==='Groups' && tab==='Cohort chat'))?'active':'')} onClick={()=>go(item.target)} aria-label={item.hint} title={item.hint}>
-            <span className="primary-module-icon"><item.icon size={20}/></span><span>{item.label}</span>
+            {label:'Home', icon:Home, target:'Home'},
+            ...(!isTeacher && !guestMode ? [{label:'Learn', icon:BookOpen, target:'DET'}, {label:'SAT', icon:GraduationCap, target:'SAT World'}] : []),
+            {label:'Projects', icon:FolderKanban, target:'Projects'},
+            ...(!isTeacher && !guestMode ? [{label:'Library', icon:Library, target:'Learning library'}, {label:'Progress', icon:BarChart3, target:'My dashboard'}] : [{label:'Community', icon:Users, target:'Cohort chat'}]),
+          ].map(item => <button key={item.target} type="button" className={'primary-module-item '+((tab===item.target || (item.target==='DET' && ['Skill practice','Practice'].includes(tab)) || (item.target==='My dashboard' && tab==='Results'))?'active':'')} onClick={()=>go(item.target)} aria-label={'Open '+item.label} title={'Open '+item.label}>
+            <span className="primary-module-icon"><item.icon size={19}/></span><span>{item.label}</span>
           </button>)}
         </nav>
         {profileOpen && (
@@ -2312,7 +2304,9 @@ function App() {
                 <button className="program-launch-card game-program" onClick={()=>go('Game Zone')}><span className="program-launch-icon"><Gamepad2 size={23}/></span><span className="program-launch-tag">LEARN BY PLAYING</span><strong>Game Zone</strong><span>Take on interactive challenges that build vocabulary, focus and problem-solving.</span><em>Play and learn <ArrowRight size={15}/></em></button>
                 <button className="program-launch-card library-program" onClick={()=>go('Learning library')}><span className="program-launch-icon"><Library size={23}/></span><span className="program-launch-tag">KNOWLEDGE & DISCOVERY</span><strong>Learning Library</strong><span>Explore curated lessons, articles, videos and resources to extend your learning.</span><em>Browse resources <ArrowRight size={15}/></em></button>
                 <button className="program-launch-card coach-program" onClick={()=>go('AI Study Coach')}><span className="program-launch-icon"><Sparkles size={23}/></span><span className="program-launch-tag">PERSONALISED SUPPORT</span><strong>AI Study Coach</strong><span>Get guidance, practise skills and work through learning questions with AI support.</span><em>Meet your study coach <ArrowRight size={15}/></em></button>
-                <button className="program-launch-card focus-program" onClick={()=>document.dispatchEvent(new Event('isomo-open-focus-music'))}><span className="program-launch-icon">♫</span><span className="program-launch-tag">CALM · CONCENTRATION</span><strong>Focus Music</strong><span>Optional music that follows you across pages while studying.</span><em>Open music controls <ArrowRight size={15}/></em></button><button className="program-launch-card group-program" onClick={()=>go('Cohort chat')}><span className="program-launch-icon"><Users size={23}/></span><span className="program-launch-tag">LEARN TOGETHER</span><strong>Groups & Community</strong><span>Connect with your cohort, share ideas and learn alongside other scholars.</span><em>Open your groups <ArrowRight size={15}/></em></button>
+                <button className="program-launch-card focus-program" onClick={()=>document.dispatchEvent(new Event('isomo-open-focus-music'))}><span className="program-launch-icon">♫</span><span className="program-launch-tag">CALM · CONCENTRATION</span><strong>Focus Music</strong><span>Optional music that follows you across pages while studying.</span><em>Open music controls <ArrowRight size={15}/></em></button><button className="program-launch-card project-program" onClick={()=>go('Projects')}><span className="program-launch-icon"><FolderKanban size={23}/></span><span className="program-launch-tag">TURN IDEAS INTO WORK</span><strong>Projects Lab</strong><span>Plan research, build something useful, work with a team and record what you learn.</span><em>Open Projects Lab <ArrowRight size={15}/></em></button>
+                <button className="program-launch-card language-program" onClick={()=>go('Language Learning')}><span className="program-launch-icon"><Languages size={23}/></span><span className="program-launch-tag">LANGUAGE & CULTURE</span><strong>Language Studio</strong><span>Explore Kinyarwanda, Swahili, French, Spanish and Chinese in one learning space.</span><em>Explore languages <ArrowRight size={15}/></em></button>
+                <button className="program-launch-card group-program" onClick={()=>go('Cohort chat')}><span className="program-launch-icon"><Users size={23}/></span><span className="program-launch-tag">LEARN TOGETHER</span><strong>Groups & Community</strong><span>Connect with your cohort, share ideas and learn alongside other scholars.</span><em>Open your groups <ArrowRight size={15}/></em></button>
               </div>
             </section>
             <section className="hero">
