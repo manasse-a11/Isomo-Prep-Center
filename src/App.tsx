@@ -2437,7 +2437,7 @@ function App() {
           </div>
         )}
         {!isTeacher && !guestMode && tab === 'SAT World' && user && <SATCenter key={user.userId} userId={user.userId} scores={progress._sat_previous_scores || {readingWriting:'',math:''}} onSaveScores={saveSatPreviousScores} onBack={()=>go('Home')}/>}
-        {tab === 'Language Learning' && <LanguageLearning />}
+        {tab === 'Language Learning' && <LanguageLearning key={user?.userId || 'guest'} userId={user?.userId || 'guest'} />}
         {tab === 'Projects' && user && <ProjectsHub key={user?.userId || 'guest'} user={user} />}
         {tab === 'About' && (
           <div className="page about-page">
