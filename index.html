@@ -30,11 +30,11 @@
           root.innerHTML='<div id="isomo-startup"><section id="isomo-startup-card"><h1>ISOMO could not start</h1><p>The app has caught a startup error instead of leaving a blank screen. Please reload, or send this message to the app administrator.</p><pre id="isomo-startup-error"></pre><button onclick="location.reload()">Reload app</button></section></div>';
           var detail=root.querySelector('#isomo-startup-error');if(detail)detail.textContent=String(message||'Unknown startup error');
         }
-        window.addEventListener('error',function(e){if(e.message||e.error)showError(e.message||e.error);});
+        window.addEventListener('error',function(e){if(e.message||e.error)showError((e.message||e.error)+(e.filename?'\\nFile: '+e.filename:'')+(e.lineno?'\\nLine: '+e.lineno:''));});
         window.addEventListener('unhandledrejection',function(e){showError(e.reason&&e.reason.message||e.reason||'Unhandled promise rejection');});
         window.__ISOMO_APP_STARTED__=function(){started=true;};
         window.addEventListener('load',function(){setTimeout(function(){
-          if(!started && (!document.getElementById('root')||!document.getElementById('root').children.length)){
+          if(!started){
             showError('The app script loaded but React did not mount. This can be caused by a blocked script, stale browser cache, or a startup failure.');
           }
         },9000);});
