@@ -1,5 +1,5 @@
 import {useEffect,useMemo,useRef,useState,type KeyboardEvent} from 'react';
-import {Bot,Send,Trash2,BookOpen,Mic,PenLine,Headphones,Volume2,Sparkles,ShieldCheck,GraduationCap,Target,Clock3,BarChart3,ClipboardCheck,Loader2} from 'lucide-react';
+import {Send,Trash2,BookOpen,Mic,PenLine,Headphones,Volume2,Sparkles,ShieldCheck,GraduationCap,Target,Clock3,BarChart3,ClipboardCheck,Loader2} from 'lucide-react';
 import {supabase} from './lib';
 
 type ChatLine={role:'user'|'model';text:string;time:number};
@@ -19,7 +19,7 @@ const tasks=[
  {label:'SAT Math',icon:BarChart3,prompt:'Coach me for digital SAT Math. Give me one original question at a time across Algebra, Advanced Math, Problem-Solving and Data Analysis, and Geometry and Trigonometry. Wait for my answer, show a clear solution, explain common traps and adapt difficulty.'},
  {label:'Research and academic English',icon:BookOpen,prompt:'Help me improve academic English for university study. Teach me to distinguish claims from evidence, practise paraphrasing without plagiarism, evaluate source credibility and write a concise synthesis. Ask me to attempt each step before giving feedback.'}
 ];
-const greeting:ChatLine={role:'model',text:'Hello! I’m your ISOMO AI Study Coach. We can work on DET, SAT, academic English, writing, reading, speaking, grammar or a study plan. Choose a guided activity or ask me anything to begin.',time:Date.now()};
+const greeting:ChatLine={role:'model',text:'Hello! I’m your ISOMO Study Coach. We can work on DET, SAT, academic English, writing, reading, speaking, grammar or a study plan. Choose a guided activity or ask me anything to begin.',time:Date.now()};
 
 export default function AIStudyCoach({user,priorMarks,progress,onPractice}:any){
  const [programme,setProgramme]=useState('DET');
@@ -81,8 +81,8 @@ export default function AIStudyCoach({user,priorMarks,progress,onPractice}:any){
  };
 
  return <div className="page ai-coach-page ai-workspace">
-  <div className="page-intro"><div className="eyebrow dark">ISOMO INTELLIGENCE · BUILT INTO PREP CENTER</div><h1>Your AI Study Coach.</h1><p>Ask questions, practise and receive personalised feedback without leaving ISOMO Prep Center.</p></div>
-  <section className="ai-workspace-banner"><span><Bot size={24}/></span><div><strong>Gemini AI · In-app tutor</strong><p>Your conversation stays in this workspace. The assistant uses your selected study context to personalise support.</p></div><span className="ai-workspace-badge"><ShieldCheck size={14}/> Secure server connection</span></section>
+  <div className="page-intro"><div className="eyebrow dark">PERSONALISED LEARNING SUPPORT</div><h1>Your Study Coach.</h1><p>Ask questions, practise and receive personalised feedback without leaving ISOMO Prep Center.</p></div>
+  <section className="ai-workspace-banner"><span><GraduationCap size={24}/></span><div><strong>Personalised study support</strong><p>Your conversation stays in this workspace. The assistant uses your selected study context to personalise support.</p></div><span className="ai-workspace-badge"><ShieldCheck size={14}/> Secure server connection</span></section>
   <div className="ai-study-profile ai-workspace-settings">
    <div className="ai-study-profile-head"><div><div className="eyebrow dark">YOUR LEARNING CONTEXT</div><h3><Target size={17}/> Personalise your coach</h3></div><button type="button" className="text-button" onClick={()=>setShowProfile(!showProfile)}>{showProfile?'Hide settings':'Edit settings'}</button></div>
    <div className="ai-profile-fields">
@@ -91,7 +91,7 @@ export default function AIStudyCoach({user,priorMarks,progress,onPractice}:any){
     {programme==='DET'&&<label>Target DET score<select value={target} onChange={e=>setTarget(e.target.value)}>{['85','95','105','115','120','125','130','135','140','145','150','155','160'].map(x=><option key={x}>{x}</option>)}</select></label>}
     <label>Daily study time<select value={minutes} onChange={e=>setMinutes(e.target.value)}>{['15','30','45','60','90','120'].map(x=><option key={x} value={x}>{x} minutes</option>)}</select></label>
    </div>
-   {showProfile&&<div className="ai-score-context"><strong>Previous skill marks</strong><p>{marks||'No previous marks have been entered.'}</p><strong>Recorded learning progress</strong><p>{progressSummary||'No progress data is available yet.'}</p><small>Only relevant learning context is sent to Gemini with your message. Do not include passwords or highly sensitive personal information.</small></div>}
+   {showProfile&&<div className="ai-score-context"><strong>Previous skill marks</strong><p>{marks||'No previous marks have been entered.'}</p><strong>Recorded learning progress</strong><p>{progressSummary||'No progress data is available yet.'}</p><small>Only the learning context shown here is sent with your message. Do not include passwords or highly sensitive personal information.</small></div>}
   </div>
   <div className="ai-workspace-grid">
    <aside className="panel ai-guided-panel">
@@ -103,10 +103,10 @@ export default function AIStudyCoach({user,priorMarks,progress,onPractice}:any){
     <div className="ai-edge-tip"><strong>Read responses aloud</strong><span>Use the speaker control on any AI response to hear natural English pronunciation.</span></div>
    </aside>
    <section className="panel ai-chat-panel">
-    <div className="ai-chat-header"><div><div className="eyebrow dark">LIVE LEARNING CONVERSATION</div><h3><span className="ai-online-dot"/> ISOMO AI Coach</h3><small>Gemini · {programme} support · Chat stays inside the app</small></div><button type="button" className="ai-clear-button" onClick={clearChat} disabled={busy} title="Clear conversation"><Trash2 size={16}/><span>Clear</span></button></div>
+    <div className="ai-chat-header"><div><div className="eyebrow dark">LIVE LEARNING CONVERSATION</div><h3><span className="ai-online-dot"/> ISOMO Study Coach</h3><small>{programme} support · Chat stays inside the app</small></div><button type="button" className="ai-clear-button" onClick={clearChat} disabled={busy} title="Clear conversation"><Trash2 size={16}/><span>Clear</span></button></div>
     <div className="ai-chat-messages" aria-live="polite">
-     {messages.map((message,index)=><div key={message.time+'-'+index} className={'ai-chat-row '+(message.role==='user'?'from-user':'from-coach')}><div className="ai-chat-avatar">{message.role==='user'?'You':<Bot size={17}/>}</div><div className="ai-chat-bubble"><div className="ai-chat-message-text">{message.text}</div>{message.role==='model'&&<button type="button" className="ai-speak-button" onClick={()=>speak(message.text)}><Volume2 size={14}/> Read aloud</button>}<time>{new Date(message.time).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}</time></div></div>)}
-     {busy&&<div className="ai-chat-row from-coach"><div className="ai-chat-avatar"><Bot size={17}/></div><div className="ai-chat-bubble ai-thinking"><Loader2 size={16}/> Thinking and preparing your response…</div></div>}
+     {messages.map((message,index)=><div key={message.time+'-'+index} className={'ai-chat-row '+(message.role==='user'?'from-user':'from-coach')}><div className="ai-chat-avatar">{message.role==='user'?'You':<GraduationCap size={17}/>}</div><div className="ai-chat-bubble"><div className="ai-chat-message-text">{message.text}</div>{message.role==='model'&&<button type="button" className="ai-speak-button" onClick={()=>speak(message.text)}><Volume2 size={14}/> Read aloud</button>}<time>{new Date(message.time).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}</time></div></div>)}
+     {busy&&<div className="ai-chat-row from-coach"><div className="ai-chat-avatar"><GraduationCap size={17}/></div><div className="ai-chat-bubble ai-thinking"><Loader2 size={16}/> Preparing your response…</div></div>}
      <div ref={endRef}/>
     </div>
     {notice&&<div className="ai-chat-notice" role="status">{notice}</div>}
@@ -115,6 +115,6 @@ export default function AIStudyCoach({user,priorMarks,progress,onPractice}:any){
    </section>
   </div>
   <section className="panel ai-local-practice"><div className="eyebrow dark">MORE PRACTICE INSIDE ISOMO</div><h3>Turn feedback into progress</h3><p>Continue with targeted exercises in the learning centre. Your practice records remain connected to your ISOMO account.</p><div className="ai-quick-links"><button onClick={()=>onPractice('Speaking')}><Mic size={15}/> Speaking practice</button><button onClick={()=>onPractice('Writing')}><PenLine size={15}/> Writing practice</button><button onClick={()=>onPractice('Reading')}><BookOpen size={15}/> Reading practice</button><button onClick={()=>onPractice('Listening')}><Headphones size={15}/> Listening practice</button></div></section>
-  <p className="ai-coach-disclaimer">Gemini is provided through Google’s free API tier when available. Usage limits and model availability are controlled by Google. Do not enter passwords, authentication codes or sensitive personal records. ISOMO practice estimates are not official DET or SAT scores.</p>
+  <p className="ai-coach-disclaimer">Study Coach responses are generated with an AI service and may contain errors. Do not enter passwords, authentication codes or sensitive personal records. ISOMO practice estimates are not official DET or SAT scores.</p>
  </div>;
 }
