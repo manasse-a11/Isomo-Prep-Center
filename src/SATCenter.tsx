@@ -5,11 +5,12 @@ import SATVocabTrainer from './SATVocabTrainer';
 import SATMaths from './SATMaths';
 import SATVideoLibrary from './SATVideoLibrary';
 import SATOfficialTests from './SATOfficialTests';
+import SATPracticePapers from './SATPracticePapers';
 
 type SATPreviousScores = { readingWriting: number | ''; math: number | '' };
 
 export default function SATCenter({userId,onBack,scores,onSaveScores}:{userId:string;onBack:()=>void;scores:SATPreviousScores;onSaveScores:(scores:SATPreviousScores)=>Promise<void>}) {
-  const [section,setSection]=useState<'home'|'quest'|'vocabulary'|'maths'|'videos'|'tests'>('home');
+  const [section,setSection]=useState<'home'|'quest'|'vocabulary'|'maths'|'videos'|'tests'|'papers'>('home');
   const [draft,setDraft]=useState<SATPreviousScores>(scores || {readingWriting:'',math:''});
   useEffect(()=>{setDraft(scores || {readingWriting:'',math:''});},[scores.readingWriting,scores.math]);
   const [saving,setSaving]=useState(false);
@@ -38,6 +39,7 @@ export default function SATCenter({userId,onBack,scores,onSaveScores}:{userId:st
   if(section==='maths') return <SATMaths key={userId} userId={userId} onBack={()=>setSection('home')}/>;
   if(section==='videos') return <SATVideoLibrary userId={userId} onBack={()=>setSection('home')}/>;
   if(section==='tests') return <SATOfficialTests onBack={()=>setSection('home')}/>;
+  if(section==='papers') return <SATPracticePapers onBack={()=>setSection('home')}/>;
   return <main className="page sat-center-page">
     <div className="sat-center-heading">
       <button className="btn outline" onClick={onBack}><ArrowLeft size={16}/> Back</button>
@@ -67,6 +69,7 @@ export default function SATCenter({userId,onBack,scores,onSaveScores}:{userId:st
         <span className="sat-card-icon"><BookOpen size={27}/></span><span className="sat-card-label">EMBEDDED VIDEO LESSONS</span>
         <strong>SAT Video Library</strong><span>Study SAT English and SAT Maths by skill. Watch short reviews or full lessons without leaving ISOMO.</span><em>Open video lessons <span>→</span></em>
       </button>
+      <button className="sat-center-card sat-card-violet" onClick={()=>setSection('papers')}><span className="sat-card-icon"><Library size={27}/></span><span className="sat-card-label">FREE OFFICIAL DOWNLOADS</span><strong>Free SAT Practice Papers</strong><span>Preview and download released College Board papers, scoring guides and answer explanations.</span><em>Open practice papers <span>→</span></em></button>
       <button className="sat-center-card sat-card-blue" onClick={()=>setSection('maths')}>
         <span className="sat-card-icon"><Calculator size={27}/></span><span className="sat-card-label">LESSONS · QUIZZES · PRACTICE PAPERS</span>
         <strong>SAT Maths</strong><span>Study all four SAT Maths domains through guided lessons, worked examples, short videos, skill quizzes and official practice PDFs.</span><em>Explore SAT Maths <span>→</span></em>
