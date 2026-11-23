@@ -13,6 +13,6 @@ test('guest can open the public learning library', async ({ page }) => {
 test('guest cannot enter private skill practice', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: /Use without logging in/i }).click();
-  await page.getByRole('button', { name: /Skill practice/i }).click();
+  await page.locator('.nav-item').filter({ hasText: /Skill practice/i }).click();
   await expect(page.getByText(/Create a student account or sign in to practise and save your private progress/i)).toBeVisible();
 });
