@@ -1448,6 +1448,23 @@ function App() {
       loadingUserId = supabaseUser.id;
       activeAccountIdRef.current = supabaseUser.id;
       setAccountReady(false);
+      setTab('Home');
+      setMobileMenuOpen(false);
+      setSettingsOpen(false);
+      setActive(null);
+      setPendingSkill(null);
+      setCheckpointArea('');
+      setSelectedLesson(null);
+      setLessonPendingSkill(null);
+      setAnswer('');
+      setChecked([]);
+      setResult(null);
+      setMock(false);
+      setMockDone(false);
+      setMockScores([]);
+      setGuestMode(false);
+      setStudentPreview(false);
+      setAudioUrl('');
       // Clear the previous account's in-memory learner data before loading another identity.
       setProgress({});
       setHistory([]);
@@ -1513,6 +1530,23 @@ function App() {
         loadingUserId = '';
         if (mounted) {
           setUser(null);
+          setTab('Home');
+          setMobileMenuOpen(false);
+          setSettingsOpen(false);
+          setActive(null);
+          setPendingSkill(null);
+          setCheckpointArea('');
+          setSelectedLesson(null);
+          setLessonPendingSkill(null);
+          setAnswer('');
+          setChecked([]);
+          setResult(null);
+          setMock(false);
+          setMockDone(false);
+          setMockScores([]);
+          setGuestMode(false);
+          setStudentPreview(false);
+          setAudioUrl('');
           setProgress({});
           setHistory([]);
           setAnnouncements([]);
