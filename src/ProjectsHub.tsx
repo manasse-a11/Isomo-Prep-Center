@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { api } from './lib';
 import {
   ArrowLeft, ArrowRight, CalendarDays, CheckCircle2, Circle, ClipboardList,
@@ -16,7 +16,7 @@ type Task = {
   id:string; title:string; description:string; status:'todo'|'doing'|'done';
   priority:string; assignee_id:string|null; due_date:string|null; created_by?:string;
 };
-const categoryIcons:Record<string,React.ReactNode>={Science:<FlaskConical size={17}/>,Psychology:<Brain size={17}/>,Community:<Globe2 size={17}/>,Economics:<ChartNoAxesCombined size={17}/>,DIY:<Wrench size={17}/>,Technology:<Laptop size={17}/>,Environment:<Sprout size={17}/>,Business:<Lightbulb size={17}/>, 'Arts & Design':<Palette size={17}/>,Health:<Heart size={17}/>,Agriculture:<Wheat size={17}/>,Humanities:<BookOpen size={17}/>};
+const categoryIcons:Record<string,ReactNode>={Science:<FlaskConical size={17}/>,Psychology:<Brain size={17}/>,Community:<Globe2 size={17}/>,Economics:<ChartNoAxesCombined size={17}/>,DIY:<Wrench size={17}/>,Technology:<Laptop size={17}/>,Environment:<Sprout size={17}/>,Business:<Lightbulb size={17}/>, 'Arts & Design':<Palette size={17}/>,Health:<Heart size={17}/>,Agriculture:<Wheat size={17}/>,Humanities:<BookOpen size={17}/>};
 const statusLabels:Record<string,string>={planning:'Planning',active:'In progress',review:'Ready for review',completed:'Completed'};
 const taskLabels:Record<string,string>={todo:'To do',doing:'In progress',done:'Done'};
 const templates = [
