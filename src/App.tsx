@@ -2131,7 +2131,7 @@ function App() {
       ? [{ title: 'EXPLORE', items: [['Home', Home], ['Learning library', Library], ['About', Info]] as const }]
       : [
           { title: 'START HERE', items: [['Home', Home], ['My dashboard', BarChart3]] as const },
-          { title: 'LEARN', items: [['DET', BookOpen], ['SAT World', GraduationCap], ['Skill practice', PenLine], ['Mock test', Target], ['Language Learning', Languages], ['Fluency Studio', Sparkles]] as const },
+          { title: 'LEARN', items: [['DET', BookOpen], ['SAT World', GraduationCap], ['Language Learning', Languages], ['Fluency Studio', Sparkles]] as const },
           { title: 'BUILD & EXPLORE', items: [['Projects', FolderKanban], ['Game Zone', Gamepad2], ['Learning library', Library], ['Study toolkit', Sparkles]] as const },
           { title: 'SUPPORT & COMMUNITY', items: [['Study Coach', Brain], ['Results', BarChart3], ['Cohort chat', MessageCircle], ['Contact teacher', ExternalLink]] as const },
         ];
@@ -2411,109 +2411,39 @@ function App() {
         {!isTeacher && !guestMode && tab === 'My dashboard' && <StudentGrowthDashboard key={user?.userId || 'guest'} progress={progress} history={history} user={user} onPractice={() => go('Skill practice')} />}
         {!isTeacher && !guestMode && tab === 'Study Coach' && <AIStudyCoach user={user} priorMarks={priorMarks} progress={progress} onPractice={(skill?:string)=>{const s=skills.find(x=>x.area.toLowerCase()===String(skill||'').toLowerCase());if(s)startSkill(s);else go('Skill practice')}} />}
         {!isTeacher && !guestMode && tab === 'Study toolkit' && <LearningToolkit key={user?.userId || 'guest'} user={user} progress={progress} history={history} onPractice={(skill?:string)=>{if(skill){const s=skills.find(x=>x.area.toLowerCase()===skill.toLowerCase());if(s)startSkill(s);else go('Skill practice')}else go('Skill practice')}} />}
-        {!isTeacher && tab === 'Home' && user && !guestMode && (
-          <div className="page"><MotivationHub userId={user.userId} name={user.name || user.email || 'Scholar'} /></div>
-        )}
         {!isTeacher && tab === 'Home' && (
-          <div className="page">
-            {user && !guestMode && <section className="home-next-step">
-              <div className="home-next-copy">
-                <span className="home-next-kicker">YOUR LEARNING AT A GLANCE</span>
-                <h2>{weakestArea ? 'A useful place to focus: ' + weakestArea.area : 'Start with a clear picture of your skills.'}</h2>
-                <p>{weakestArea ? 'Your current practice evidence suggests giving ' + weakestArea.area.toLowerCase() + ' a little more attention. A focused practice session is a good next step.' : 'Complete a short skill activity or enter your previous test results to help ISOMO suggest a sensible starting point.'}</p>
-                <div className="home-next-actions">
-                  <button className="btn primary" onClick={()=>go('DET')}>{weakestArea ? 'Practise this skill' : 'Start learning'} <ArrowRight size={15}/></button>
-                  <button className="btn outline" onClick={()=>go('My dashboard')}>View full progress</button>
-                </div>
-              </div>
-              <div className="home-next-facts">
-                <div><span>SKILLS PRACTISED</span><strong>{skills.filter(s=>Number(progress[s.id]||0)>0).length}<small> / {skills.length}</small></strong></div>
-                <div><span>LAST MOCK SCORE</span><strong>{history.length ? String(history[0].overall ?? '—') : '—'}<small>{history.length ? ' / 160' : ' not yet'}</small></strong></div>
-                <button type="button" onClick={()=>go('Projects')}><FolderKanban size={17}/> Continue building in Projects <ArrowRight size={14}/></button>
-              </div>
-            </section>}
-            {user && announcements.length > 0 && <section className="panel" aria-labelledby="isomo-announcements-title" style={{margin:'0 0 22px'}}>
-              <div className="panel-head"><div><div className="eyebrow dark">SCHOOL & COHORT UPDATES</div><h2 id="isomo-announcements-title">Announcements</h2><p>Important notices shared by the ISOMO administration.</p></div></div>
-              <div className="class-list">{announcements.slice(0,5).map((item:any)=><article className="class-row" key={item.id}><div style={{flex:1,minWidth:0}}><strong>{item.title}</strong><p style={{whiteSpace:'pre-wrap',margin:'6px 0'}}>{item.message}</p><small>{item.cohort || 'All cohorts'} · {new Date(item.created_at).toLocaleDateString()}</small></div></article>)}</div>
-            </section>}
-            <section className="program-launchpad" id="program-launchpad">
-              <div className="program-launchpad-heading">
-                <div><div className="eyebrow dark">EXPLORE ISOMO PREP CENTER</div><h2>Choose where you want to grow.</h2><p>Every program has its own space. Start with a goal, or explore something new.</p></div>
-                <span className="program-count">LEARN · PRACTISE · CONNECT</span>
-              </div>
-              <div className="program-launchpad-grid">
-                <button className="program-launch-card det-program" onClick={()=>go('DET')}><span className="program-launch-icon"><BookOpen size={23}/></span><span className="program-launch-tag">ENGLISH PROFICIENCY</span><strong>DET Preparation</strong><span>Build reading, writing, listening and speaking skills with lessons, practice and mock tests.</span><em>Explore DET <ArrowRight size={15}/></em></button>
-                <button className="program-launch-card sat-program" onClick={()=>go('SAT World')}><span className="program-launch-icon"><GraduationCap size={23}/></span><span className="program-launch-tag">COLLEGE READINESS</span><strong>SAT World</strong><span>Prepare for Reading & Writing and Math. Explore SAT Quest and Vocabulary Rush.</span><em>Enter SAT World <ArrowRight size={15}/></em></button>
-                <button className="program-launch-card game-program" onClick={()=>go('Game Zone')}><span className="program-launch-icon"><Gamepad2 size={23}/></span><span className="program-launch-tag">LEARN BY PLAYING</span><strong>Game Zone</strong><span>Take on interactive challenges that build vocabulary, focus and problem-solving.</span><em>Play and learn <ArrowRight size={15}/></em></button>
-                <button className="program-launch-card library-program" onClick={()=>go('Learning library')}><span className="program-launch-icon"><Library size={23}/></span><span className="program-launch-tag">KNOWLEDGE & DISCOVERY</span><strong>Learning Library</strong><span>Explore curated lessons, articles, videos and resources to extend your learning.</span><em>Browse resources <ArrowRight size={15}/></em></button>
-                <button className="program-launch-card coach-program" onClick={()=>go('Study Coach')}><span className="program-launch-icon"><Sparkles size={23}/></span><span className="program-launch-tag">PERSONALISED SUPPORT</span><strong>Study Coach</strong><span>Get guidance, practise skills and work through learning questions with AI support.</span><em>Meet your study coach <ArrowRight size={15}/></em></button>
-                <button className="program-launch-card focus-program" onClick={()=>document.dispatchEvent(new Event('isomo-open-focus-music'))}><span className="program-launch-icon">♫</span><span className="program-launch-tag">CALM · CONCENTRATION</span><strong>Focus Music</strong><span>Optional music that follows you across pages while studying.</span><em>Open music controls <ArrowRight size={15}/></em></button><button className="program-launch-card project-program" onClick={()=>go('Projects')}><span className="program-launch-icon"><FolderKanban size={23}/></span><span className="program-launch-tag">TURN IDEAS INTO WORK</span><strong>Projects Lab</strong><span>Plan research, build something useful, work with a team and record what you learn.</span><em>Open Projects Lab <ArrowRight size={15}/></em></button>
-                <button className="program-launch-card language-program" onClick={()=>go('Language Learning')}><span className="program-launch-icon"><Languages size={23}/></span><span className="program-launch-tag">LANGUAGE & CULTURE</span><strong>Language Studio</strong><span>Explore Kinyarwanda, Swahili, French, Spanish and Chinese in one learning space.</span><em>Explore languages <ArrowRight size={15}/></em></button>
-                <button className="program-launch-card group-program" onClick={()=>go('Cohort chat')}><span className="program-launch-icon"><Users size={23}/></span><span className="program-launch-tag">LEARN TOGETHER</span><strong>Groups & Community</strong><span>Connect with your cohort, share ideas and learn alongside other scholars.</span><em>Open your groups <ArrowRight size={15}/></em></button>
-              </div>
-            </section>
-            <section className="hero">
+          <div className="page isomo-home-page">
+            <section className="hero" style={{minHeight:300,marginBottom:26}}>
               <div className="hero-copy">
-                <div className="eyebrow">
-                  <span></span> ONE CENTER · MANY WAYS TO GROW
-                </div>
-                <h1>
-                  Your goals. Your learning.
-                  <br />
-                  <em>All in one place.</em>
-                </h1>
-                <p>
-                  Welcome to ISOMO Prep Center: prepare for the DET and SAT, sharpen
-                  your skills through games, explore learning resources and grow
-                  with your scholar community.
-                </p>
+                <div className="eyebrow"><span></span> ISOMO PREP CENTER</div>
+                <h1>Learn with purpose.<br/><em>Grow with confidence.</em></h1>
+                <p>A connected learning space for English proficiency, university readiness, independent study and a community of curious learners.</p>
                 <div className="hero-actions">
-                  <button className="btn primary" onClick={() => document.getElementById('program-launchpad')?.scrollIntoView({behavior:'smooth',block:'start'})}>
-                    Explore all programs <ArrowRight size={17} />
-                  </button>
-                  <button className="btn ghost-light" onClick={() => go('My dashboard')}>
-                    <BarChart3 size={15} /> My learning dashboard
-                  </button>
+                  <button className="btn primary" onClick={()=>go('DET')}><BookOpen size={16}/> Continue learning <ArrowRight size={16}/></button>
+                  <button className="btn ghost-light" onClick={()=>go('My dashboard')}><BarChart3 size={15}/> View dashboard</button>
                 </div>
-                <div className="hero-foot">
-                  <span><CheckCircle2 size={14} /> DET and SAT preparation</span>
-                  <span><CheckCircle2 size={14} /> Games, resources and community</span>
-                </div>
+                <div className="hero-foot"><span><CheckCircle2 size={14}/> Free learning resources</span><span><CheckCircle2 size={14}/> One connected platform</span></div>
               </div>
-              <div className="hero-art">
-                <div className="orbit orbit-one"></div>
-                <div className="orbit orbit-two"></div>
-                <div className="hero-medal">
-                  <Award size={38} />
-                  <strong>6</strong>
-                  <span>PROGRAMS</span>
-                </div>
-                <div className="float-card card-a">
-                  <BookOpen size={17} />
-                  <span>DET Preparation</span>
-                </div>
-                <div className="float-card card-b">
-                  <GraduationCap size={17} />
-                  <span>SAT World</span>
-                </div>
-                <div className="float-card card-c">
-                  <Gamepad2 size={17} />
-                  <span>Game Zone</span>
-                </div>
+              <div className="hero-art" aria-hidden="true">
+                <div className="orbit orbit-one"></div><div className="orbit orbit-two"></div>
+                <div className="hero-medal"><GraduationCap size={42}/><strong>ISOMO</strong><span>LEARN · LEAD · GROW</span></div>
+                <div className="float-card card-a"><BookOpen size={17}/><span>English proficiency</span></div>
+                <div className="float-card card-b"><GraduationCap size={17}/><span>University readiness</span></div>
+                <div className="float-card card-c"><Users size={17}/><span>Scholar community</span></div>
               </div>
             </section>
-            <section className="getting-started-panel">
-              <div className="eyebrow dark">A SIMPLE WAY TO GET STARTED</div>
-              <h2>Make this space work for your goals.</h2>
-              <div className="getting-started-steps">
-                <div><span>01</span><strong>Choose a program</strong><p>Open DET Preparation, SAT World, Game Zone or the Learning Library.</p></div>
-                <div><span>02</span><strong>Practise consistently</strong><p>Use lessons, challenges and study support to build your skills step by step.</p></div>
-                <div><span>03</span><strong>Track and connect</strong><p>Review your learning dashboard and stay connected with your cohort.</p></div>
+            <section className="program-launchpad" id="program-launchpad">
+              <div className="program-launchpad-heading"><div><div className="eyebrow dark">YOUR LEARNING SPACES</div><h2>Choose where to begin.</h2><p>Open a programme to continue learning. Your full activity and progress are available in the dashboard.</p></div><span className="program-count">LEARN · PRACTISE · CONNECT</span></div>
+              <div className="program-launchpad-grid">
+                <button className="program-launch-card det-program" onClick={()=>go('DET')}><span className="program-launch-icon"><BookOpen size={23}/></span><span className="program-launch-tag">ENGLISH PROFICIENCY</span><strong>DET Preparation</strong><span>Build reading, writing, listening and speaking skills with guided tasks and mock tests.</span><em>Explore DET <ArrowRight size={15}/></em></button>
+                <button className="program-launch-card sat-program" onClick={()=>go('SAT World')}><span className="program-launch-icon"><GraduationCap size={23}/></span><span className="program-launch-tag">COLLEGE READINESS</span><strong>SAT Preparation</strong><span>Prepare for digital SAT Reading & Writing and Math with authentic resources.</span><em>Enter SAT <ArrowRight size={15}/></em></button>
+                <button className="program-launch-card library-program" onClick={()=>go('Learning library')}><span className="program-launch-icon"><Library size={23}/></span><span className="program-launch-tag">KNOWLEDGE & DISCOVERY</span><strong>Learning Library</strong><span>Explore curated lessons, articles, videos and study resources.</span><em>Browse library <ArrowRight size={15}/></em></button>
+                <button className="program-launch-card coach-program" onClick={()=>go('Study Coach')}><span className="program-launch-icon"><Sparkles size={23}/></span><span className="program-launch-tag">PERSONALISED SUPPORT</span><strong>ISOMO Study Coach</strong><span>Ask questions, practise ideas and receive focused learning guidance.</span><em>Open Study Coach <ArrowRight size={15}/></em></button>
               </div>
-              <div className="getting-started-actions">
-                <button className="btn outline" onClick={()=>go('My dashboard')}><BarChart3 size={15}/> View my dashboard</button>
-                <button className="btn outline" onClick={()=>go('Study toolkit')}><Sparkles size={15}/> Open study toolkit</button>
-              </div>
+            </section>
+            <section className="panel" style={{marginTop:22,display:'grid',gridTemplateColumns:'minmax(0,1fr) auto',gap:20,alignItems:'center'}}>
+              <div><div className="eyebrow dark">ROOTED IN OUR COMMUNITY</div><h2 style={{margin:'7px 0'}}>Inspired by the Isomo Academy scholars.</h2><p style={{margin:'0 0 12px',maxWidth:680}}>ISOMO Prep Center builds on a learning culture shaped by curiosity, critical thinking, academic preparation and leadership.</p><a href="https://www.isomo-rw.com/news/isomo-celebrates-commissioning-of-third-cohort-of-isomo-academy-scholars/" target="_blank" rel="noreferrer" className="text-button" style={{textDecoration:'none'}}>See the Cohort III story <ExternalLink size={14}/></a></div>
+              <div aria-hidden="true" style={{width:110,height:110,borderRadius:24,background:'linear-gradient(135deg,#e6f1ec,#f8edda)',display:'grid',placeItems:'center',color:'#315e55'}}><Users size={54} strokeWidth={1.35}/></div>
             </section>
           </div>
         )}
@@ -2547,6 +2477,7 @@ function App() {
               <h1>Practise with intention.</h1>
               <p>ISOMO uses your previous marks and practice results to identify the skills that need the most attention. Update your marks whenever you receive a new result.</p>
             </div>
+            <section className="panel" style={{marginBottom:18,display:'flex',alignItems:'center',justifyContent:'space-between',gap:16,flexWrap:'wrap'}}><div><div className="eyebrow dark">FULL-LENGTH PRACTICE</div><h2 style={{margin:'6px 0'}}>Ready for a complete DET mock test?</h2><p style={{margin:0}}>Take the timed assessment from inside your DET learning space. Your score report appears after you finish.</p></div><button className="btn primary" onClick={()=>go('Mock test')}><Target size={16}/> Start DET mock test <ArrowRight size={15}/></button></section>
             <section className="panel adaptive-marks-panel">
               <div className="eyebrow dark">PERSONALISE YOUR LEARNING</div>
               <h2>Enter your previous skill marks</h2>
