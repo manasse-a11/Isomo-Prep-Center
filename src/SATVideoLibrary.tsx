@@ -8,7 +8,7 @@ const tutorPlaylist='PLtNg4R5LO-MIodlJ9nTJs25LsVdDwc5su';
 const featuredTutor:VideoItem={id:'-qK1rXOFFVI',title:'Featured lesson from your recommended tutor',creator:'Tutor-recommended',length:'Video',kind:'full',note:'The video link supplied by ISOMO.'};
 const english:SkillGroup[]=[
  {title:'Information and Ideas',description:'Central ideas, details, inferences, and textual or quantitative evidence.',videos:[
-  {id:'8cxBQnzCyUM',title:'Every SAT Grammar Rule You Need (quick review)',creator:'Pratik Vangal',length:'18 min',kind:'short',note:'Fast rule review; use the chapters to revisit weak points.'},
+  {id:'PWgMcZLDpkE',title:'SAT Inference Question Strategies',creator:'Strategic Test Prep',length:'20 min',kind:'short',note:'A focused strategy lesson with worked difficult inference questions.'},
   {id:'WL61t23IOyE',title:'The Last SAT Punctuation Guide You’ll Need',creator:'James Lu SAT',length:'1 hr 26 min',kind:'full',note:'Detailed punctuation and sentence-structure walkthrough.'}
  ]},
  {title:'Craft and Structure',description:'Words in context, text purpose, structure, and cross-text connections.',videos:[
@@ -31,11 +31,11 @@ const maths:SkillGroup[]=[
  ]},
  {title:'Advanced Math',description:'Quadratics, nonlinear equations, functions, and exponential models.',videos:[
   {id:'QHtajcZRDU0',title:'SAT Math: advanced topics quick overview',creator:'juanteachesmath',length:'10 min',kind:'short',note:'Use the Advanced Math chapter, then solve questions.'},
-  {id:'BR3gSb8jNpo',title:'Full SAT Math topic walkthrough',creator:'Scalar Learning',length:'43 min',kind:'full',note:'Includes advanced functions and nonlinear topics.'}
+  {id:'NeLsDUFgN4A',title:'SAT Quadratic Solution Sets: from zero to 800',creator:'SAT Prep Askerra',length:'37 min',kind:'full',note:'Deep practice with discriminants, Desmos, and difficult quadratic variations.'}
  ]},
  {title:'Problem Solving and Data Analysis',description:'Ratios, rates, percentages, statistics, probability, and data claims.',videos:[
   {id:'QHtajcZRDU0',title:'SAT Math domains in 10 minutes',creator:'juanteachesmath',length:'10 min',kind:'short',note:'Quick orientation to data analysis and modelling.'},
-  {id:'BR3gSb8jNpo',title:'SAT Math topic-by-topic practice marathon',creator:'Scalar Learning',length:'43 min',kind:'full',note:'Includes ratios, percentages, statistics, and data topics.'}
+  {id:'l26eRhExPOw',title:'SAT Math Percentages Made Easy',creator:'Your Friendly Math Tutor',length:'Lesson',kind:'full',note:'Percent increase, decrease, change, and word-problem walkthroughs.'}
  ]},
  {title:'Geometry and Trigonometry',description:'Area, volume, triangles, circles, and trigonometric relationships.',videos:[
   {id:'ghAZGssI1HI',title:'How Good Is Desmos at SAT Geometry?',creator:'Scott Robinson',length:'22 min',kind:'short',note:'Worked geometry examples and when Desmos helps.'},
