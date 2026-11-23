@@ -3631,3 +3631,92 @@ html[data-theme="dark"] :is(.disabled,.is-disabled,[aria-disabled="true"]) :is(s
     transition:background-color .2s ease,color .2s ease,border-color .2s ease,box-shadow .2s ease;
   }
 }
+
+
+/* Dark theme repair: replace legacy hard-coded white cards and their dark-on-light
+   text with the same deep teal surfaces used by the rest of the application. */
+html[data-theme="dark"] :is(
+  .entry-card,.entry-option,.lesson-pathway,.account-button,.teacher-input,
+  .integrity-dialog,.avatar-preview-card,.profile-editor-card,
+  .access-request-row,.toolkit-feature,.auth-form,.auth-mode-switch button.active,
+  .theme-picker select,.submission-review-item,.ai-starter-prompts button,
+  .ai-quick-links button,.ai-chat-compose,.ai-chat-bubble,.ai-clear-button,
+  .arcade-wallet span,.arcade-panel,.arcade-level,.arcade-controls button,
+  .arcade-tiles,.arcade-answer,.arcade-study,.arcade-study-timer,
+  .arcade-room,.arcade-mode-options button,.arcade-review>div,
+  .arcade-infinite-controls input,.program-count,.program-launch-card,
+  .getting-started-panel,.sat-previous-score-panel,.sat-previous-fields input,
+  .isomo-focus-panel,.isomo-focus-choices button,.isomo-focus-now,
+  .word-arcade,.word-arcade-controls button,.word-answer,.motivation-toast
+) {
+  background:linear-gradient(145deg,#173b47 0%,#102d39 58%,#183b3d 100%) !important;
+  color:#f2faf7 !important;
+  border-color:#47727a !important;
+  box-shadow:0 8px 22px rgba(0,0,0,.22) !important;
+}
+html[data-theme="dark"] :is(
+  .entry-card,.integrity-dialog,.avatar-preview-card,.profile-editor-card,
+  .arcade-panel,.arcade-study,.word-arcade,.isomo-focus-panel,
+  .program-launch-card,.getting-started-panel,.sat-previous-score-panel
+) :is(h1,h2,h3,h4,strong,b,label,legend) {
+  color:#f7fffc !important;
+}
+html[data-theme="dark"] :is(
+  .entry-card,.integrity-dialog,.avatar-preview-card,.profile-editor-card,
+  .arcade-panel,.arcade-study,.word-arcade,.isomo-focus-panel,
+  .program-launch-card,.getting-started-panel,.sat-previous-score-panel
+) :is(p,small,span,li,.muted,.description,.arcade-disclaimer,.arcade-level-note) {
+  color:#c3d9d9 !important;
+}
+html[data-theme="dark"] :is(
+  .entry-option,.account-button,.theme-picker select,.ai-starter-prompts button,
+  .ai-quick-links button,.arcade-controls button,.arcade-level,
+  .word-arcade-controls button,.isomo-focus-choices button
+) :is(strong,b,span,small) { color:#eaf8f4 !important; }
+html[data-theme="dark"] :is(
+  .arcade-tiles,.arcade-answer,.arcade-room,.arcade-study-timer,
+  .isomo-focus-now,.isomo-focus-choices button.selected
+) {
+  background:#0b2934 !important;
+  color:#f4fbf8 !important;
+  border-color:#4a747b !important;
+}
+html[data-theme="dark"] .arcade-tiles button,
+html[data-theme="dark"] .word-arcade .word-tile {
+  color:#3b2b13 !important;
+}
+html[data-theme="dark"] .arcade-level.active,
+html[data-theme="dark"] .arcade-level.active :is(strong,small,span) {
+  background:linear-gradient(145deg,#176e68,#258c78) !important;
+  color:#ffffff !important;
+}
+html[data-theme="dark"] .arcade-panel :is(h2,h3),
+html[data-theme="dark"] .arcade-panel .arcade-wallet-row,
+html[data-theme="dark"] .arcade-panel .arcade-wallet-row b,
+html[data-theme="dark"] .arcade-panel .arcade-volume,
+html[data-theme="dark"] .arcade-panel .arcade-volume b,
+html[data-theme="dark"] .arcade-panel .arcade-scoreline,
+html[data-theme="dark"] .arcade-panel .arcade-weak {
+  color:#e5f5f0 !important;
+}
+html[data-theme="dark"] .arcade-panel .arcade-level.active {
+  background:linear-gradient(145deg,#176e68,#258c78) !important;
+  color:#fff !important;
+}
+html[data-theme="dark"] .isomo-focus-panel-head {
+  background:linear-gradient(120deg,#164c55,#176e68) !important;
+  color:#fff !important;
+}
+html[data-theme="dark"] .isomo-focus-panel-head :is(span,button) { color:#fff !important; }
+html[data-theme="dark"] .motivation-reward.earned,
+html[data-theme="dark"] .golden-shield {
+  background:linear-gradient(145deg,#665020,#9a742d) !important;
+  color:#fff8e5 !important;
+  border-color:#d5ae56 !important;
+}
+html[data-theme="dark"] .motivation-reward.earned :is(strong,small,span),
+html[data-theme="dark"] .golden-shield :is(strong,span) { color:#fff8e5 !important; }
+html[data-theme="dark"] .access-contrast {
+  background:#102f3a !important;
+  color:#f5fbf9 !important;
+}
