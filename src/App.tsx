@@ -1148,6 +1148,7 @@ function downloadPracticePdf(title: string, report: any) {
 
 function App() {
   const [tab, setTab] = useState('Home');
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [exitPromptOpen, setExitPromptOpen] = useState(false);
   const exitPromptOpenRef = useRef(false);
@@ -2151,6 +2152,18 @@ function App() {
           </a>
         </div>
       </aside>
+      {mobileMenuOpen && <div className="mobile-menu-backdrop" onClick={() => setMobileMenuOpen(false)}>
+        <nav className="mobile-full-menu" aria-label="All application sections" onClick={event => event.stopPropagation()}>
+          <div className="mobile-full-menu-head"><strong>All sections</strong><button type="button" onClick={() => setMobileMenuOpen(false)} aria-label="Close menu"><X size={19}/></button></div>
+          {navGroups.map(group => <section className="mobile-full-menu-group" key={group.title}>
+            <div className="side-label">{group.title}</div>
+            {group.items.map(([name, Icon]) => <button key={name} type="button" className={'nav-item ' + (tab === name ? 'selected' : '')} onClick={() => { setMobileMenuOpen(false); go(name); }} aria-current={tab === name ? 'page' : undefined}>
+              <Icon size={18} strokeWidth={1.8}/><span>{name}</span>{name === 'Mock test' && <span className="nav-tag">45 min</span>}
+            </button>)}
+          </section>)}
+          <button className="mobile-menu-settings" type="button" onClick={() => { setMobileMenuOpen(false); setSettingsOpen(true); }}><Settings size={17}/> Settings</button>
+        </nav>
+      </div>}
       <main className="main">
         {checkpointArea && <SkillCheckpoint area={checkpointArea} onCancel={() => { setCheckpointArea(''); setPendingSkill(null); }} onPass={() => {
           const target = pendingSkill;
@@ -2164,6 +2177,7 @@ function App() {
         {studentPreview && <div className="note-box" style={{margin:'14px 24px 0',display:'flex',justifyContent:'space-between',alignItems:'center',gap:12}}><span><strong>Student preview · Read only</strong><br/>You are viewing the learner experience. Practice submissions, tests and student data changes are disabled.</span><button className="btn outline" onClick={() => { setStudentPreview(false); setTab('Teacher dashboard'); setNotice('You have returned to the teacher management portal.'); }}>Return to teacher portal</button></div>}
         <header className="topbar">
           <div className="mobile-brand">
+            <button className="mobile-menu-trigger" type="button" onClick={() => setMobileMenuOpen(true)} aria-label="Open all sections" aria-expanded={mobileMenuOpen}><Menu size={21}/><span>Menu</span></button>
             <img className="isomo-logo mobile-logo" src="https://www.isomo-rw.com/wp-content/uploads/2024/01/isomo_academy_white-logo-1024x471.png" alt="Isomo Academy" />
           </div>
           <div className="breadcrumb">
