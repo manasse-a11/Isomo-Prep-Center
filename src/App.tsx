@@ -88,6 +88,8 @@ import {
   FolderKanban,
 } from 'lucide-react';
 
+const GeminiMark = ({size=17,strokeWidth=1.8}:{size?:number;strokeWidth?:number}) => <svg width={size} height={size} viewBox="0 0 24 24" aria-label="Gemini" role="img" style={{display:'block',flexShrink:0}}><defs><linearGradient id="isomo-gemini-gradient" x1="3" y1="3" x2="21" y2="21" gradientUnits="userSpaceOnUse"><stop stopColor="#4285F4"/><stop offset=".48" stopColor="#9B72CB"/><stop offset="1" stopColor="#D96570"/></linearGradient></defs><path d="M12 1.8c1.25 5.2 4.0 7.95 9.2 9.2-5.2 1.25-7.95 4-9.2 9.2-1.25-5.2-4-7.95-9.2-9.2 5.2-1.25 7.95-4 9.2-9.2Z" fill="url(#isomo-gemini-gradient)"/><path d="M19.4 16.2c.45 1.85 1.45 2.85 3.3 3.3-1.85.45-2.85 1.45-3.3 3.3-.45-1.85-1.45-2.85-3.3-3.3 1.85-.45 2.85-1.45 3.3-3.3Z" fill="url(#isomo-gemini-gradient)"/></svg>;
+
 type Skill = {
   id: string;
   title: string;
@@ -2137,7 +2139,7 @@ function App() {
           { title: 'START HERE', items: [['Home', Home], ['My dashboard', BarChart3]] as const },
           { title: 'LEARN', items: [['DET', BookOpen], ['SAT World', GraduationCap], ['Language Learning', Languages], ['Fluency Studio', Sparkles]] as const },
           { title: 'BUILD & EXPLORE', items: [['Projects', FolderKanban], ['Game Zone', Gamepad2], ['Learning library', Library], ['Study toolkit', Sparkles]] as const },
-          { title: 'SUPPORT & COMMUNITY', items: [['Study Coach', Sparkles], ['Results', BarChart3], ['Cohort chat', MessageCircle], ['Contact teacher', ExternalLink]] as const },
+          { title: 'SUPPORT & COMMUNITY', items: [['Study Coach', GeminiMark], ['Results', BarChart3], ['Cohort chat', MessageCircle], ['Contact teacher', ExternalLink]] as const },
         ];
   const goBack = () => {
     const previousPage = pageHistoryRef.current.pop();
@@ -2790,7 +2792,7 @@ function App() {
               </div>
               <h1>Test your readiness.</h1>
               <p>
-                A timed 45-minute session with 20 questions sampled from an original practice bank across reading, listening, writing and speaking. It is a compact adaptive-style practice simulation, not a full reproduction of the official DET question sequence or item counts.
+                A timed 45-minute session with 20 questions sampled from an original practice bank across reading, listening, writing and speaking. It is a compact adaptive-style practice simulation, not a full reproduction of the official DET question sequence or item counts. Marks are withheld while you work; your complete practice report appears only after you finish or submit the session.
               </p>
             </div>
             {!mock && !mockDone ? (
