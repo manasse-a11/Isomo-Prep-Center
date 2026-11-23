@@ -2133,7 +2133,7 @@ function App() {
           { title: 'START HERE', items: [['Home', Home], ['My dashboard', BarChart3]] as const },
           { title: 'LEARN', items: [['DET', BookOpen], ['SAT World', GraduationCap], ['Language Learning', Languages], ['Fluency Studio', Sparkles]] as const },
           { title: 'BUILD & EXPLORE', items: [['Projects', FolderKanban], ['Game Zone', Gamepad2], ['Learning library', Library], ['Study toolkit', Sparkles]] as const },
-          { title: 'SUPPORT & COMMUNITY', items: [['Study Coach', Brain], ['Results', BarChart3], ['Cohort chat', MessageCircle], ['Contact teacher', ExternalLink]] as const },
+          { title: 'SUPPORT & COMMUNITY', items: [['Study Coach', Sparkles], ['Results', BarChart3], ['Cohort chat', MessageCircle], ['Contact teacher', ExternalLink]] as const },
         ];
   const goBack = () => {
     const previousPage = pageHistoryRef.current.pop();
@@ -2408,7 +2408,7 @@ function App() {
           </div>
         )}
         {isTeacher && tab === 'Teacher dashboard' && <TeacherDashboard user={user} progress={{}} onViewAsStudent={() => { setStudentPreview(true); setTab('Home'); setNotice('You are viewing the student experience in read-only preview mode. No student scores or activity will be changed.'); }} />}
-        {!isTeacher && !guestMode && tab === 'My dashboard' && <StudentGrowthDashboard key={user?.userId || 'guest'} progress={progress} history={history} user={user} onPractice={() => go('Skill practice')} />}
+        {!isTeacher && !guestMode && tab === 'My dashboard' && <StudentGrowthDashboard key={user?.userId || 'guest'} progress={progress} history={history} user={user} onPractice={() => go('DET')} onSAT={() => go('SAT World')} />}
         {!isTeacher && !guestMode && tab === 'Study Coach' && <AIStudyCoach user={user} priorMarks={priorMarks} progress={progress} onPractice={(skill?:string)=>{const s=skills.find(x=>x.area.toLowerCase()===String(skill||'').toLowerCase());if(s)startSkill(s);else go('Skill practice')}} />}
         {!isTeacher && !guestMode && tab === 'Study toolkit' && <LearningToolkit key={user?.userId || 'guest'} user={user} progress={progress} history={history} onPractice={(skill?:string)=>{if(skill){const s=skills.find(x=>x.area.toLowerCase()===skill.toLowerCase());if(s)startSkill(s);else go('Skill practice')}else go('Skill practice')}} />}
         {!isTeacher && tab === 'Home' && (
