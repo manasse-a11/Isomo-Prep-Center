@@ -61,6 +61,8 @@ type Skill = {
   task: string;
   prompt: string;
   sample?: string;
+  audioPrompt?: string;
+  expected?: string;
   options?: string[];
   answer?: number;
 };
@@ -113,7 +115,8 @@ const skills: Skill[] = [
     task: 'Type the missing word.',
     prompt:
       'Urban gardens can improve food security while strengthening neighb___ connections. They also provide spaces where residents can exch___ knowledge and cultivate a shared sense of responsib___.',
-    sample: 'neighbourhood · exchange · responsibility',
+    expected: 'neighbourhood exchange responsibility',
+    sample: 'Identify the grammatical form of each missing word and enter the complete words in order.',
   },
   {
     id: 'interactive-reading',
@@ -141,10 +144,9 @@ const skills: Skill[] = [
     desc: 'Capture spoken English accurately, including small grammatical words.',
     time: '1 min / item',
     task: 'Listen to the sentence, then type exactly what you hear.',
-    prompt:
-      'The research findings were presented at an international conference last week.',
-    sample:
-      'The research findings were presented at an international conference last week.',
+    prompt: 'Listen to the complete sentence. Type every word you hear in the same order. The transcript is hidden until you submit.',
+    audioPrompt: 'The research findings were presented at an international conference last week.',
+    expected: 'The research findings were presented at an international conference last week.',
   },
   {
     id: 'interactive-listening',
@@ -1105,6 +1107,16 @@ const allMockItems = [...mockItems, ...expandedMockBank];
 
 const targetScore = 145;
 const initialProgress: Record<string, number> = {};
+function normalizeObjectiveText(value: string) {
+  return String(value || '')
+    .toLowerCase()
+    .normalize('NFKC')
+    .replace(/[’‘]/g, "'")
+    .replace(/[^a-z0-9'\\s]/g, ' ')
+    .replace(/\\s+/g, ' ')
+    .trim();
+}
+
 function estimateObjective(answer: string, item: any) {
   if (item.a instanceof Array) {
     const chosen = answer.split(',').map(Number);
@@ -1119,7 +1131,7 @@ function estimateObjective(answer: string, item: any) {
         );
   }
   if (typeof item.a === 'number') return Number(answer) === item.a ? 100 : 0;
-  return answer.trim().toLowerCase() === item.expected ? 100 : 0;
+  return normalizeObjectiveText(answer) === normalizeObjectiveText(item.expected) ? 100 : 0;
 }
 
 function downloadPracticePdf(title: string, report: any) {
@@ -1773,10 +1785,12 @@ function App() {
     ) {
       const score =
         active.id === 'read-select'
-          ? checked.includes(0) && checked.includes(2) && checked.length === 2
+          ? checked.includes(0) && checked.includes(2) && checked.includes(4) && checked.length === 3
             ? 100
-            : Math.max(0, 100 - checked.length * 20)
-          : estimateObjective(answer, { a: active.answer });
+            : Math.max(0, 100 - (3 - checked.filter(i => [0, 2, 4].includes(i)).length) * 25 - checked.filter(i => ![0, 2, 4].includes(i)).length * 35)
+          : active.id === 'listen-type' || active.id === 'read-complete'
+            ? estimateObjective(answer, { expected: active.expected })
+            : estimateObjective(answer, { a: active.answer });
       setResult({
         score,
         feedback:
@@ -2543,7 +2557,7 @@ function App() {
                     active.id === 'listen-type' && (
                       <button
                         className="audio-play"
-                        onClick={() => speakText(active.sample || '')}
+                        onClick={() => speakText(active.audioPrompt || '')}
                       >
                         <Volume2 size={17} /> Play audio prompt
                       </button>
@@ -2566,10 +2580,9 @@ function App() {
                   )}
                 </>
               )}
-              {active.sample && active.id === 'read-complete' && (
+              {active.id === 'read-complete' && (
                 <p className="hint">
-                  Tip: identify word endings and grammatical patterns before
-                  typing.
+                  {active.sample || 'Identify the grammatical form and meaning of each missing word.'}
                 </p>
               )}
               <button
