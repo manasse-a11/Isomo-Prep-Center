@@ -1156,19 +1156,51 @@ function normalizeObjectiveText(value: string) {
 
 function estimateObjective(answer: string, item: any) {
   if (item.a instanceof Array) {
-    const chosen = answer.split(',').map(Number);
-    return chosen.length === item.a.length &&
-      chosen.every((n: number) => item.a.includes(n))
-      ? 100
-      : Math.max(
-          0,
-          100 -
-            Math.abs(chosen.length - item.a.length) * 20 -
-            chosen.filter((n: number) => !item.a.includes(n)).length * 35
-        );
+    const chosen = [...new Set(answer.split(',').map(Number).filter(Number.isFinite))];
+    const correct = chosen.filter((n:number) => item.a.includes(n)).length;
+    const precision = chosen.length ? correct / chosen.length : 0;
+    const recall = item.a.length ? correct / item.a.length : 0;
+    return precision + recall ? Math.round(200 * precision * recall / (precision + recall)) : 0;
   }
   if (typeof item.a === 'number') return Number(answer) === item.a ? 100 : 0;
-  return normalizeObjectiveText(answer) === normalizeObjectiveText(item.expected) ? 100 : 0;
+  const expected = normalizeObjectiveText(item.expected).split(' ').filter(Boolean);
+  const actual = normalizeObjectiveText(answer).split(' ').filter(Boolean);
+  if (!expected.length || !actual.length) return 0;
+  const similarity = (a:string,b:string) => {
+    if (a === b) return 1;
+    const prev = Array.from({length:b.length+1},(_,i)=>i);
+    for(let i=1;i<=a.length;i++){
+      const curr=[i];
+      for(let j=1;j<=b.length;j++) curr[j]=Math.min(curr[j-1]+1,prev[j]+1,prev[j-1]+(a[i-1]===b[j-1]?0:1));
+      for(let j=0;j<=b.length;j++) prev[j]=curr[j];
+    }
+    return Math.max(0,1-prev[b.length]/Math.max(a.length,b.length,1));
+  };
+  const dp=Array.from({length:expected.length+1},()=>Array(actual.length+1).fill(0));
+  for(let i=0;i<=expected.length;i++)dp[i][0]=i;
+  for(let j=0;j<=actual.length;j++)dp[0][j]=j;
+  for(let i=1;i<=expected.length;i++)for(let j=1;j<=actual.length;j++)dp[i][j]=Math.min(dp[i-1][j]+1,dp[i][j-1]+1,dp[i-1][j-1]+1-similarity(expected[i-1],actual[j-1]));
+  return Math.max(0,Math.round((1-dp[expected.length][actual.length]/Math.max(expected.length,actual.length))*100));
+}
+function estimateAbilityScore(items:any[]) {
+  if(!items.length)return null;
+  const observations=items.map(item=>({response:Math.max(0,Math.min(1,Number(item.score||0)/100)),difficulty:(Math.max(1,Math.min(5,Number(item.difficulty)||3))-3)*0.55}));
+  let bestTheta=0,bestLikelihood=-Infinity;
+  for(let step=0;step<=160;step++){
+    const theta=-4+step*0.05;
+    let likelihood=-(theta*theta)/(2*2.25);
+    for(const item of observations){
+      const p=1/(1+Math.exp(-(theta-item.difficulty)));
+      const safeP=Math.max(0.0001,Math.min(0.9999,p));
+      likelihood+=item.response*Math.log(safeP)+(1-item.response)*Math.log(1-safeP);
+    }
+    if(likelihood>bestLikelihood){bestLikelihood=likelihood;bestTheta=theta;}
+  }
+  const information=observations.reduce((sum,item)=>{const p=1/(1+Math.exp(-(bestTheta-item.difficulty)));return sum+p*(1-p)},1/2.25);
+  const se=1/Math.sqrt(information);
+  const toScale=(theta:number)=>10+150/(1+Math.exp(-theta));
+  const round5=(value:number)=>Math.max(10,Math.min(160,Math.round(value/5)*5));
+  return {score:round5(toScale(bestTheta)),low:round5(toScale(bestTheta-1.96*se)),high:round5(toScale(bestTheta+1.96*se)),items:items.length};
 }
 
 function downloadPracticePdf(title: string, report: any) {
@@ -2076,46 +2108,30 @@ function App() {
     } else setMockIndex(i => i + 1);
   };
   const finishMock = (scores = mockScores) => {
-    setMockDone(true);
-    setMock(false);
-    cameraStream?.getTracks().forEach(track => track.stop());
-    setCameraStream(null);
-    warningOpenRef.current = false;
-    setIntegrityWarning('');
+    setMockDone(true); setMock(false);
+    cameraStream?.getTracks().forEach(track => track.stop()); setCameraStream(null);
+    warningOpenRef.current = false; setIntegrityWarning('');
     if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
     const data = scores.length ? scores : mockScores;
-    const avg = data.length
-      ? Math.round(
-          data.reduce((n: any, x: any) => n + x.score, 0) / data.length
-        )
-      : 0;
-    const by = (area: string) => {
-      const a = data.filter((x: any) => x.area === area);
-      return a.length
-        ? Math.round(a.reduce((n: any, x: any) => n + x.score, 0) / a.length)
-        : 0;
+    const by = (area:string) => estimateAbilityScore(data.filter((x:any)=>x.area===area));
+    const areas = {reading:by('Reading'),listening:by('Listening'),writing:by('Writing'),speaking:by('Speaking')};
+    const available = Object.values(areas).filter((x:any)=>x!==null) as {score:number;low:number;high:number;items:number}[];
+    const round5 = (value:number) => Math.max(10,Math.min(160,Math.round(value/5)*5));
+    const average = (key:'score'|'low'|'high') => available.length ? round5(available.reduce((sum,item)=>sum+item[key],0)/available.length) : 10;
+    const overall = average('score');
+    const integrated = {
+      literacy:areas.reading&&areas.writing?round5((areas.reading.score+areas.writing.score)/2):null,
+      comprehension:areas.reading&&areas.listening?round5((areas.reading.score+areas.listening.score)/2):null,
+      conversation:areas.listening&&areas.speaking?round5((areas.listening.score+areas.speaking.score)/2):null,
+      production:areas.writing&&areas.speaking?round5((areas.writing.score+areas.speaking.score)/2):null,
     };
-    const overall = Math.min(
-      160,
-      Math.max(10, Math.round((85 + avg * 0.75) / 5) * 5)
-    );
-    const report = {
-      date: new Date().toISOString(),
-      stage: assessmentType,
-      overall,
-      reading: Math.round((85 + by('Reading') * 0.75) / 5) * 5,
-      listening: Math.round((85 + by('Listening') * 0.75) / 5) * 5,
-      writing: Math.round((85 + by('Writing') * 0.75) / 5) * 5,
-      speaking: Math.round((85 + by('Speaking') * 0.75) / 5) * 5,
-      items: data,
-    };
-    const recommendations = ['Reading','Listening','Writing','Speaking'].map(area => ({ area, score: report[area.toLowerCase()] })).sort((a,b)=>a.score-b.score).slice(0,2).map(x => x.area + ': prioritise timed practice and review errors (current practice estimate ' + x.score + '/160).');
-    api.post('/api/assessment', { stage: assessmentType, overall, reading: report.reading, listening: report.listening, writing: report.writing, speaking: report.speaking, items: data, recommendations }).catch(() => setNotice('The assessment is complete, but its cloud report could not be saved. Please retry sync.'));
-    api.post('/api/activity', { activityType: 'test_completed', details: assessmentType, score: avg }).catch(() => {});
-    if (assessmentType === 'baseline' || assessmentType === 'midline') updateJourney('skills');
-    if (assessmentType === 'endline') updateJourney('complete');
-    setHistory(h => [report, ...h].slice(0, 20));
-    setTab('Results');
+    const report = {date:new Date().toISOString(),stage:assessmentType,overall,reading:areas.reading?.score??null,listening:areas.listening?.score??null,writing:areas.writing?.score??null,speaking:areas.speaking?.score??null,integrated,confidenceRange:{low:average('low'),high:average('high')},items:data,scoringMethod:'ISOMO adaptive item-response practice estimate'};
+    const recommendations = ['Reading','Listening','Writing','Speaking'].map(area=>({area,score:areas[area.toLowerCase() as keyof typeof areas]?.score??0})).sort((a,b)=>a.score-b.score).slice(0,2).map(x=>x.area+': prioritise timed practice and review errors (current ISOMO practice estimate '+x.score+'/160).');
+    api.post('/api/assessment',{stage:assessmentType,overall,reading:report.reading,listening:report.listening,writing:report.writing,speaking:report.speaking,integrated,confidenceRange:report.confidenceRange,items:data,recommendations}).catch(()=>setNotice('The assessment is complete, but its cloud report could not be saved. Please retry sync.'));
+    api.post('/api/activity',{activityType:'test_completed',details:assessmentType,score:overall}).catch(()=>{});
+    if(assessmentType==='baseline'||assessmentType==='midline')updateJourney('skills');
+    if(assessmentType==='endline')updateJourney('complete');
+    setHistory(h=>[report,...h].slice(0,20)); setTab('Results');
   };
   const speakText = (text: string) => {
     if ('speechSynthesis' in window) {
@@ -3019,7 +3035,7 @@ function App() {
             <div className="note-box">
               <strong>Understanding your results</strong>
               <p>
-                DET reports an overall score, four individual subscores and integrated subscores on a 10–160 scale. ISOMO practice diagnostics use classroom rubrics and AI-assisted feedback; they are not psychometrically equated to the official DET scoring engine. Calibration against official results requires a representative, consented set of paired practice and official results. Only an official DET result establishes a certified score.
+                The official DET uses adaptive item selection, item-response theory for relevant item sets, structured partial-credit grading and specialised scoring models for open responses. ISOMO now uses a difficulty-aware item-response practice model, partial credit for objective responses and a consistent rubric for open responses. Its 10–160 estimate and uncertainty range are internal practice guidance only; the item bank and scoring model are not calibrated against Duolingo's secure test data and cannot produce an official or equivalent DET score.
               </p>
             </div>
           </div>
