@@ -2164,9 +2164,9 @@ function App() {
           <div className="mobile-menu-account">
             {user ? <>
               <div className="mobile-menu-user">{user.picture ? <img src={user.picture} alt="" /> : <span>{String(user.name || user.email || 'I').charAt(0).toUpperCase()}</span>}<div><strong>{user.name || 'ISOMO scholar'}</strong><small>{user.email || 'Signed in'}</small></div></div>
-              <button type="button" onClick={() => { setMobileMenuOpen(false); openProfileEditor(); }}><UserRound size={17}/> Edit profile</button>
+              <button type="button" onClick={() => { setMobileMenuOpen(false); openProfileEditor(); }}><Users size={17}/> Edit profile</button>
               <button type="button" onClick={async () => { setMobileMenuOpen(false); await auth.signOut(); setUser(null); setProgress({}); setHistory([]); setAssessmentStage('baseline'); setCloudLoaded(false); setAccountReady(true); setNeedsCohort(false); setGuestMode(false); setTab('Home'); }}><LogOut size={17}/> Sign out</button>
-            </> : <button type="button" onClick={() => { setMobileMenuOpen(false); setGuestMode(false); setAccountReady(true); }}><UserRound size={17}/> Choose access</button>}
+            </> : <button type="button" onClick={() => { setMobileMenuOpen(false); setGuestMode(false); setAccountReady(true); }}><Users size={17}/> Choose access</button>}
           </div>
           <button className="mobile-menu-settings" type="button" onClick={() => { setMobileMenuOpen(false); setSettingsOpen(true); }}><Settings size={17}/> Settings</button>
         </nav>
