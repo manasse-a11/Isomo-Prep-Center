@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import './dms.css';
-import { supabase } from './lib';
+import { api } from './lib';
 import { Archive, CalendarClock, FilePlus2, FileText, Link2, RefreshCw, Search, Trash2, ClipboardList, CheckCircle2 } from 'lucide-react';
 
 type Doc = {
@@ -34,14 +34,9 @@ export default function DocumentManagement() {
   const [taskForm, setTaskForm] = useState({document_id:'',document_title:'',action_required:'Review document',assigned_to:'',due_date:'',priority:'Normal',progress:'Not Started',comments:''});
 
   const load = useCallback(async () => {
-    const [d,t] = await Promise.all([
-      supabase.from('isomo_documents').select('*').order('updated_at',{ascending:false}),
-      supabase.from('isomo_document_tasks').select('*').order('created_at',{ascending:false})
-    ]);
-    if (d.error) throw d.error;
-    if (t.error) throw t.error;
-    setDocs((d.data||[]) as Doc[]);
-    setTasks((t.data||[]) as Task[]);
+    const {data} = await api.get('/api/dms');
+    setDocs((data.documents || []) as Doc[]);
+    setTasks((data.tasks || []) as Task[]);
   },[]);
 
   useEffect(() => {
@@ -50,11 +45,10 @@ export default function DocumentManagement() {
       try { await load(); } catch (e:any) { if (alive) setMessage(e?.message || 'Could not load the document register.'); }
     };
     initial();
-    const channel = supabase.channel('isomo-dms-live')
-      .on('postgres_changes',{event:'*',schema:'public',table:'isomo_documents'},()=>{ if(alive) load().catch(()=>{}); })
-      .on('postgres_changes',{event:'*',schema:'public',table:'isomo_document_tasks'},()=>{ if(alive) load().catch(()=>{}); })
-      .subscribe();
-    return () => { alive = false; supabase.removeChannel(channel); };
+    const refresh = window.setInterval(() => {
+      if (alive) load().catch((e:any) => { if (alive) setMessage(e?.message || 'The document register could not refresh.'); });
+    }, 30000);
+    return () => { alive = false; window.clearInterval(refresh); };
   },[load]);
 
   const visibleDocs = useMemo(() => {
@@ -72,14 +66,14 @@ export default function DocumentManagement() {
     if (!docForm.title.trim()) { setMessage('Enter a document title.'); return; }
     if (docForm.storage_url && !/^https:\/\//i.test(docForm.storage_url)) { setMessage('Storage link must begin with https://'); return; }
     setBusy(true); setMessage('');
-    const payload = {...docForm,title:docForm.title.trim(),document_code:editing?.document_code || 'ISOMO-DOC-'+Date.now().toString(36).toUpperCase(),review_date:docForm.review_date || null};
-    const result = editing
-      ? await supabase.from('isomo_documents').update(payload).eq('id',editing.id)
-      : await supabase.from('isomo_documents').insert(payload);
-    setBusy(false);
-    if (result.error) { setMessage(result.error.message); return; }
-    setShowDocForm(false); setEditing(null); setMessage(editing ? 'Document updated.' : 'Document registered.');
-    await load();
+    const payload = {...docForm,id:editing?.id || undefined,title:docForm.title.trim(),review_date:docForm.review_date || null};
+    try {
+      await api.post('/api/dms/documents',payload);
+      setShowDocForm(false); setEditing(null); setMessage(editing ? 'Document updated.' : 'Document registered.');
+      await load();
+    } catch (error:any) {
+      setMessage(error?.message || 'The document could not be saved.');
+    } finally { setBusy(false); }
   };
   const editDoc = (d:Doc) => {
     setEditing(d);
@@ -88,38 +82,31 @@ export default function DocumentManagement() {
   };
   const deleteDoc = async (d:Doc) => {
     if (!window.confirm('Delete '+d.title+' from the register?')) return;
-    const {error} = await supabase.from('isomo_documents').delete().eq('id',d.id);
-    setMessage(error?.message || 'Document record deleted.');
-    if (!error) await load();
+    try { await api.post('/api/dms/documents/delete',{id:d.id}); setMessage('Document record deleted.'); await load(); }
+    catch (error:any) { setMessage(error?.message || 'The document could not be deleted.'); }
   };
   const saveTask = async (e:React.FormEvent) => {
     e.preventDefault();
     if (!taskForm.action_required.trim()) { setMessage('Enter the action required.'); return; }
     setBusy(true);
     const selected = docs.find(d=>d.id===taskForm.document_id);
-    const {error} = await supabase.from('isomo_document_tasks').insert({
-      ...taskForm, task_code:'ISOMO-TASK-'+Date.now().toString(36).toUpperCase(),
-      document_id:taskForm.document_id || null,
-      document_title:selected?.title || taskForm.document_title || null,
-      due_date:taskForm.due_date || null
-    });
-    setBusy(false);
-    if (error) { setMessage(error.message); return; }
-    setShowTaskForm(false);
-    setTaskForm({document_id:'',document_title:'',action_required:'Review document',assigned_to:'',due_date:'',priority:'Normal',progress:'Not Started',comments:''});
-    setMessage('Task created.');
-    await load();
+    try {
+      await api.post('/api/dms/tasks',{...taskForm,document_id:taskForm.document_id || null,document_title:selected?.title || taskForm.document_title || null,due_date:taskForm.due_date || null});
+      setShowTaskForm(false);
+      setTaskForm({document_id:'',document_title:'',action_required:'Review document',assigned_to:'',due_date:'',priority:'Normal',progress:'Not Started',comments:''});
+      setMessage('Task created.');
+      await load();
+    } catch (error:any) { setMessage(error?.message || 'The task could not be created.'); }
+    finally { setBusy(false); }
   };
   const updateTask = async (task:Task, progress:string) => {
-    const {error} = await supabase.from('isomo_document_tasks').update({progress}).eq('id',task.id);
-    setMessage(error?.message || 'Task status updated.');
-    if (!error) await load();
+    try { await api.post('/api/dms/tasks/update',{id:task.id,progress}); setMessage('Task status updated.'); await load(); }
+    catch (error:any) { setMessage(error?.message || 'The task status could not be updated.'); }
   };
   const deleteTask = async (task:Task) => {
     if (!window.confirm('Delete this task?')) return;
-    const {error} = await supabase.from('isomo_document_tasks').delete().eq('id',task.id);
-    setMessage(error?.message || 'Task deleted.');
-    if (!error) await load();
+    try { await api.post('/api/dms/tasks/delete',{id:task.id}); setMessage('Task deleted.'); await load(); }
+    catch (error:any) { setMessage(error?.message || 'The task could not be deleted.'); }
   };
   const exportCsv = () => {
     const rows = [['Document ID','Title','Type','Department','Owner','Version','Status','Confidentiality','Storage Link','Review Date','Notes'],...docs.map(d=>[d.document_code,d.title,d.document_type,d.department||'',d.owner_name||'',d.version,d.status,d.confidentiality,d.storage_url||'',d.review_date||'',d.notes||''])];
@@ -130,7 +117,7 @@ export default function DocumentManagement() {
 
   const overdue = tasks.filter(t=>t.due_date && t.due_date < new Date().toISOString().slice(0,10) && t.progress!=='Completed').length;
   return <section className="panel teacher-panel isomo-dms">
-    <div className="panel-head"><div><div className="eyebrow dark">TEACHER-ONLY · LIVE WORKSPACE</div><h2><Archive size={21}/> Document Management System</h2><p>Register, locate, review and track ISOMO documents. Changes sync live for authorised teachers.</p></div><button className="btn outline" onClick={()=>load().then(()=>setMessage('Register refreshed.')).catch((e:any)=>setMessage(e.message))}><RefreshCw size={14}/> Refresh</button></div>
+    <div className="panel-head"><div><div className="eyebrow dark">TEACHER-ONLY · LIVE WORKSPACE</div><h2><Archive size={21}/> Document Management System</h2><p>Register, locate, review and track ISOMO documents. The register refreshes automatically for authorised staff.</p></div><button className="btn outline" onClick={()=>load().then(()=>setMessage('Register refreshed.')).catch((e:any)=>setMessage(e.message))}><RefreshCw size={14}/> Refresh</button></div>
     <div className="stats-grid dms-stats">
       <div className="stat-card"><div className="stat-icon teal"><FileText/></div><div className="stat-label">Documents</div><div className="stat-value">{docs.length}</div></div>
       <div className="stat-card"><div className="stat-icon gold"><CalendarClock/></div><div className="stat-label">Awaiting review</div><div className="stat-value">{docs.filter(d=>['In Review','Pending Approval'].includes(d.status)).length}</div></div>
@@ -177,6 +164,6 @@ export default function DocumentManagement() {
       {tasks.map(t=><tr key={t.id}><td><strong>{t.action_required}</strong><small>{t.task_code}</small></td><td>{t.document_title||'—'}</td><td>{t.assigned_to||'—'}</td><td>{t.due_date||'—'}</td><td>{t.priority}</td><td><select className={inputClass} value={t.progress} onChange={e=>updateTask(t,e.target.value)}>{taskStatuses.map(v=><option key={v}>{v}</option>)}</select></td><td><button className="btn outline" onClick={()=>deleteTask(t)} aria-label="Delete task"><Trash2 size={14}/></button></td></tr>)}
       {!tasks.length && <tr><td colSpan={7} className="dms-empty">No tasks yet. Add a task to track document work.</td></tr>}
     </tbody></table></div>}
-    <p className="score-disclaimer"><CheckCircle2 size={14}/> Access is enforced by Supabase Row Level Security: only approved teacher and administrator accounts can read or change these records. Documents remain in their secured Drive or file location; this register stores metadata and links.</p>
+    <p className="score-disclaimer"><CheckCircle2 size={14}/> Access is checked on the server for every request. Only approved teachers and administrators can read or change these records. Documents remain in their secured Drive or file location; this register stores metadata and links.</p>
   </section>;
 }
