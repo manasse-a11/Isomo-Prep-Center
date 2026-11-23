@@ -8888,3 +8888,379 @@ html[data-theme="dark"] .ai-score-context p,html[data-theme="dark"] .ai-score-co
 .isomo-focus-panel{position:absolute;right:0;bottom:66px}
 
 ```
+
+
+---
+
+## FILE: `src/lib.ts`
+
+```typescript
+import { createClient } from '@supabase/supabase-js';
+
+const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
+const supabaseKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
+const functionUrl = import.meta.env.VITE_SUPABASE_FUNCTION_URL;
+
+if (!supabaseUrl || !supabaseKey || !functionUrl) {
+  throw new Error('ISOMO is missing its Supabase configuration. Please contact the administrator.');
+}
+
+export const supabase = createClient(supabaseUrl, supabaseKey);
+
+async function request(method: 'GET' | 'POST', path: string, body?: unknown) {
+  const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+  if (sessionError) throw sessionError;
+  if (!session?.access_token) throw new Error('Please sign in to continue.');
+
+  const response = await fetch(functionUrl + path, {
+    method,
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: 'Bearer ' + session.access_token,
+      apikey: supabaseKey,
+    },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.error || 'The request could not be completed.');
+  return { data };
+}
+
+export const api = {
+  get: (path: string) => request('GET', path),
+  post: (path: string, body?: unknown) => request('POST', path, body),
+};
+
+export const auth = {
+  async getUser() {
+    const { data, error } = await supabase.auth.getUser();
+    if (error) throw error;
+    const u = data.user;
+    return u ? {
+      userId: u.id,
+      email: u.email,
+      name: u.user_metadata?.full_name || u.user_metadata?.name || u.email,
+      picture: u.user_metadata?.avatar_url,
+      scope: 'email profile',
+    } : null;
+  },
+  async signInWithGoogle(requestedRole = 'student') {
+    window.localStorage.setItem('isomo_requested_role', requestedRole);
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: { redirectTo: window.location.origin, data: { requested_role: requestedRole }, queryParams: { access_type: 'offline', prompt: 'select_account' } },
+    });
+    if (error) throw error;
+  },
+  async signOut() {
+    const { error } = await supabase.auth.signOut();
+    if (error) throw error;
+  },
+};
+
+```
+
+
+---
+
+## FILE: `src/main.tsx`
+
+```tsx
+import { StrictMode, Component, type ErrorInfo, type ReactNode } from 'react';
+import { createRoot } from 'react-dom/client';
+import App from './App';
+import PWAInstall from './PWAInstall';
+import './index.css';
+
+class AppCrashBoundary extends Component<{ children: ReactNode }, { error: string | null }> {
+  state = { error: null as string | null };
+  static getDerivedStateFromError(error: unknown) {
+    return { error: error instanceof Error ? error.message : String(error) };
+  }
+  componentDidCatch(error: unknown, info: ErrorInfo) {
+    console.error('ISOMO rendering error:', error, info.componentStack);
+  }
+  render() {
+    if (this.state.error) {
+      return <CrashScreen message={this.state.error} />;
+    }
+    return this.props.children;
+  }
+}
+
+function CrashScreen({ message }: { message: string }) {
+  return <main style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', padding: 24, background: '#f5f8fc', color: '#14233b', fontFamily: 'system-ui, sans-serif' }}>
+    <section style={{ maxWidth: 520, background: 'white', padding: 28, borderRadius: 18, boxShadow: '0 12px 45px #14233b18' }}>
+      <h1 style={{ marginTop: 0 }}>ISOMO Prep Center encountered a problem</h1>
+      <p>The app detected an error instead of showing a blank page. Please reload once. If it persists, send this diagnostic message to support.</p>
+      <pre style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', padding: 12, background: '#f1f4f8', borderRadius: 8 }}>{message}</pre>
+      <button onClick={() => location.reload()} style={{ padding: '12px 18px', border: 0, borderRadius: 9, background: '#155eef', color: 'white', fontWeight: 700 }}>Reload app</button>
+    </section>
+  </main>;
+}
+
+window.addEventListener('error', (event) => {
+  console.error('ISOMO window error:', event.error || event.message);
+});
+window.addEventListener('unhandledrejection', (event) => {
+  console.error('ISOMO unhandled promise rejection:', event.reason);
+});
+
+if ('serviceWorker' in navigator && import.meta.env.PROD) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' })
+      .then((registration) => registration.update())
+      .catch((error) => console.error('ISOMO offline support could not be enabled:', error));
+  });
+}
+
+const rootElement = document.getElementById('root');
+if (!rootElement) {
+  document.body.innerHTML = '<main style="font:16px system-ui;padding:24px">ISOMO could not start: the page root is missing. Please reload.</main>';
+} else {
+  try {
+    createRoot(rootElement).render(
+      <StrictMode>
+        <AppCrashBoundary>
+          <>
+            <App />
+            <PWAInstall />
+          </>
+        </AppCrashBoundary>
+      </StrictMode>
+    );
+    window.__ISOMO_APP_STARTED__?.();
+  } catch (error) {
+    console.error('ISOMO startup failure:', error);
+    rootElement.innerHTML = '<main style="font:16px system-ui;padding:24px">ISOMO could not start. Reload the app and try again.</main>';
+  }
+}
+
+```
+
+
+---
+
+## FILE: `tailwind.config.js`
+
+```javascript
+/** @type {import('tailwindcss').Config} */
+export default {
+  content: ['./index.html', './src/**/*.{js,ts,jsx,tsx}'],
+  theme: { extend: {} },
+  plugins: [],
+};
+
+```
+
+
+---
+
+## FILE: `tests/tests.json`
+
+```json
+[
+  {
+    "name": "Choose a guest, student or teacher entry route",
+    "sanity": true,
+    "viewport": "desktop",
+    "covers": [
+      "role-based entry selection",
+      "guest public-library access",
+      "student authentication gate",
+      "teacher-only portal navigation"
+    ],
+    "description": "Verifies the welcome screen offers three access routes and guests cannot enter private tests or teacher management.",
+    "steps": [
+      "Open the app while signed out",
+      "Choose Use without logging in",
+      "Open Learning library",
+      "Attempt to open Skill practice",
+      "Return to the welcome screen and inspect student and teacher sign-in choices"
+    ],
+    "expected": "Guest access exposes public learning resources only; private skill practice and tests require sign-in; teacher management is not exposed to students or guests."
+  },
+  {
+    "name": "Save a student's cohort after account sign-in",
+    "viewport": "mobile",
+    "covers": [
+      "Google and email account sign-in options",
+      "required cohort onboarding",
+      "cohort profile persistence",
+      "student-private learning access"
+    ],
+    "description": "Verifies a newly authenticated student must select one of the supported cohorts before entering the learning workspace.",
+    "steps": [
+      "Sign in or create an account as a student",
+      "Choose Cohort IV in the required cohort step",
+      "Continue to the student learning space",
+      "Refresh the app"
+    ],
+    "expected": "The selected cohort is saved to the signed-in student profile and the student enters the learner workspace without being asked again."
+  },
+  {
+    "name": "Keep the teacher workspace separate and assign learning material",
+    "viewport": "desktop",
+    "covers": [
+      "teacher administrator allowlist",
+      "teacher dashboard isolation",
+      "teacher assignment creation",
+      "cohort-targeted student assignments",
+      "teacher cannot take student tests or use student materials"
+    ],
+    "description": "Verifies only the authorised teacher sees management tools and can publish a cohort-specific HTTPS resource assignment.",
+    "steps": [
+      "Sign in with the authorised teacher account",
+      "Confirm only the management portal is available",
+      "Create a material assignment with title, HTTPS link, description and Cohort II",
+      "Open student test and lesson routes directly"
+    ],
+    "expected": "The teacher can create a Cohort II assignment and manage learner progress; student tests, student lesson navigation and the student resource library are unavailable to the teacher."
+  },
+  {
+    "name": "Open a lesson video and complete scored practice",
+    "viewport": "desktop",
+    "covers": [
+      "Khan Academy-inspired video lesson sequence",
+      "video embedded within learning flow",
+      "YouTube-first DET resource collection across all four skills",
+      "official DET handbook, sample questions, test structure and scoring links",
+      "Arno practice platform and Arno video walkthroughs",
+      "Quill grammar, proofreading, sentence construction and reading evidence resources",
+      "YouTube official and independent DET tutorials",
+      "College Board SAT Reading and Writing, Bluebook and Student Question Bank resources",
+      "scored skill practice",
+      "immediate feedback and mastery guidance"
+    ],
+    "description": "Verifies the learner-facing library presents an embedded instructional video followed by active practice and feedback.",
+    "steps": [
+      "Sign in as a student and complete cohort onboarding",
+      "Open Learning library",
+      "Play the embedded lesson video",
+      "Open Skill practice and complete a task",
+      "Open Mock test and grant browser camera permission",
+      "Begin the mock and confirm the live camera preview appears",
+      "Switch away from the test tab or exit full-screen mode",
+      "Acknowledge the warning and continue answering"
+    ],
+    "expected": "The official DET walkthrough is embedded in the learning flow; the library offers a broad collection of task-specific YouTube tutorials, full courses, mock tests and general English development videos; a completed skill task produces a numerical score with feedback and a next-step recommendation. The mock test displays a live camera preview, warns when the test loses focus or full-screen mode, and continues without cancelling the practice session."
+  },
+  {
+    "name": "Maintain private student records and cohort-scoped assignments",
+    "viewport": "desktop",
+    "covers": [
+      "server-side profile scoping",
+      "student-only assignment retrieval",
+      "teacher-only assignment writes",
+      "existing baseline-midline-endline assessment journey",
+      "private progress and report authorization"
+    ],
+    "description": "Verifies profile and assignment records are scoped to the authenticated learner and existing assessment milestones remain available only to students.",
+    "steps": [
+      "Sign in as Student A and select Cohort I",
+      "Open the assigned materials area",
+      "Sign in as Student B in a separate session and select Cohort VII",
+      "Open the assigned materials area",
+      "Attempt to call the teacher assignment endpoint as a student"
+    ],
+    "expected": "Students receive only assignments for their own cohort; Student A cannot read Student B's profile or progress; students cannot create assignments; the baseline, midline and endline assessment journey remains intact."
+  },
+  {
+    "name": "Teacher opens and exits read-only student preview",
+    "viewport": "mobile",
+    "covers": [
+      "teacher-only view as student control",
+      "learner-facing navigation preview",
+      "read-only preview banner and return control",
+      "preview cannot submit tests or save student scores",
+      "teacher role and management permissions remain intact"
+    ],
+    "description": "Verifies the authorised teacher can inspect the student-facing layout without changing account role or creating learner activity.",
+    "steps": [
+      "Sign in with the authorised teacher account",
+      "Open the teacher management portal",
+      "Select View as a student",
+      "Inspect the student home page and learning library",
+      "Attempt to open a test or submit practice",
+      "Select Return to teacher portal"
+    ],
+    "expected": "The learner-facing experience opens in read-only preview mode; test and practice submissions are blocked; returning restores the teacher management portal and permissions."
+  }
+]
+```
+
+
+---
+
+## FILE: `tsconfig.json`
+
+```json
+{
+  "compilerOptions": {
+    "target": "ES2020",
+    "useDefineForClassFields": true,
+    "lib": ["ES2020", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "skipLibCheck": true,
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
+    "isolatedModules": true,
+    "moduleDetection": "force",
+    "noEmit": true,
+    "jsx": "react-jsx",
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noFallthroughCasesInSwitch": true
+  },
+  "include": ["src"]
+}
+
+```
+
+
+---
+
+## FILE: `vite.config.ts`
+
+```typescript
+import { defineConfig } from 'vite';
+import react from '@vitejs/plugin-react';
+
+export default defineConfig({
+  plugins: [react()],
+  base: './',
+  build: {
+    outDir: process.env.APPDEPLOY_VITE_OUT_DIR || 'dist',
+    sourcemap:
+      process.env.APPDEPLOY_VITE_SOURCEMAP === 'hidden' ? 'hidden' : false,
+    rollupOptions: {
+      maxParallelFileOps: 128,
+    },
+  },
+});
+
+```
+
+
+---
+
+## FILE: `public/icon.svg`
+
+```svg
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <image x="62" y="210" width="900" height="258" preserveAspectRatio="none" xlink:href="data:image/webp;base64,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"/>
+  <text x="512" y="570" text-anchor="middle" fill="#58585a" font-family="Arial, Helvetica, sans-serif" font-size="58" font-weight="700" letter-spacing="1.5">ISOMO PREP CENTER</text>
+</svg>
+```
+
+
+---
+
+## FILE: `public/arcade-assets/.gitkeep`
+
+```text
+
+
+```
