@@ -1794,9 +1794,13 @@ function App() {
       setResult({
         score,
         feedback:
-          score >= 80
-            ? 'Strong accuracy. Keep practising under strict time limits.'
-            : 'Review the explanation, identify the clue you missed, and try a new item.',
+          active.id === 'listen-type'
+            ? (score === 100 ? 'Accurate transcription. Keep practising with varied sentence structures.' : 'Compare your entry with the transcript: ' + active.expected)
+            : active.id === 'read-complete'
+              ? (score === 100 ? 'All missing words are correct.' : 'Correct missing words, in order: ' + active.expected)
+              : score >= 80
+                ? 'Strong accuracy. Keep practising under strict time limits.'
+                : 'Review the explanation, identify the clue you missed, and try a new item.',
         strengths:
           score >= 80
             ? ['Accurate recognition and interpretation.']
@@ -2747,7 +2751,7 @@ function App() {
               </div>
               <h1>Test your readiness.</h1>
               <p>
-                A timed 45-minute adaptive practice session sampled from a 218-item original practice bank across reading, listening, writing and speaking.
+                A timed 45-minute session with 20 questions sampled from an original practice bank across reading, listening, writing and speaking. It is a compact adaptive-style practice simulation, not a full reproduction of the official DET question sequence or item counts.
               </p>
             </div>
             {!mock && !mockDone ? (
