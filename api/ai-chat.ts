@@ -31,16 +31,18 @@ export default async function handler(req: any, res: any) {
     if (!user?.id) return reply(res, 401, { error: 'Your account could not be verified.' });
 
     const functionUrl = process.env.VITE_SUPABASE_FUNCTION_URL;
-    if (functionUrl) {
-      const access = await fetch(functionUrl.replace(/\/$/, '') + '/api/access/status', {
-        headers: { apikey: supabaseAnonKey, Authorization: 'Bearer ' + accessToken },
-      });
-      if (access.ok) {
-        const accessData = await access.json();
-        if (accessData?.status && accessData.status !== 'approved') {
-          return reply(res, 403, { error: 'Study Coach access is available after your ISOMO account is approved.' });
-        }
-      }
+    if (!functionUrl) {
+      return reply(res, 503, { error: 'Study Coach access could not be verified. Please try again later.' });
+    }
+    const access = await fetch(functionUrl.replace(/\/$/, '') + '/api/access/status', {
+      headers: { apikey: supabaseAnonKey, Authorization: 'Bearer ' + accessToken },
+    });
+    if (!access.ok) {
+      return reply(res, 503, { error: 'Study Coach access could not be verified. Please try again later.' });
+    }
+    const accessData = await access.json().catch(() => null);
+    if (accessData?.status !== 'approved') {
+      return reply(res, 403, { error: 'Study Coach access is available after your ISOMO account is approved.' });
     }
 
     if (!geminiKey) {
