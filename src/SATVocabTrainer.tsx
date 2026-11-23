@@ -11,8 +11,14 @@ const shuffleWords = <T,>(items: T[]): T[] => { const result = [...items]; for (
 export default function SATVocabTrainer({ userId, onBack }: { userId: string; onBack: () => void }) {
   const statsKey = 'isomo-sat-vocab-stats-' + (userId || 'guest');
   const wordsKey = 'isomo-sat-vocab-extra-' + (userId || 'guest');
-  const [stats, setStats] = useState<Stats>(() => { try { const saved = JSON.parse(localStorage.getItem(statsKey) || 'null'); return saved ? { ...DEFAULT_STATS, ...saved, missed: Array.isArray(saved.missed) ? saved.missed : [] } : DEFAULT_STATS; } catch { return DEFAULT_STATS; } });
-  const [extra, setExtra] = useState<Word[]>(() => { try { const saved = JSON.parse(localStorage.getItem(wordsKey) || '[]'); return Array.isArray(saved) ? saved : []; } catch { return []; } });
+  const loadStats = (key:string):Stats => { try { const saved=JSON.parse(localStorage.getItem(key)||'null'); return saved ? {...DEFAULT_STATS,...saved,missed:Array.isArray(saved.missed)?saved.missed:[]} : DEFAULT_STATS; } catch { return DEFAULT_STATS; } };
+  const loadExtra = (key:string):Word[] => { try { const saved=JSON.parse(localStorage.getItem(key)||'[]'); return Array.isArray(saved)?saved:[]; } catch { return []; } };
+  const [statsState,setStatsState]=useState<{key:string;value:Stats}>(()=>({key:statsKey,value:loadStats(statsKey)}));
+  const [extraState,setExtraState]=useState<{key:string;value:Word[]}>(()=>({key:wordsKey,value:loadExtra(wordsKey)}));
+  const stats=statsState.key===statsKey?statsState.value:loadStats(statsKey);
+  const extra=extraState.key===wordsKey?extraState.value:loadExtra(wordsKey);
+  const setStats=(update:Stats|((old:Stats)=>Stats))=>setStatsState(current=>{const old=current.key===statsKey?current.value:loadStats(statsKey);return {key:statsKey,value:typeof update==='function'?update(old):update}});
+  const setExtra=(next:Word[])=>setExtraState({key:wordsKey,value:next});
   const words = useMemo(() => { const map = new Map<string, Word>(); [...parseWords(RAW), ...extra].forEach(item => map.set(item.word.toLowerCase(), item)); return [...map.values()].sort((a, b) => a.word.localeCompare(b.word)); }, [extra]);
   const [letter, setLetter] = useState('*');
   const [mode, setMode] = useState<'all' | 'missed'>('all');
@@ -32,8 +38,9 @@ export default function SATVocabTrainer({ userId, onBack }: { userId: string; on
   const [dictionaryLetter, setDictionaryLetter] = useState('*');
   const startedAt = useRef(0);
 
-  useEffect(() => { try { localStorage.setItem(statsKey, JSON.stringify(stats)); } catch {} }, [stats, statsKey]);
-  useEffect(() => { try { localStorage.setItem(wordsKey, JSON.stringify(extra)); } catch {} }, [extra, wordsKey]);
+  useEffect(() => { if(statsState.key===statsKey)try { localStorage.setItem(statsKey, JSON.stringify(statsState.value)); } catch {} }, [statsState, statsKey]);
+  useEffect(() => { if(extraState.key===wordsKey)try { localStorage.setItem(wordsKey, JSON.stringify(extraState.value)); } catch {} }, [extraState, wordsKey]);
+  useEffect(() => { setPhase('idle');setRound([]);setCurrent(null);setIndex(0);setChoices([]);setFeedback(null); }, [userId]);
 
   const showQuestion = useCallback((list: Word[], nextIndex: number) => {
     const word = list[nextIndex];
