@@ -6040,3 +6040,2851 @@ export default function StudySubmission({user,cohort,resourceTitle,resourceUrl,o
 }
 
 ```
+
+
+---
+
+## FILE: `src/TeacherDashboard.tsx`
+
+```tsx
+import { useEffect, useMemo, useState } from 'react';
+import { api } from './lib';
+import DocumentManagement from './DocumentManagement';
+import { Users, Plus, RefreshCw, Download, ShieldCheck, Activity, Target, BookOpen } from 'lucide-react';
+
+type Props = { user: any; progress: Record<string, number>; onViewAsStudent: () => void };
+const ADMIN_EMAIL = 'manasse@icircles.rw';
+const cohorts = ['Cohort I','Cohort II','Cohort III','Cohort IV','Cohort V','Cohort VI','Cohort VII','Isomo Circles','IRIS'];
+const label = (key: string) => key.replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+
+export default function TeacherDashboard({ user, onViewAsStudent }: Props) {
+  const [overview, setOverview] = useState<any>(null);
+  const [selected, setSelected] = useState<any>(null);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState('');
+  const [accessRequests, setAccessRequests] = useState<any[]>([]);
+  const [submissions, setSubmissions] = useState<any[]>([]);
+  const [submissionFeedback, setSubmissionFeedback] = useState<Record<string,string>>({});
+  const [title, setTitle] = useState('');
+  const [url, setUrl] = useState('');
+  const [description, setDescription] = useState('');
+  const [cohort, setCohort] = useState(cohorts[0]);
+  const [announcementTitle, setAnnouncementTitle] = useState('');
+  const [announcementMessage, setAnnouncementMessage] = useState('');
+  const [announcementCohort, setAnnouncementCohort] = useState('');
+  const [cohortFilter, setCohortFilter] = useState('All cohorts');
+  const isAdmin = user?.role === 'admin' || String(user?.email || '').toLowerCase() === ADMIN_EMAIL;
+  const isTeacher = isAdmin || user?.role === 'teacher';
+
+  const loadOverview = async () => {
+    setBusy(true);
+    try { const path = cohortFilter === 'All cohorts' ? '/api/teacher/overview' : '/api/teacher/overview?cohort=' + encodeURIComponent(cohortFilter); const { data } = await api.get(path); setOverview(data); }
+    catch { setMessage('Teacher analytics could not be loaded. Confirm that you are signed in with the authorised teacher account.'); }
+    finally { setBusy(false); }
+  };
+  const loadSubmissions = async () => {
+    if (cohortFilter === 'All cohorts') { setSubmissions([]); return; }
+    try { const { data } = await api.get('/api/study-submissions?cohort=' + encodeURIComponent(cohortFilter)); setSubmissions(data.submissions || []); }
+    catch (error:any) { setMessage(error?.message || 'Practice submissions could not be loaded.'); }
+  };
+  const reviewSubmission = async (submission:any, status:'reviewed'|'needs_revision') => {
+    setBusy(true);
+    try {
+      await api.post('/api/study-submissions/review', { id:submission.id, cohort:cohortFilter, status, teacher_feedback:submissionFeedback[submission.id] || '' });
+      setMessage(status === 'reviewed' ? 'Submission marked as reviewed.' : 'Revision requested. The learner will see the review status.');
+      await loadSubmissions();
+    } catch (error:any) { setMessage(error?.message || 'The submission review could not be saved.'); }
+    finally { setBusy(false); }
+  };
+  const loadAccessRequests = async () => { try { const { data } = await api.get('/api/admin/access-requests'); setAccessRequests(data.requests || []); } catch { setMessage('The access approval list could not be loaded.'); } };
+  const reviewAccess = async (userId: string, decision: 'approved'|'rejected') => { setBusy(true); try { await api.post('/api/admin/access-requests', { userId, decision }); setMessage('Access request ' + decision + '.'); await loadAccessRequests(); } catch (error:any) { setMessage(error?.message || 'The access request could not be updated.'); } finally { setBusy(false); } };
+  useEffect(() => { if (isTeacher && (isAdmin || cohortFilter !== 'All cohorts')) { loadOverview(); if (cohortFilter !== 'All cohorts') loadSubmissions(); else setSubmissions([]); } else { setOverview(null); setSubmissions([]); } if (isAdmin) loadAccessRequests(); }, [user?.userId, isAdmin, isTeacher, cohortFilter]);
+
+  const assignMaterial = async () => {
+    if (!title.trim() || !/^https:\/\//i.test(url.trim())) { setMessage('Enter a material title and a valid HTTPS link.'); return; }
+    setBusy(true); setMessage('');
+    try {
+      await api.post('/api/assignments', { title: title.trim(), url: url.trim(), description: description.trim(), cohort });
+      setTitle(''); setUrl(''); setDescription('');
+      setMessage('Material assigned to ' + cohort + '. Students in that cohort will see it in their learning library.');
+    } catch { setMessage('The material could not be assigned. Check the link and try again.'); }
+    finally { setBusy(false); }
+  };
+  const publishAnnouncement = async () => {
+    if (!announcementTitle.trim() || !announcementMessage.trim()) { setMessage('Enter an announcement title and message.'); return; }
+    setBusy(true);
+    try { await api.post('/api/announcements', { title: announcementTitle.trim(), message: announcementMessage.trim(), cohort: announcementCohort }); setAnnouncementTitle(''); setAnnouncementMessage(''); setMessage('Announcement published successfully.'); }
+    catch (error:any) { setMessage(error?.message || 'Announcement could not be published.'); }
+    finally { setBusy(false); }
+  };
+  const downloadPdf = () => {
+    if (!overview) return;
+    const rows = overview.students.filter((s:any)=>cohortFilter==='All cohorts'||s.cohort===cohortFilter).map((s:any)=>'<tr><td>'+String(s.name||'Student').replace(/[&<>]/g,'')+'</td><td>'+String(s.cohort||'—')+'</td><td>'+s.average+'%</td><td>'+s.practiceCount+'</td><td>'+String(s.growth??'—')+'</td><td>'+String((s.supportNeeds||[]).map((x:any)=>label(x.skill)+' '+x.score+'%').join(', ')||'—')+'</td></tr>').join('');
+    const w=window.open('','_blank'); if(!w){setMessage('Allow pop-ups to create the PDF report.');return;}
+    w.document.write('<html><head><title>ISOMO cohort report</title><style>body{font:12px Arial;padding:28px;color:#183b3b}h1{color:#087f78}table{border-collapse:collapse;width:100%}td,th{border:1px solid #ccd8d5;padding:8px;text-align:left}th{background:#e8f3ef}</style></head><body><h1>ISOMO Academy · DET Prep</h1><h2>Student performance report</h2><p>Generated '+new Date().toLocaleString()+' · '+cohortFilter+'</p><table><thead><tr><th>Student</th><th>Cohort</th><th>Average</th><th>Activities</th><th>Growth</th><th>Support needs</th></tr></thead><tbody>'+rows+'</tbody></table><script>window.onload=()=>window.print()<\/script></body></html>'); w.document.close();
+  };
+  const downloadReport = () => {
+    if (!overview) return;
+    const rows = [['Student','Cohort','Practice average','Practice activities','Growth','Support needs','Baseline','Midline','Endline']];
+    overview.students.filter((s:any)=>cohortFilter==='All cohorts'||s.cohort===cohortFilter).forEach((s: any) => {
+      const scores = Object.fromEntries((s.assessments || []).map((a: any) => [a.stage, a.overall]));
+      rows.push([s.name, s.cohort || '', s.average, s.practiceCount, s.growth ?? 'Not yet available', (s.supportNeeds || []).map((x: any) => label(x.skill) + ': ' + x.score).join('; '), scores.baseline ?? '', scores.midline ?? '', scores.endline ?? '']);
+    });
+    const csv = rows.map(r => r.map(v => '"' + String(v ?? '').replace(/"/g, '""') + '"').join(',')).join('\n');
+    const objectUrl = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    const a = document.createElement('a'); a.href = objectUrl; a.download = 'isomo-student-progress-report.csv'; a.click(); URL.revokeObjectURL(objectUrl);
+  };
+  const participation = useMemo(() => {
+    const activities = overview?.activities || [];
+    return (overview?.students || []).filter((s:any)=>cohortFilter==='All cohorts'||s.cohort===cohortFilter).map((s:any)=>{
+      const own=activities.filter((a:any)=>a.userId===s.userId || a.user_id===s.userId || (a.name&&a.name===s.name));
+      const last=own.reduce((latest:any,a:any)=>!latest||new Date(a.createdAt||a.created_at).getTime()>new Date(latest).getTime()?(a.createdAt||a.created_at):latest,null);
+      const activeDays=new Set(own.map((a:any)=>new Date(a.createdAt||a.created_at||Date.now()).toLocaleDateString('en-CA'))).size;
+      return {...s,last,activeDays,signals:own.length};
+    }).sort((a:any,b:any)=>b.signals-a.signals);
+  },[overview,cohortFilter]);
+  const downloadParticipation = () => {
+    const rows=[['Student','Cohort','Recent activity signals','Distinct active days in loaded activity','Last recorded activity'],...participation.map((s:any)=>[s.name||'Student',s.cohort||'',s.signals,s.activeDays,s.last?new Date(s.last).toLocaleString():'No recent activity'])];
+    const csv=rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\n');
+    const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='isomo-class-participation.csv';a.click();URL.revokeObjectURL(url);
+  };
+  const summary = useMemo(() => {
+    const students = overview?.students || [];
+    return { students: students.length, active: students.filter((s: any) => s.practiceCount > 0).length, support: students.filter((s: any) => (s.supportNeeds || []).length > 0).length, assessments: overview?.assessments?.length || 0 };
+  }, [overview]);
+
+  if (!isTeacher) return <div className="page narrow"><div className="panel teacher-panel"><h2>Teacher access is restricted</h2><p>This management portal is available only to approved ISOMO teachers.</p></div></div>;
+  return <div className="page">
+    <div className="page-intro"><div className="eyebrow dark">RESTRICTED · TEACHER MANAGEMENT</div><h1>ISOMO management portal.</h1><p>Manage cohorts, monitor student growth, identify support needs and assign learning materials. This account is for teaching and administration—not student tests or lessons.</p><button className="btn primary" onClick={onViewAsStudent}>View as a student <Users size={15}/></button><p className="score-disclaimer">Opens a read-only preview of the learner experience. It does not switch your account role or let you submit student tests.</p></div>
+    {isAdmin && <section className="panel access-requests-panel"><div className="section-heading"><div><div className="eyebrow dark">ADMINISTRATOR CONTROL</div><h2>Account approval requests</h2><p>Only your administrator account can approve or reject new logins.</p></div><button className="btn outline" onClick={loadAccessRequests}><RefreshCw size={14}/> Refresh</button></div>{accessRequests.length === 0 ? <p>No account requests yet.</p> : <div className="access-request-list">{accessRequests.map((r:any)=><div className="access-request-row" key={r.user_id}><div><strong>{r.email}</strong><span>{String(r.requested_role).toUpperCase()} · {new Date(r.created_at).toLocaleString()}</span></div><span className={'access-status '+r.status}>{r.status}</span>{r.status === 'pending' && <div className="access-actions"><button className="btn primary" disabled={busy} onClick={()=>reviewAccess(r.user_id,'approved')}>Approve</button><button className="btn outline" disabled={busy} onClick={()=>reviewAccess(r.user_id,'rejected')}>Reject</button></div>}</div>)}</div>}</section>}
+    <section className="panel teacher-panel submission-review-panel">
+      <div className="panel-head"><div><div className="eyebrow dark">INDIVIDUAL SCHOLAR SUBMISSIONS</div><h3>45-minute practice evidence</h3><p>Submissions are private to the scholar and authorised teachers. Select one cohort to review its learners separately.</p></div><button className="btn outline" onClick={loadSubmissions} disabled={busy || cohortFilter === 'All cohorts'}><RefreshCw size={14}/> Refresh</button></div>
+      {cohortFilter === 'All cohorts' ? <p>Select a specific cohort in the cohort filter to view its submissions.</p> : submissions.length ? <div className="submission-review-list">{submissions.map((s:any)=><article className="submission-review-item" key={s.id}>
+        <div className="submission-review-heading"><div><strong>{s.student_name || 'Scholar'}</strong><span>{s.cohort} · {s.skill} · {s.practice_minutes} minutes</span></div><span className={'access-status '+(s.status==='reviewed'?'approved':s.status==='needs_revision'?'pending':'')}>{s.status.replace('_',' ')}</span></div>
+        <p><strong>Lesson:</strong> {s.resource_title || 'Skill practice'}{s.resource_url ? <> · <a href={s.resource_url} target="_blank" rel="noreferrer">Open lesson</a></> : null}</p>
+        {s.reflection && <p>{s.reflection}</p>}
+        {s.screenshot_url && <a href={s.screenshot_url} target="_blank" rel="noreferrer" className="submission-evidence-link">View private screenshot evidence ↗</a>}
+        <small>Submitted {new Date(s.submitted_at).toLocaleString()}</small>
+        <textarea className="teacher-input" rows={2} value={submissionFeedback[s.id] ?? s.teacher_feedback ?? ''} onChange={e=>setSubmissionFeedback(p=>({...p,[s.id]:e.target.value}))} placeholder="Feedback for this scholar (optional)"/>
+        <div className="access-actions"><button className="btn primary" disabled={busy} onClick={()=>reviewSubmission(s,'reviewed')}>Mark reviewed</button><button className="btn outline" disabled={busy} onClick={()=>reviewSubmission(s,'needs_revision')}>Request revision</button></div>
+      </article>)}</div> : <p>No submissions have been received for {cohortFilter} yet.</p>}
+    </section>
+    <DocumentManagement />
+    <div className="stats-grid">
+      <div className="stat-card"><div className="stat-icon teal"><Users/></div><div className="stat-label">Student accounts with records</div><div className="stat-value">{summary.students}</div></div>
+      <div className="stat-card"><div className="stat-icon gold"><Activity/></div><div className="stat-label">Recorded app activities</div><div className="stat-value">{overview?.activityCount || 0}</div></div>
+      <div className="stat-card"><div className="stat-icon purple"><Target/></div><div className="stat-label">Assessment submissions</div><div className="stat-value">{summary.assessments}</div></div>
+    </div>
+    {message && <div className="note-box">{message}</div>}
+    <div className="panel teacher-panel"><div className="panel-head"><div><div className="eyebrow dark">WHOLE-APP OVERSIGHT</div><h3>Student growth and support tracker</h3></div><div><button className="btn outline" onClick={loadOverview} disabled={busy || (!isAdmin && cohortFilter === 'All cohorts')}><RefreshCw size={14}/> Refresh</button> <select className="teacher-input" value={cohortFilter} onChange={e=>setCohortFilter(e.target.value)}><option>All cohorts</option>{cohorts.map(x=><option key={x}>{x}</option>)}</select> <button className="btn outline" onClick={downloadPdf} disabled={!overview}><Download size={14}/> PDF</button> <button className="btn primary" onClick={downloadReport} disabled={!overview}><Download size={14}/> Excel / CSV</button></div></div>
+      <p className="score-disclaimer"><ShieldCheck size={14}/> Teacher-only view. Student records are retrieved through server-side administrator permission checks.</p>
+      {!isAdmin && cohortFilter === 'All cohorts' ? <p>Select one cohort in the filter to view its learners separately.</p> : overview?.students?.length ? <div className="class-list">{overview.students.map((s: any) => <div className="class-row" key={s.userId}><div style={{flex:1,minWidth:0}}><strong>{s.name || 'Student'} · {s.cohort || 'Cohort not selected'}</strong><span>Practice average: {s.average}% · Activities: {s.practiceCount} · {s.assessments?.length || 0} milestone tests</span><div className="mini-track"><span style={{width:s.average+'%'}}/></div><div className="support-chips">{(s.supportNeeds || []).length ? s.supportNeeds.map((x: any) => <span key={x.skill}>{label(x.skill)} · {x.score}%</span>) : <span>No low-scoring skill flagged yet</span>}</div></div><div style={{textAlign:'right'}}><strong>{s.growth === null ? '—' : (s.growth > 0 ? '+' : '') + s.growth}</strong><span>Growth pts</span><button className="btn outline" onClick={() => setSelected(selected?.userId === s.userId ? null : s)}>{selected?.userId === s.userId ? 'Close' : 'Details'}</button></div></div>)}</div> : <p>{busy ? 'Loading student records…' : 'No student activity has been recorded yet.'}</p>}
+      {selected && <div className="note-box"><strong>{selected.name} · individual support plan</strong><p>Cohort: {selected.cohort || 'Not selected'}</p><p>Skill scores: {Object.entries(selected.skills || {}).map(([k,v]) => label(k)+': '+v+'%').join(' · ') || 'No skill practice scores yet'}</p><p>Priority support: {(selected.supportNeeds || []).map((x: any) => label(x.skill)+' ('+x.score+'%)').join(', ') || 'Continue monitoring progress.'}</p><p>Assessment growth: {selected.assessments?.map((a: any) => a.stage+': '+a.overall+'/160').join(' → ') || 'Complete the baseline assessment first.'}</p><p>Suggested action: assign a focused video or reading, add a guided practice task, then compare the learner's next scored attempt.</p></div>}
+    </div>
+    <div className="panel teacher-panel"><div className="panel-head"><div><div className="eyebrow dark">LIVE ACTIVITY FEED</div><h3>Recent app activity</h3></div><span className="estimate-pill">{overview?.activities?.length || 0} EVENTS</span></div>{overview?.activities?.length ? <div className="class-list">{overview.activities.slice(0,30).map((a: any) => <div className="class-row" key={a.id}><div><strong>{a.name || 'Student'} · {label(a.activityType)}</strong><span>{label(a.skill || a.details || 'App activity')} {a.score !== null && a.score !== undefined ? '· '+a.score+'%' : ''}</span></div><span>{a.createdAt ? new Date(a.createdAt).toLocaleString() : ''}</span></div>)}</div> : <p>No activity events yet.</p>}</div>
+    <div className="panel teacher-panel"><div className="panel-head"><div><div className="eyebrow dark">CLASS PARTICIPATION</div><h3>Recent learning engagement</h3></div><button className="btn outline" onClick={downloadParticipation} disabled={!overview}><Download size={14}/> Export participation CSV</button></div><p className="score-disclaimer">Participation signals are derived from recorded app activity events. This is an engagement view, not a formal attendance register; activity history shown here depends on the records returned by the platform.</p>{participation.length?<div className="class-list">{participation.map((s:any)=><div className="class-row" key={s.userId}><div><strong>{s.name||'Student'} · {s.cohort||'No cohort'}</strong><span>{s.signals} recent activity signals · {s.activeDays} distinct active days in the loaded records</span></div><span>{s.last?new Date(s.last).toLocaleString():'No recent activity'}</span></div>)}</div>:<p>Participation records will appear when students use learning activities.</p>}</div>
+    <div className="panel teacher-panel"><div className="panel-head"><div><div className="eyebrow dark">ASSESSMENT REPORTS</div><h3>Baseline · Midline · Endline</h3></div></div>{overview?.assessments?.length ? <div className="class-list">{overview.assessments.slice(0,50).map((a: any) => <div className="class-row" key={a.id}><div><strong>{a.name} · {label(a.stage)}</strong><span>Overall {a.overall}/160 · R {a.reading} · L {a.listening} · W {a.writing} · S {a.speaking}</span><span>{(a.recommendations || []).join(' · ')}</span></div><span>{new Date(a.createdAt).toLocaleDateString()}</span></div>)}</div> : <p>Milestone reports will appear as students complete each assessment.</p>}</div>
+    <div className="panel teacher-panel"><div className="eyebrow dark">TEACHING RESOURCES</div><h2><BookOpen size={20}/> Assign additional materials</h2><p>Publish a reading, listening task, video lesson or other HTTPS resource to one cohort. Students see only materials assigned to their selected cohort.</p><div className="teacher-grid"><input className="teacher-input" value={title} onChange={e=>setTitle(e.target.value)} placeholder="Material title"/><select className="teacher-input" value={cohort} onChange={e=>setCohort(e.target.value)}>{cohorts.map(x=><option key={x}>{x}</option>)}</select><input className="teacher-input" value={url} onChange={e=>setUrl(e.target.value)} placeholder="https:// resource link"/><input className="teacher-input" value={description} onChange={e=>setDescription(e.target.value)} placeholder="What should students learn or do?"/></div><button className="btn primary" disabled={busy || !title.trim() || !url.trim()} onClick={assignMaterial}><Plus size={15}/> Assign material</button></div>
+    {isAdmin && <div className="panel teacher-panel"><div className="eyebrow dark">SCHOOL-WIDE COMMUNICATION</div><h3>Publish a student announcement</h3><p>Share deadlines, study guidance or important updates with all students or a selected cohort.</p><div className="teacher-grid"><input className="teacher-input" value={announcementTitle} onChange={e=>setAnnouncementTitle(e.target.value)} placeholder="Announcement title"/><select className="teacher-input" value={announcementCohort} onChange={e=>setAnnouncementCohort(e.target.value)}><option value="">All cohorts</option>{cohorts.map(x=><option key={x}>{x}</option>)}</select><textarea className="teacher-input" value={announcementMessage} onChange={e=>setAnnouncementMessage(e.target.value)} placeholder="Write your announcement..." rows={3}/></div><button className="btn primary" disabled={busy||!announcementTitle.trim()||!announcementMessage.trim()} onClick={publishAnnouncement}><Plus size={15}/> Publish announcement</button></div>}
+  </div>;
+}
+
+```
+
+
+---
+
+## FILE: `src/TetrisGame.tsx`
+
+```tsx
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
+import { ArrowLeft, Pause, Play, RotateCw, RotateCcw, Check, Undo2, Volume2, VolumeX, Sparkles, Trophy, HelpCircle, X, Palette } from 'lucide-react';
+
+type Cell = string | null;
+type Shape = number[][];
+type Piece = { id: number; shape: Shape; color: string; type: string };
+type Snapshot = { board: Cell[][]; score: number; placed: number; pieces: Piece[]; combo: number };
+type Theme = { name:string; bg:string; board:string; cell:string; line:string; accent:string; muted:string; colors:string[] };
+const SIZE = 10;
+const SHAPES: Record<string, Shape> = {
+  I:[[1,1,1,1]], O:[[1,1],[1,1]], T:[[0,1,0],[1,1,1]], S:[[0,1,1],[1,1,0]],
+  Z:[[1,1,0],[0,1,1]], J:[[1,0,0],[1,1,1]], L:[[0,0,1],[1,1,1]],
+  DOT:[[1]], DUO:[[1,1]], TRIO:[[1,1,1]], V:[[1,0],[1,1]], BIG:[[1,1],[1,1],[1,1]]
+};
+const THEMES: Theme[] = [
+  {name:'Midnight',bg:'#0b1220',board:'#111c30',cell:'#1b2940',line:'#2b3b55',accent:'#7c9cff',muted:'#9eacc2',colors:['#38bdf8','#a78bfa','#4ade80','#fb7185','#facc15','#fb923c','#60a5fa']},
+  {name:'Aurora',bg:'#071d24',board:'#0c2930',cell:'#153943',line:'#24505a',accent:'#5eead4',muted:'#9ac7c8',colors:['#2dd4bf','#a3e635','#67e8f9','#c4b5fd','#f0abfc','#bef264','#5eead4']},
+  {name:'Sunset',bg:'#281426',board:'#3a1d31',cell:'#4b2940',line:'#70405c',accent:'#fb9a77',muted:'#d6a5b9',colors:['#fb7185','#fda4af','#fdba74','#f9a8d4','#c4b5fd','#facc15','#fb923c']},
+  {name:'Classic',bg:'#17202a',board:'#202b36',cell:'#2d3946',line:'#435262',accent:'#f6c85f',muted:'#bdc7d2',colors:['#38bdf8','#facc15','#a78bfa','#4ade80','#fb7185','#60a5fa','#fb923c']}
+];
+const emptyBoard = (): Cell[][] => Array.from({length:SIZE},()=>Array<Cell>(SIZE).fill(null));
+const randomPiece = (id:number, theme:Theme):Piece => {
+  const keys=Object.keys(SHAPES), type=keys[Math.floor(Math.random()*keys.length)];
+  return {id,type,shape:SHAPES[type],color:theme.colors[Math.floor(Math.random()*theme.colors.length)]};
+};
+const fits = (board:Cell[][],shape:Shape,x:number,y:number) => shape.every((row,dy)=>row.every((v,dx)=>!v||(x+dx>=0&&x+dx<SIZE&&y+dy>=0&&y+dy<SIZE&&!board[y+dy][x+dx])));
+const stat: CSSProperties = {background:'var(--game-card)',border:'1px solid var(--game-line)',borderRadius:14,padding:'10px 14px',minWidth:82,textAlign:'center'};
+export default function TetrisGame({userId,onBack,onStudySkill}:{userId:string;onBack:()=>void;onStudySkill:(skill:string)=>void}) {
+  const [board,setBoard]=useState<Cell[][]>(emptyBoard);
+  const [pieces,setPieces]=useState<Piece[]>(()=>Array.from({length:3},(_,i)=>randomPiece(i,THEMES[0])));
+  const [selected,setSelected]=useState<number|null>(null);
+  const [score,setScore]=useState(0),[placed,setPlaced]=useState(0),[combo,setCombo]=useState(0);
+  const [paused,setPaused]=useState(false),[over,setOver]=useState(false),[help,setHelp]=useState(false);
+  const [themeIndex,setThemeIndex]=useState(0),[sound,setSound]=useState(true);
+  const [clearing,setClearing]=useState<string[]>([]),[celebrate,setCelebrate]=useState(false);
+  const [notice,setNotice]=useState('Choose one of your three pieces and place it anywhere on the board.');
+  const [best,setBest]=useState(()=>Number(localStorage.getItem('isomo_tetris_best_'+userId)||0));
+  const [preview,setPreview]=useState<{x:number;y:number}|null>(null);
+  const history=useRef<Snapshot[]>([]),boardRef=useRef<HTMLDivElement|null>(null),dragRef=useRef<{pointerId:number;index:number;grabX:number;grabY:number}|null>(null),hoverRef=useRef<{x:number;y:number}|null>(null),audioRef=useRef<AudioContext|null>(null),pieceId=useRef(3);
+  const theme=THEMES[themeIndex];
+  const css={'--game-bg':theme.bg,'--game-board':theme.board,'--game-cell':theme.cell,'--game-line':theme.line,'--game-accent':theme.accent,'--game-muted':theme.muted,'--game-card':themeIndex===2?'#4a2940':themeIndex===1?'#10313a':themeIndex===3?'#263441':'#17243a','--game-text':'#f4f7fb'} as CSSProperties;
+  const feedback=useCallback((kind:'place'|'clear'|'error'='place')=>{
+    if(typeof navigator!=='undefined'&&'vibrate'in navigator)navigator.vibrate(kind==='clear'?[25,35,55]:kind==='place'?12:30);
+    if(!sound)return;
+    try{const AC=window.AudioContext||(window as any).webkitAudioContext;if(!AC)return;const ctx=audioRef.current??new AC();audioRef.current=ctx;const osc=ctx.createOscillator(),gain=ctx.createGain();osc.type='sine';osc.frequency.value=kind==='clear'?kind==='place'?740:520:kind==='place'?520:150;gain.gain.setValueAtTime(.0001,ctx.currentTime);gain.gain.exponentialRampToValueAtTime(kind==='clear'?.075:.045,ctx.currentTime+.012);gain.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+(kind==='clear'?.28:.12));osc.connect(gain);gain.connect(ctx.destination);osc.start();osc.stop(ctx.currentTime+(kind==='clear'?.3:.14));}catch{}
+  },[sound]);
+  const updateBest=useCallback((n:number)=>setBest(old=>{const v=Math.max(old,n);localStorage.setItem('isomo_tetris_best_'+userId,String(v));return v;}),[userId]);
+  const canPlaceAny=(b:Cell[][],list:Piece[])=>list.some(p=>p.shape.some((row,y)=>row.some((v,x)=>v&&Array.from({length:SIZE},(_,r)=>r).some(r=>Array.from({length:SIZE},(_,c)=>c).some(c=>fits(b,p.shape,c-x,r-y))))));
+  const placePiece=useCallback((index:number,x:number,y:number)=>{
+    if(paused||over||clearing.length)return;
+    const p=pieces[index];if(!p)return;
+    if(!fits(board,p.shape,x,y)){feedback('error');setNotice('That space is occupied. Try another position.');return;}
+    history.current=[...history.current.slice(-29),{board:board.map(r=>[...r]),score,placed,pieces:pieces.map(v=>({...v})),combo}];
+    const merged=board.map(r=>[...r]);
+    p.shape.forEach((row,dy)=>row.forEach((v,dx)=>{if(v)merged[y+dy][x+dx]=p.color;}));
+    const fullRows=merged.map((r,i)=>r.every(Boolean)?i:-1).filter(i=>i>=0);
+    const fullCols=Array.from({length:SIZE},(_,c)=>c).filter(c=>merged.every(r=>r[c]));
+    const cleared=new Set<string>();
+    fullRows.forEach(r=>Array.from({length:SIZE},(_,c)=>cleared.add(r+','+c)));
+    fullCols.forEach(c=>Array.from({length:SIZE},(_,r)=>cleared.add(r+','+c)));
+    const lines=fullRows.length+fullCols.length, cellsCleared=cleared.size;
+    const nextCombo=lines?combo+1:0, gained=p.shape.flat().filter(Boolean).length*5+(lines?lines*100+Math.max(0,lines-1)*50+(combo?combo*40:0):0);
+    const nextScore=score+gained,nextPlaced=placed+1;
+    const remaining=pieces.filter((_,i)=>i!==index);
+    let nextPieces=remaining;
+    if(remaining.length===0)nextPieces=Array.from({length:3},()=>randomPiece(pieceId.current++,theme));
+    setScore(nextScore);setPlaced(nextPlaced);setCombo(nextCombo);setSelected(null);setPreview(null);updateBest(nextScore);
+    if(lines){
+      setClearing([...cleared]);setCelebrate(true);setThemeIndex(v=>(v+1)%THEMES.length);feedback('clear');
+      setNotice('Amazing! '+lines+' line'+(lines>1?'s':'')+' cleared together'+(nextCombo>1?' · '+nextCombo+'× combo':'')+'!');
+      window.setTimeout(()=>{
+        const clean=merged.map((row,r)=>row.map((cell,c)=>cleared.has(r+','+c)?null:cell));
+        const recolored=clean.map((row,r)=>row.map((cell,c)=>cell?THEMES[(themeIndex+1)%THEMES.length].colors[(r*3+c+nextPlaced)%THEMES[(themeIndex+1)%THEMES.length].colors.length]:null));
+        setBoard(recolored);setClearing([]);setCelebrate(false);
+        if(!canPlaceAny(recolored,nextPieces)){setOver(true);setNotice('No more pieces fit. Excellent build!');}
+      },360);
+    }else{
+      setBoard(merged);feedback('place');setNotice('Nice placement. Complete a full row or column to clear it.');
+      if(!canPlaceAny(merged,nextPieces)){setOver(true);setNotice('No more pieces fit. Excellent build!');}
+    }
+    setPieces(nextPieces);
+  },[paused,over,clearing.length,pieces,board,score,placed,combo,feedback,updateBest,theme,themeIndex]);
+  const reset=()=>{history.current=[];pieceId.current=3;setBoard(emptyBoard());setPieces(Array.from({length:3},(_,i)=>randomPiece(i,theme)));setScore(0);setPlaced(0);setCombo(0);setSelected(null);setOver(false);setPaused(false);setClearing([]);setCelebrate(false);setNotice('New board ready. Choose any of your three pieces.');};
+  const undo=()=>{if(paused||over||clearing.length||!history.current.length)return;const prev=history.current.pop()!;setBoard(prev.board);setScore(prev.score);setPlaced(prev.placed);setPieces(prev.pieces);setCombo(prev.combo);setOver(false);setSelected(null);setNotice('Last move undone.');feedback('place');};
+  const rotateSelected=()=>{if(selected===null||paused||over)return;const p=pieces[selected];if(!p)return;const rotated=p.shape[0].map((_,i)=>p.shape.map(row=>row[i]).reverse());setPieces(list=>list.map((v,i)=>i===selected?{...v,shape:rotated}:v));setNotice('Piece rotated. Place it wherever it fits.');};
+  const targetFromPointer=(clientX:number,clientY:number,grabX:number,grabY:number)=>{
+    const el=boardRef.current;if(!el)return null;const rect=el.getBoundingClientRect(),cellW=(rect.width-14-((SIZE-1)*3))/SIZE,cellH=(rect.height-14-((SIZE-1)*3))/SIZE;
+    const x=Math.floor((clientX-rect.left-7)/ (cellW+3))-grabX,y=Math.floor((clientY-rect.top-7)/(cellH+3))-grabY;
+    return {x,y};
+  };
+  const onPieceDown=(e:ReactPointerEvent<HTMLDivElement>,index:number,dx:number,dy:number)=>{
+    if(paused||over||clearing.length)return;e.preventDefault();setSelected(index);dragRef.current={pointerId:e.pointerId,index,grabX:dx,grabY:dy};hoverRef.current=null;e.currentTarget.setPointerCapture(e.pointerId);
+  };
+  const onPieceMove=(e:ReactPointerEvent<HTMLDivElement>)=>{const d=dragRef.current;if(!d||d.pointerId!==e.pointerId)return;e.preventDefault();const pos=targetFromPointer(e.clientX,e.clientY,d.grabX,d.grabY);if(pos){hoverRef.current=pos;setPreview(pos);}};
+  const onPieceUp=(e:ReactPointerEvent<HTMLDivElement>)=>{const d=dragRef.current;if(!d||d.pointerId!==e.pointerId)return;dragRef.current=null;if(e.currentTarget.hasPointerCapture(e.pointerId))e.currentTarget.releasePointerCapture(e.pointerId);const pos=hoverRef.current;hoverRef.current=null;setPreview(null);if(pos)placePiece(d.index,pos.x,pos.y);};
+  const onPieceCancel=(e:ReactPointerEvent<HTMLDivElement>)=>{if(dragRef.current?.pointerId===e.pointerId){dragRef.current=null;hoverRef.current=null;setPreview(null);setNotice('Move cancelled. Your piece is still available.');}};
+  const onBoardTap=(e:ReactPointerEvent<HTMLDivElement>)=>{if(selected===null||paused||over||clearing.length)return;const p=pieces[selected];if(!p)return;const pos=targetFromPointer(e.clientX,e.clientY,0,0);if(pos)placePiece(selected,pos.x,pos.y);};
+  const display=useMemo(()=>{const grid=board.map(r=>[...r]);if(preview&&selected!==null&&pieces[selected]){const p=pieces[selected];p.shape.forEach((row,dy)=>row.forEach((v,dx)=>{if(v&&preview.y+dy>=0&&preview.y+dy<SIZE&&preview.x+dx>=0&&preview.x+dx<SIZE&&grid[preview.y+dy][preview.x+dx]===null)grid[preview.y+dy][preview.x+dx]='preview';}));}return grid;},[board,preview,selected,pieces]);
+  useEffect(()=>{const key=(e:KeyboardEvent)=>{if(e.key==='Escape')setPaused(v=>!v);if(e.key==='z'||e.key==='Z')undo();if((e.key==='r'||e.key==='R')&&selected!==null)rotateSelected();};window.addEventListener('keydown',key);return()=>window.removeEventListener('keydown',key);});
+  return <div className="page arcade-page" style={css}>
+    <style>{`
+      .isomo-game{max-width:980px;margin:0 auto;color:var(--game-text);background:linear-gradient(145deg,var(--game-bg),color-mix(in srgb,var(--game-bg),var(--game-accent) 15%));border:1px solid var(--game-line);border-radius:24px;padding:clamp(14px,3vw,26px);box-shadow:0 22px 65px #0002;transition:background .35s ease}
+      .isomo-game button:focus-visible{outline:3px solid var(--game-accent);outline-offset:3px}.isomo-game button:active{transform:scale(.97)}
+      .isomo-game .game-board{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:3px;width:min(88vw,430px);aspect-ratio:1;background:var(--game-board);padding:7px;border:1px solid var(--game-line);border-radius:17px;box-shadow:0 15px 40px #0005;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+      .isomo-game .game-cell{min-width:0;min-height:0;border-radius:4px;transition:background .2s ease,box-shadow .2s ease,transform .2s ease}.isomo-game .game-cell.preview{background:#ffffff75!important;border:1px dashed #fff!important;box-shadow:0 0 12px #fff8}
+      .isomo-game .game-cell.clearing{animation:blast .36s ease both}
+      @keyframes blast{0%{transform:scale(1);filter:brightness(1)}45%{transform:scale(.82);filter:brightness(2.3)}100%{transform:scale(.2);opacity:0}}
+      .isomo-game .piece-tray{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:16px}
+      .isomo-game .piece-card{min-height:106px;border:1px solid var(--game-line);background:var(--game-card);border-radius:16px;padding:10px;display:grid;place-items:center;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;transition:transform .16s,border-color .16s,background .3s}
+      .isomo-game .piece-card.selected{border:2px solid var(--game-accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--game-accent),transparent 75%);transform:translateY(-3px)}
+      .isomo-game .piece-card:active{cursor:grabbing}.isomo-game .piece-cell{width:clamp(15px,4vw,23px);aspect-ratio:1;border-radius:5px;box-shadow:inset 0 0 5px #ffffff55}
+      .isomo-game .game-card{background:var(--game-card);border:1px solid var(--game-line);border-radius:16px;padding:14px}
+      .isomo-game .game-btn{border:1px solid var(--game-line);border-radius:13px;background:var(--game-card);color:var(--game-text);padding:11px 13px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:7px;font-weight:750;cursor:pointer}
+      .isomo-game .game-primary{background:var(--game-accent);color:#07111e;border-color:transparent}.isomo-game .game-muted{color:var(--game-muted)}
+      .isomo-game select{background:var(--game-card);color:var(--game-text);border:1px solid var(--game-line);border-radius:11px;padding:9px}
+      .isomo-game .celebrate{animation:celebrate .55s ease}@keyframes celebrate{0%{filter:brightness(1)}35%{filter:brightness(1.7) saturate(1.5)}100%{filter:brightness(1)}}
+      @media(max-width:620px){.isomo-game .game-layout{gap:14px!important}.isomo-game .game-side{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}.isomo-game .piece-tray{gap:7px}.isomo-game .piece-card{min-height:90px;padding:6px}}
+      @media(prefers-reduced-motion:reduce){.isomo-game *, .isomo-game *:before{animation:none!important;transition:none!important}}
+    `}</style>
+    <div className="arcade-top" style={{marginBottom:16}}><button className="btn outline" onClick={onBack}><ArrowLeft size={16}/> Back</button><div><span>ISOMO ACADEMY · ARCADE</span><h1>ISOMO BLOCK BLAST</h1><p>Fit pieces, clear rows and columns, build combos.</p></div><div style={{display:'flex',gap:8,flexWrap:'wrap'}}><span style={stat}>🏆 Best<br/><b>{best}</b></span><span style={stat}>⭐ Score<br/><b>{score}</b></span></div></div>
+    <section className={'isomo-game '+(celebrate?'celebrate':'')}>
+      <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:12,flexWrap:'wrap',marginBottom:16}}>
+        <div><div style={{fontSize:12,fontWeight:850,letterSpacing:1.3,color:'var(--game-accent)'}}>BLOCK PUZZLE · {placed} PIECES PLACED</div><h2 style={{fontSize:'clamp(19px,3vw,25px)',margin:'5px 0'}}>Clear the board. Chase a combo!</h2><p className="game-muted" style={{margin:0,fontSize:13}}>Place pieces anywhere they fit. Complete rows and columns to blast them away.</p></div>
+        <div style={{display:'flex',gap:7,flexWrap:'wrap',alignItems:'center'}}><label className="game-muted" htmlFor="game-theme"><Palette size={16}/><span className="sr-only">Theme</span></label><select id="game-theme" value={themeIndex} onChange={e=>setThemeIndex(Number(e.target.value))} aria-label="Choose game theme">{THEMES.map((t,i)=><option value={i} key={t.name}>{t.name}</option>)}</select><button className="game-btn" onClick={()=>setSound(v=>!v)} aria-label={sound?'Mute game sounds':'Enable game sounds'}>{sound?<Volume2 size={17}/>:<VolumeX size={17}/>}</button><button className="game-btn" onClick={()=>setHelp(true)} aria-label="How to play"><HelpCircle size={17}/></button></div>
+      </div>
+      <div className="game-layout" style={{display:'flex',justifyContent:'center',alignItems:'flex-start',gap:22,flexWrap:'wrap'}}>
+        <div style={{position:'relative'}}>
+          <div ref={boardRef} onPointerDown={onBoardTap} role="grid" aria-label="10 by 10 block puzzle board. Select a piece then tap a position, or drag a piece from the tray." className="game-board">
+            {display.flatMap((row,y)=>row.map((cell,x)=><div role="gridcell" aria-label={cell&&cell!=='preview'?'Occupied block':'Empty cell'} key={y+'-'+x} className={'game-cell '+(cell==='preview'?'preview':'')+' '+(clearing.includes(y+','+x)?'clearing':'')} style={{background:cell==='preview'?'#ffffff75':cell||'var(--game-cell)',border:cell?'1px solid #ffffff65':'1px solid var(--game-line)',boxShadow:cell&&cell!=='preview'?'inset 0 0 9px #ffffff35':'none'}}/>))}
+          </div>
+          {(paused||over)&&<div style={{position:'absolute',inset:0,display:'grid',placeContent:'center',textAlign:'center',background:'#07101deF',color:'white',borderRadius:17,padding:20,zIndex:2}}><Sparkles size={28} style={{margin:'0 auto 8px',color:'var(--game-accent)'}}/><h2 style={{margin:'0 0 8px'}}>{over?'Board complete!':'Game paused'}</h2><p>{over?'You placed '+placed+' pieces and scored '+score+'.':'Your board is safe. Resume whenever you are ready.'}</p><button className="game-btn game-primary" onClick={over?reset:()=>setPaused(false)}>{over?'Play again':'Resume'}</button></div>}
+          <div className="piece-tray">{pieces.map((p,index)=><div key={p.id} className={'piece-card '+(selected===index?'selected':'')} onClick={()=>setSelected(index)} onPointerDown={e=>{const hit=(e.target as HTMLElement).closest('[data-piece-cell]') as HTMLElement|null;const dx=hit?Number(hit.dataset.x):Math.floor(p.shape[0].length/2);const dy=hit?Number(hit.dataset.y):Math.floor(p.shape.length/2);onPieceDown(e,index,dx,dy);}} onPointerMove={onPieceMove} onPointerUp={onPieceUp} onPointerCancel={onPieceCancel} aria-label={'Select or drag piece '+(index+1)}>{p.shape.map((row,r)=><div key={r} style={{display:'flex',gap:3,justifyContent:'center'}}>{row.map((v,c)=><span key={c} data-piece-cell data-x={c} data-y={r} className="piece-cell" style={{background:v?p.color:'transparent',boxShadow:v?'inset 0 0 5px #ffffff55':'none'}}/>)}</div>)}</div>)}</div>
+          <p className="game-muted" style={{textAlign:'center',fontSize:12,margin:'8px 0 0'}}>Drag a piece onto the board, or tap a piece then tap its starting cell.</p>
+        </div>
+        <div className="game-side" style={{display:'grid',gap:10,minWidth:145,maxWidth:190}}>
+          <div className="game-card"><div className="game-muted" style={{fontSize:12}}>SCORE</div><div style={{fontSize:27,fontWeight:900}}>{score}</div></div>
+          <div className="game-card"><div className="game-muted" style={{fontSize:12}}>BEST SCORE</div><div style={{fontSize:25,fontWeight:900}}>{best}</div></div>
+          <div className="game-card"><div className="game-muted" style={{fontSize:12}}>COMBO</div><div style={{fontSize:25,fontWeight:900,color:'var(--game-accent)'}}>{combo?combo+'×':'—'}</div></div>
+          <button className="game-btn" onClick={()=>setPaused(v=>!v)}>{paused?<Play size={17}/>:<Pause size={17}/>} {paused?'Resume':'Pause'}</button>
+          <button className="game-btn" onClick={rotateSelected} disabled={selected===null} style={{opacity:selected===null ? 0.45 : 1}}><RotateCw size={17}/> Rotate</button>
+          <button className="game-btn" onClick={undo} disabled={!history.current.length||paused||over||!!clearing.length} style={{opacity:history.current.length&&!paused&&!over&&!clearing.length?1:.45}}><Undo2 size={17}/> Undo</button>
+          <button className="game-btn" onClick={reset}><RotateCcw size={17}/> New game</button>
+        </div>
+      </div>
+      <div aria-live="polite" className="game-muted" style={{textAlign:'center',fontSize:13,minHeight:22,marginTop:14}}>{notice}</div>
+      <div style={{display:'flex',gap:8,justifyContent:'center',flexWrap:'wrap',marginTop:10}}><button className="btn outline" onClick={()=>onStudySkill('Vocabulary')}>Practise vocabulary</button><button className="btn outline" onClick={()=>{setOver(true);updateBest(score);setNotice('Game finished. Great work!');}}>Finish game</button></div>
+      <p className="game-muted" style={{fontSize:12,textAlign:'center',margin:'14px 0 0'}}>Tip: plan ahead. Clearing several rows or columns in one move earns a bigger score and combo.</p>
+    </section>
+    {help&&<div role="dialog" aria-modal="true" aria-labelledby="game-help-title" style={{position:'fixed',inset:0,zIndex:1000,background:'#020817bb',display:'grid',placeItems:'center',padding:18}} onPointerDown={e=>{if(e.target===e.currentTarget)setHelp(false);}}><div style={{background:'var(--surface,#fff)',color:'var(--text,#172b3a)',borderRadius:20,padding:22,maxWidth:440,width:'100%',boxShadow:'0 24px 80px #0006'}}><div style={{display:'flex',justifyContent:'space-between',alignItems:'center'}}><h2 id="game-help-title" style={{margin:0}}>How to play</h2><button className="game-btn" onClick={()=>setHelp(false)} aria-label="Close help"><X size={18}/></button></div><ul style={{lineHeight:1.8,paddingLeft:20}}><li>You get three different pieces at a time. Drag any piece onto an empty area.</li><li>You can also tap a piece, then tap the board where its top-left corner should go.</li><li>Fill an entire horizontal row or vertical column to clear it.</li><li>Rows and columns completed by the same move clear together for a bigger score.</li><li>Every clear triggers a bright color burst and changes the board theme. Consecutive clears build combos.</li><li>Rotate a selected piece, undo a move, or change the theme whenever you like.</li></ul><button className="game-btn game-primary" style={{width:'100%'}} onClick={()=>setHelp(false)}>Let’s play</button></div></div>}
+  </div>;
+}
+
+```
+
+
+---
+
+## FILE: `src/WaterSort.tsx`
+
+```tsx
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { ArrowLeft, RotateCcw, Undo2, Lightbulb, Volume2, VolumeX, Pause, Play, HelpCircle, X } from 'lucide-react';
+type Tubes=string[][];
+const CAP=4, COLORS=['#ff5c7a','#35b8ef','#ffc83d','#9874ed','#43c98a','#ff914d','#e96acb','#9bcf39','#4778ed','#ef795f','#26c6b8','#b77a48'];
+const NAMES=['Rose','Sky','Sunshine','Violet','Mint','Peach','Orchid','Lime','Blue','Coral','Turquoise','Caramel'];
+const colourCount=(level:number)=>Math.min(COLORS.length,5+Math.floor((level-1)/2));
+const copy=(t:Tubes):Tubes=>t.map(x=>[...x]);
+const run=(x:string[])=>{let n=1;for(let i=x.length-2;i>=0&&x[i]===x[x.length-1];i--)n++;return x.length?n:0;};
+const valid=(t:Tubes,a:number,b:number)=>a!==b&&t[a].length>0&&t[b].length<CAP&&(!t[b].length||t[a][t[a].length-1]===t[b][t[b].length-1]);
+const complete=(t:Tubes)=>t.every(x=>!x.length||(x.length===CAP&&x.every(v=>v===x[0])));
+function puzzle(level:number){
+ const count=colourCount(level);
+ const t:Tubes=Array.from({length:count+2},(_,i)=>i<count?Array(CAP).fill(COLORS[i]):[]);
+ // Scramble a solved board only with moves whose exact reverse remains legal.
+ // This guarantees that every generated board has a known solution.
+ const target=22+level*8;
+ let lastFrom=-1,made=0,attempts=0;
+ while(made<target&&attempts<target*30){
+  attempts++;
+  const options:{a:number;b:number;max:number}[]=[];
+  for(let a=0;a<t.length;a++){
+   const length=run(t[a]);
+   const reversibleMax=length===t[a].length?length:length-1;
+   if(reversibleMax<1)continue;
+   for(let b=0;b<t.length;b++){
+    if(!valid(t,a,b)||b===lastFrom)continue;
+    const max=Math.min(reversibleMax,3,CAP-t[b].length);
+    if(max>0)options.push({a,b,max});
+   }
+  }
+  if(!options.length)break;
+  const move=options[Math.floor(Math.random()*options.length)];
+  const n=1+Math.floor(Math.random()*move.max);
+  const colour=t[move.a][t[move.a].length-1];
+  for(let k=0;k<n;k++)t[move.a].pop();
+  for(let k=0;k<n;k++)t[move.b].push(colour);
+  lastFrom=move.a;
+  made++;
+ }
+ return t;
+}
+export default function WaterSort({onBack}:{onBack:()=>void}){
+ const [level,setLevel]=useState(1),[tubes,setTubes]=useState<Tubes>(()=>puzzle(1)),[selected,setSelected]=useState<number|null>(null),[moves,setMoves]=useState(0),[history,setHistory]=useState<Tubes[]>([]),[paused,setPaused]=useState(false),[won,setWon]=useState(false),[help,setHelp]=useState(false),[sound,setSound]=useState(true),[hint,setHint]=useState<[number,number]|null>(null),[pouring,setPouring]=useState<number|null>(null);
+ const names=useMemo(()=>new Map(COLORS.map((c,i)=>[c,NAMES[i]])),[]);
+ const play=useCallback((ok=true)=>{if(ok&&typeof navigator!=='undefined'&&navigator.vibrate)navigator.vibrate(16);if(!sound)return;try{const C=window.AudioContext||(window as any).webkitAudioContext,ctx=new C(),o=ctx.createOscillator(),g=ctx.createGain();o.type='sine';o.frequency.value=ok?620:260;g.gain.setValueAtTime(.0001,ctx.currentTime);g.gain.exponentialRampToValueAtTime(.04,ctx.currentTime+.015);g.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+.16);o.connect(g);g.connect(ctx.destination);o.start();o.stop(ctx.currentTime+.17);o.onended=()=>ctx.close();}catch{}},[sound]);
+ const pour=useCallback((a:number,b:number)=>{if(!valid(tubes,a,b))return false;const t=copy(tubes),n=Math.min(run(t[a]),CAP-t[b].length),c=t[a][t[a].length-1];for(let i=0;i<n;i++)t[a].pop();for(let i=0;i<n;i++)t[b].push(c);setHistory(h=>[...h.slice(-39),copy(tubes)]);setTubes(t);setMoves(m=>m+1);setSelected(null);setHint(null);setPouring(b);window.setTimeout(()=>setPouring(null),350);play();return true;},[tubes,play]);
+ const tap=(i:number)=>{if(paused||won)return;if(selected===null){if(tubes[i].length)setSelected(i);return;}if(selected===i){setSelected(null);return;}if(!pour(selected,i)){if(tubes[i].length)setSelected(i);else{setSelected(null);play(false);}}};
+ const restart=()=>{setTubes(puzzle(level));setMoves(0);setHistory([]);setSelected(null);setHint(null);setPaused(false);setWon(false);};
+ const undo=()=>{if(!history.length||paused||won)return;setTubes(copy(history[history.length-1]));setHistory(h=>h.slice(0,-1));setMoves(m=>Math.max(0,m-1));setSelected(null);setHint(null);};
+ const showHint=()=>{for(let a=0;a<tubes.length;a++)for(let b=0;b<tubes.length;b++)if(valid(tubes,a,b)){setHint([a,b]);setSelected(a);return;}};
+ useEffect(()=>{if(complete(tubes)&&!won){setWon(true);setSelected(null);play();}},[tubes,won,play]);
+ const next=()=>{const l=level+1;setLevel(l);setTubes(puzzle(l));setMoves(0);setHistory([]);setSelected(null);setHint(null);setWon(false);};
+ const count=colourCount(level);
+ return <div className="page arcade-page"><style>{`
+ .water-game{max-width:980px;margin:auto;padding:clamp(14px,3vw,26px);border-radius:28px;color:#26364b;background:linear-gradient(145deg,#f5fbff,#e8f4fa 55%,#f7faff);border:1px solid #d5e6ef;box-shadow:0 24px 65px #193c5520}
+ .water-game button{font:inherit}.water-game button:focus-visible{outline:3px solid #ffe58b;outline-offset:4px}
+ .water-top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.water-title{font-size:clamp(23px,5vw,36px);font-weight:1000;text-align:center;text-shadow:0 3px #145078,0 7px 18px #06172a}.water-sub{text-align:center;font-size:11px;letter-spacing:2.4px;color:#bcecff;font-weight:850}
+ .water-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:19px 0}.water-stat{border:1px solid #5797b8;background:linear-gradient(#235879,#173d5b);border-radius:15px;text-align:center;padding:10px}.water-stat small{display:block;color:#b9e7fa;font-size:11px;font-weight:850;letter-spacing:1px}.water-stat b{font-size:25px}
+ .water-stage{min-height:330px;padding:30px 12px 34px;border-radius:22px;background:linear-gradient(155deg,#e7f2f7,#f8fcff 52%,#eaf5fa);border:1px solid #d7e8ef;display:flex;align-items:flex-end;justify-content:center;align-content:center;flex-wrap:wrap;gap:clamp(13px,2.8vw,25px);position:relative;overflow:hidden}
+ .water-tube{height:clamp(142px,23vw,178px);width:clamp(38px,6vw,52px);position:relative;border:3px solid #a9c4d2;border-top:0;border-radius:4px 4px 19px 19px;background:linear-gradient(90deg,#ffffffb8,#ffffff40 38%,#ffffffa0);box-shadow:inset 5px 0 9px #ffffffb0,inset -5px 0 9px #9ab2c044,0 8px 15px #31556a20;cursor:pointer;display:flex;flex-direction:column-reverse;padding:4px 3px 5px;transition:transform .2s,border-color .2s;touch-action:manipulation}
+ .water-tube:before{content:'';position:absolute;top:-4px;left:-4px;right:-4px;height:7px;border:2px solid #9eb9c8;border-radius:8px;background:#ffffffb8}.water-tube.selected{transform:translateY(-15px);border-color:#ffe58b;filter:drop-shadow(0 0 10px #ffe58b99)}.water-tube.hint-source{border-color:#75f0d0;filter:drop-shadow(0 0 10px #75f0d0aa)}.water-tube.pouring{animation:tube-pour .34s ease}
+ @keyframes tube-pour{50%{transform:translateY(-8px) rotate(7deg)}}.water-layer{height:25%;width:100%;flex:none;border-radius:4px;background:linear-gradient(90deg,#ffffff48,transparent 32%,#00000014 85%),var(--liquid);border-top:1px solid #ffffff55;box-shadow:inset 0 3px 5px #ffffff32}
+ .water-btn{border:1px solid #c9dce6;background:linear-gradient(#ffffff,#edf5f9);color:#345269;border-radius:13px;padding:10px 14px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:7px;font-weight:850;cursor:pointer;box-shadow:0 3px 8px #284b5e12}.water-btn:disabled{opacity:.4;cursor:not-allowed}.water-btn.primary{background:linear-gradient(#ffe99b,#ffbf59);color:#3b3440;border-color:#fff0b8}
+ .water-actions{display:flex;justify-content:center;gap:9px;flex-wrap:wrap;margin-top:17px}.water-note{text-align:center;min-height:27px;margin:13px 0 2px;color:#c7efff;font-size:13px;font-weight:750}.water-overlay{position:absolute;inset:0;z-index:3;display:grid;place-items:center;text-align:center;padding:18px;background:#081c31ef;backdrop-filter:blur(6px)}.water-overlay-card{max-width:360px}.water-overlay-card h2{font-size:29px;margin:6px 0}.water-overlay-card p{color:#c4e7f6}
+ @media(max-width:480px){.water-stage{gap:11px;padding:25px 5px;min-height:300px}.water-tube{height:138px;width:36px}.water-stats{gap:5px}.water-stat{padding:8px 4px}.water-stat b{font-size:21px}}
+ @media(prefers-reduced-motion:reduce){.water-game *{animation:none!important;transition:none!important}}
+ `}</style>
+ <section className="water-game">
+  <div className="water-top"><button className="water-btn" onClick={onBack}><ArrowLeft size={17}/> Arcade</button><div><div className="water-title">💧 WATER SORT</div><div className="water-sub">POUR · SORT · RELAX</div></div><div style={{display:'flex',gap:7}}><button className="water-btn" aria-label="Toggle sound" onClick={()=>setSound(v=>!v)}>{sound?<Volume2 size={17}/>:<VolumeX size={17}/>}</button><button className="water-btn" aria-label="How to play" onClick={()=>setHelp(true)}><HelpCircle size={17}/></button></div></div>
+  <div className="water-stats"><div className="water-stat"><small>LEVEL</small><b>{level}</b></div><div className="water-stat"><small>MOVES</small><b>{moves}</b></div><div className="water-stat"><small>COLOURS</small><b>{count}</b></div></div>
+  <div style={{textAlign:'center',fontWeight:850,color:'#55788d',fontSize:13,marginBottom:10}}>Sort each colour into its own tube</div>
+  <div className="water-stage">{tubes.map((tube,i)=><button key={i} className={'water-tube'+(selected===i?' selected':'')+(hint?.[0]===i?' hint-source':'')+(pouring===i?' pouring':'')} onClick={()=>tap(i)} aria-label={'Tube '+(i+1)+', '+tube.length+' layers'+(tube.length?' top colour '+names.get(tube[tube.length-1]):', empty')} aria-pressed={selected===i}>{tube.map((c,j)=><span key={j} className="water-layer" style={{'--liquid':c} as React.CSSProperties}/>)}</button>)}
+   {(paused||won)&&<div className="water-overlay"><div className="water-overlay-card"><div style={{fontSize:54}}>{won?'🏆':'⏸️'}</div><h2>{won?'Beautifully sorted!':'Take a breather'}</h2><p>{won?'Every colour is in its own tube. Ready for a trickier puzzle?':'Your puzzle is paused. Pick up right where you left off.'}</p><button className="water-btn primary" onClick={won?next:()=>setPaused(false)}>{won?'Next level':'Resume'}</button></div></div>}
+  </div>
+  <div className="water-note" aria-live="polite">{hint?'Hint: move the top colour from tube '+(hint[0]+1)+' to tube '+(hint[1]+1)+'.':'Tap a tube to lift it, then tap another tube to pour.'}</div>
+  <div className="water-actions"><button className="water-btn" onClick={undo} disabled={!history.length||paused||won}><Undo2 size={17}/> Undo</button><button className="water-btn" onClick={showHint} disabled={paused||won}><Lightbulb size={17}/> Hint</button><button className="water-btn" onClick={()=>setPaused(v=>!v)} disabled={won}>{paused?<Play size={17}/>:<Pause size={17}/>} {paused?'Resume':'Pause'}</button><button className="water-btn" onClick={restart}><RotateCcw size={17}/> Restart</button></div>
+  <p style={{textAlign:'center',fontSize:12,color:'#7894a5',margin:'16px 0 0'}}>Only matching top colours can be poured together. Each tube holds four layers. Empty tubes are your space to think!</p>
+ </section>
+ {help&&<div role="dialog" aria-modal="true" aria-labelledby="water-help" style={{position:'fixed',inset:0,zIndex:1000,background:'#061426dd',display:'grid',placeItems:'center',padding:18}} onPointerDown={e=>{if(e.target===e.currentTarget)setHelp(false);}}><div style={{maxWidth:420,width:'100%',background:'#f4f9fc',color:'#263f53',border:'1px solid #c7dce7',borderRadius:20,padding:22}}><div style={{display:'flex',justifyContent:'space-between',alignItems:'center'}}><h2 id="water-help">How to play</h2><button className="water-btn" onClick={()=>setHelp(false)}><X size={18}/></button></div><p>Sort the coloured layers so every non-empty tube contains just one colour.</p><ul style={{lineHeight:1.9}}><li>Tap a tube to pick it up, then tap a destination.</li><li>Pour only onto the same top colour or into an empty tube.</li><li>A tube can hold up to four layers.</li><li>Use Undo to reverse a move, or Hint for a suggested pour.</li><li>Complete the puzzle to unlock more colours and tubes.</li></ul><button className="water-btn primary" style={{width:'100%'}} onClick={()=>setHelp(false)}>Let's play!</button></div></div>}
+ </div>;
+}
+```
+
+
+---
+
+## FILE: `src/WordArcade.tsx`
+
+```tsx
+import { useState } from 'react';
+import { ArrowLeft, Candy, Gamepad2, Sparkles, Droplets } from 'lucide-react';
+import TetrisGame from './TetrisGame';
+import CandyMatch from './CandyMatch';
+import WaterSort from './WaterSort';
+
+export default function GameZone({userId,onBack,onStudySkill}:{userId:string;name:string;progress:Record<string,any>;onBack:()=>void;onStudySkill:(skill:string)=>void}) {
+ const [game,setGame]=useState<'menu'|'blocks'|'candy'|'water'>('menu');
+ if(game==='blocks')return <TetrisGame userId={userId} onBack={()=>setGame('menu')} onStudySkill={onStudySkill}/>;
+ if(game==='candy')return <CandyMatch onBack={()=>setGame('menu')}/>;
+ if(game==='water')return <WaterSort onBack={()=>setGame('menu')}/>;
+ return <div className="page arcade-page" style={{maxWidth:980,margin:'0 auto'}}>
+  <div style={{display:'flex',alignItems:'center',gap:12,marginBottom:20}}><button className="btn outline" onClick={onBack}><ArrowLeft size={17}/> Back</button><div><div style={{fontSize:12,fontWeight:850,letterSpacing:1.5,opacity:.7}}>ISOMO ACADEMY · GAME ZONE</div><h1 style={{margin:'3px 0'}}>Game Zone</h1><p style={{margin:0,opacity:.72}}>Choose a game and enjoy a quick brain break.</p></div></div>
+  <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,260px),1fr))',gap:18}}>
+   <button onClick={()=>setGame('blocks')} style={{textAlign:'left',padding:0,border:0,borderRadius:22,overflow:'hidden',cursor:'pointer',background:'linear-gradient(145deg,#152c52,#101827)',color:'white',boxShadow:'0 14px 35px #0002'}}>
+    <div style={{padding:22,minHeight:230,display:'flex',flexDirection:'column',justifyContent:'space-between',background:'radial-gradient(circle at 85% 15%,#436ab8,#152c52 52%,#101827)'}}><div style={{display:'flex',justifyContent:'space-between'}}><span style={{fontWeight:900,letterSpacing:1}}>BLOCK PUZZLE</span><Gamepad2 size={25}/></div><div style={{display:'flex',justifyContent:'center',gap:6,transform:'rotate(-8deg)'}}>{['#38bdf8','#a78bfa','#4ade80','#fb7185'].map((c,i)=><span key={i} style={{width:43,height:43,borderRadius:9,background:c,boxShadow:'inset 0 3px 8px #fff8,0 5px 12px #0004'}}/>)}</div><div><h2 style={{fontSize:26,margin:'0 0 5px'}}>ISOMO Block Blast</h2><p style={{margin:0,color:'#d5e2ff'}}>Fit pieces, clear rows and columns, build combos.</p></div></div><div style={{padding:'13px 22px',fontWeight:850,background:'#0c1729'}}>Play Block Blast →</div>
+   </button>
+   <button onClick={()=>setGame('candy')} style={{textAlign:'left',padding:0,border:0,borderRadius:22,overflow:'hidden',cursor:'pointer',background:'linear-gradient(145deg,#6936a2,#211044)',color:'white',boxShadow:'0 14px 35px #0002'}}>
+    <div style={{padding:22,minHeight:230,display:'flex',flexDirection:'column',justifyContent:'space-between',background:'radial-gradient(circle at 85% 15%,#b477d8,#6936a2 48%,#211044)'}}><div style={{display:'flex',justifyContent:'space-between'}}><span style={{fontWeight:900,letterSpacing:1}}>MATCH THREE</span><Candy size={25}/></div><div style={{display:'flex',justifyContent:'center',gap:10,fontSize:42,filter:'drop-shadow(0 5px 5px #27103b66)'}}><span>🍓</span><span>🍋</span><span>🍇</span><span>🍊</span></div><div><h2 style={{fontSize:26,margin:'0 0 5px'}}>Sweet Match</h2><p style={{margin:0,color:'#f0dcff'}}>Swap colourful sweets, make matches and trigger cascades.</p></div></div><div style={{padding:'13px 22px',fontWeight:850,background:'#35165f'}}>Play Sweet Match →</div>
+   </button>
+
+
+   <button onClick={()=>setGame('water')} style={{textAlign:'left',padding:0,border:0,borderRadius:22,overflow:'hidden',cursor:'pointer',background:'linear-gradient(145deg,#155d82,#0c233d)',color:'white',boxShadow:'0 14px 35px #0002'}}>
+    <div style={{padding:22,minHeight:230,display:'flex',flexDirection:'column',justifyContent:'space-between',background:'radial-gradient(circle at 85% 15%,#48a9ce,#155d82 48%,#0c233d)'}}><div style={{display:'flex',justifyContent:'space-between'}}><span style={{fontWeight:900,letterSpacing:1}}>SORT & RELAX</span><Droplets size={25}/></div><div style={{display:'flex',justifyContent:'center',alignItems:'end',gap:12,height:76}}>{[['#ff6384','#42c7f4','#ffd34e'],['#9b7cff','#53d69a'],['#ff9852','#ed75df','#a8dc55']].map((colors,i)=><div key={i} style={{width:25,height:65,border:'2px solid #d7f4ffbb',borderTop:0,borderRadius:'3px 3px 12px 12px',display:'flex',flexDirection:'column-reverse',padding:2,background:'#ffffff18',boxShadow:'inset 2px 0 5px #fff5'}}>{colors.map((c,j)=><span key={j} style={{height:'25%',background:c,borderRadius:3}}/>)}</div>)}</div><div><h2 style={{fontSize:26,margin:'0 0 5px'}}>Water Sort</h2><p style={{margin:0,color:'#d4f2ff'}}>Pour colourful layers into matching tubes. Relax, plan and solve.</p></div></div><div style={{padding:'13px 22px',fontWeight:850,background:'#0a304a'}}>Play Water Sort →</div>
+   </button>
+  </div>
+  <p style={{textAlign:'center',opacity:.65,fontSize:13,marginTop:20}}><Sparkles size={14} style={{verticalAlign:'middle'}}/> More games and challenges will appear here.</p>
+ </div>;
+}
+
+```
+
+
+---
+
+## FILE: `src/dms.css`
+
+```css
+.isomo-dms{margin:24px 0;border:1px solid #dbe7e6}
+.isomo-dms .panel-head h2{display:flex;align-items:center;gap:9px;margin:7px 0}
+.dms-stats{grid-template-columns:repeat(auto-fit,minmax(130px,1fr));margin:18px 0}
+.dms-toolbar{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin:18px 0}
+.dms-tabs,.dms-actions,.dms-row-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.dms-search{display:flex;align-items:center;gap:8px;border:1px solid #d5dfdf;border-radius:10px;padding:0 11px;background:#fff;min-height:42px}
+.dms-search input{border:0;outline:0;min-width:180px;padding:9px 0;background:transparent;color:#183b3b}
+.dms-form{margin:14px 0;padding:18px;border:1px solid #dce7e6}
+.dms-form h3{margin:0 0 14px}
+.dms-table-wrap{width:100%;overflow-x:auto;border:1px solid #e0e8e7;border-radius:12px}
+.dms-table{width:100%;border-collapse:collapse;min-width:850px;background:#fff;font-size:13px}
+.dms-table th{background:#edf5f3;color:#244746;text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.04em;padding:12px 11px;white-space:nowrap}
+.dms-table td{padding:12px 11px;border-top:1px solid #e8eeee;vertical-align:middle;color:#334b4a}
+.dms-table td strong,.dms-table td small{display:block}
+.dms-table td small{font-size:11px;color:#788987;margin-top:4px}
+.dms-table a{display:inline-flex;align-items:center;gap:5px;color:#087f78;font-weight:650;text-decoration:none}
+.dms-status{display:inline-block;padding:5px 8px;border-radius:20px;background:#edf2f2;color:#435b59;font-size:11px;font-weight:700;white-space:nowrap}
+.dms-status.approved,.dms-status.published{background:#e2f0e8;color:#17633c}
+.dms-status.expired{background:#fce4d6;color:#a13d25}
+.dms-status.in-review,.dms-status.pending-approval{background:#fff2cc;color:#775a12}
+.dms-empty{text-align:center!important;padding:28px!important;color:#73827f!important}
+.dms-row-actions{flex-wrap:nowrap}
+.dms-row-actions .btn{padding:7px 9px;min-height:34px}
+@media(max-width:700px){.dms-toolbar{align-items:stretch}.dms-tabs,.dms-actions{width:100%}.dms-actions>*{flex:1}.dms-search{flex:1}.dms-search input{min-width:0;width:100%}.dms-tabs .btn{flex:1;justify-content:center}.isomo-dms .panel-head{align-items:flex-start}}
+
+```
+
+
+---
+
+## FILE: `src/index.css`
+
+```css
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap');
+:root {
+  font-family: 'DM Sans', sans-serif;
+  color: #1b2a3b;
+  background: #f5f7f8;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  min-width: 320px;
+}
+.entry-screen { min-height: 100vh; display: grid; place-items: center; padding: 24px; background: radial-gradient(circle at top right, #e5eee9, #f5f7f8 55%); }
+.entry-card { width: min(100%, 620px); background: #fff; border: 1px solid #e1e9e8; border-radius: 22px; padding: clamp(24px, 5vw, 48px); box-shadow: 0 22px 70px #19374612; }
+.entry-logo { display: block; width: 190px; max-height: 88px; object-fit: contain; background: #102b3a; border-radius: 10px; padding: 10px; margin-bottom: 30px; }
+.entry-card h1 { font: 800 clamp(27px, 4vw, 36px)/1.2 Manrope; color: #183747; margin: 12px 0; }
+.entry-card > p { color: #6f8187; font-size: 13px; line-height: 1.7; }
+.entry-options { display: grid; gap: 12px; margin: 24px 0; }
+.entry-option { text-align: left; display: grid; gap: 7px; padding: 18px; border: 1px solid #dce7e5; border-radius: 13px; background: #fff; color: #234352; }
+.entry-option:hover { border-color: #d5aa57; background: #fcfaf5; }
+.entry-option strong { font: 800 16px Manrope; }
+.entry-option span { font-size: 12px; line-height: 1.6; color: #71838a; }
+.guest-option { background: #f6f8f7; }
+.entry-card small { color: #87969a; line-height: 1.6; }
+.lesson-pathway { background: #fff; border: 1px solid #e3eaea; border-radius: 16px; padding: 22px; margin: 24px 0; }
+.lesson-pathway h2 { font: 800 21px Manrope; color: #234454; margin: 8px 0; }
+.lesson-pathway p { font-size: 12px; line-height: 1.7; color: #73838a; }
+.lesson-video { position: relative; width: 100%; aspect-ratio: 16/9; overflow: hidden; border-radius: 12px; background: #102b3a; margin-top: 16px; }
+.lesson-video iframe { width: 100%; height: 100%; border: 0; }
+.lesson-steps { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 9px; margin-top: 14px; }
+.lesson-steps span { background: #eff5f2; color: #476c60; border-radius: 9px; padding: 10px; font-size: 11px; }
+@media (max-width: 700px) { .lesson-steps { grid-template-columns: 1fr; } .entry-card { padding: 25px 20px; } }
+button,
+a,
+textarea {
+  font: inherit;
+}
+button {
+  cursor: pointer;
+}
+.shell {
+  min-height: 100vh;
+}
+.sidebar {
+  width: 246px;
+  background: #102b3a;
+  color: #d9e6e8;
+  position: fixed;
+  inset: 0 auto 0 0;
+  padding: 29px 18px;
+  display: flex;
+  flex-direction: column;
+  z-index: 5;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 0 10px 43px;
+  color: #fff;
+}
+.brand-mark,
+.mobile-brand .brand-mark {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: #d6a84e;
+  color: #123344;
+  display: grid;
+  place-items: center;
+  font: 800 25px Manrope;
+}
+.brand strong {
+  display: block;
+  letter-spacing: 2.7px;
+  font: 800 16px Manrope;
+}
+.brand span {
+  display: block;
+  font-size: 9px;
+  letter-spacing: 4px;
+  color: #9db6bc;
+  margin-top: 3px;
+}
+.side-label,
+.eyebrow {
+  font-size: 10px;
+  letter-spacing: 1.7px;
+  font-weight: 700;
+  color: #a6bdc2;
+}
+.side-label {
+  padding: 0 12px 13px;
+}
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  border: 0;
+  background: transparent;
+  color: #b7cbd0;
+  padding: 13px 12px;
+  border-radius: 10px;
+  text-align: left;
+  font-size: 13px;
+  margin: 2px 0;
+}
+.nav-item.selected {
+  background: #214554;
+  color: #fff;
+}
+.nav-item.selected svg {
+  color: #e0b45d;
+}
+.nav-tag {
+  font-size: 9px;
+  background: #315766;
+  border-radius: 20px;
+  padding: 4px 7px;
+  margin-left: auto;
+}
+.sidebar-bottom {
+  margin-top: auto;
+}
+.goal-card {
+  background: #1a3c4b;
+  border: 1px solid #31515d;
+  border-radius: 14px;
+  padding: 16px;
+  margin-bottom: 17px;
+}
+.goal-icon {
+  color: #e1b65e;
+}
+.goal-card strong {
+  display: block;
+  font-size: 12px;
+  margin-top: 10px;
+}
+.goal-number {
+  font: 800 27px Manrope;
+  color: #f0c96e;
+  margin-top: 5px;
+}
+.goal-card p {
+  font-size: 11px;
+  line-height: 1.6;
+  color: #b0c6ca;
+  margin-bottom: 0;
+}
+.side-link {
+  color: #a7bdc1;
+  font-size: 11px;
+  text-decoration: none;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  padding: 0 6px;
+}
+.main {
+  margin-left: 246px;
+  min-height: 100vh;
+}
+.topbar {
+  height: 70px;
+  background: #fff;
+  border-bottom: 1px solid #e8edef;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 4.2%;
+  position: sticky;
+  top: 0;
+  z-index: 4;
+}
+.breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 12px;
+  color: #87959c;
+}
+.breadcrumb b {
+  color: #203545;
+}
+.top-right {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+.streak {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #6f7d82;
+  font-size: 11px;
+}
+.streak svg {
+  color: #d5a449;
+}
+.avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #e4eeeb;
+  color: #315c55;
+  display: grid;
+  place-items: center;
+  font-size: 10px;
+  font-weight: 700;
+}
+.mobile-brand {
+  display: none;
+}
+.page {
+  max-width: 1250px;
+  margin: 0 auto;
+  padding: 35px 4.2% 20px;
+}
+.hero {
+  background: #133545;
+  border-radius: 20px;
+  min-height: 315px;
+  display: flex;
+  position: relative;
+  overflow: hidden;
+  padding: 42px 48px;
+  color: #fff;
+}
+.hero-copy {
+  position: relative;
+  z-index: 2;
+  max-width: 590px;
+}
+.hero .eyebrow {
+  color: #e4bd69;
+}
+.hero .eyebrow span,
+.live-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  background: #e6b85d;
+  border-radius: 50%;
+  margin-right: 7px;
+}
+.hero h1,
+.page-intro h1 {
+  font: 800 clamp(27px, 3.1vw, 40px)/1.18 Manrope;
+  letter-spacing: -1.4px;
+  margin: 17px 0 12px;
+}
+.hero h1 em {
+  font-style: normal;
+  color: #e9c36f;
+}
+.hero-copy > p {
+  font-size: 13px;
+  line-height: 1.8;
+  color: #c4d5d8;
+  max-width: 550px;
+  margin: 0 0 22px;
+}
+.hero-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.btn {
+  border: 0;
+  border-radius: 9px;
+  padding: 12px 17px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  font-size: 12px;
+  font-weight: 700;
+  transition: 0.2s;
+}
+.btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.btn.primary {
+  background: #d9ad58;
+  color: #173342;
+}
+.btn.primary:hover {
+  background: #efc875;
+  transform: translateY(-1px);
+}
+.btn.ghost-light {
+  background: #284c5b;
+  color: #f5f8f8;
+  border: 1px solid #496775;
+}
+.btn.outline {
+  background: #fff;
+  border: 1px solid #dce4e6;
+  color: #365262;
+}
+.btn.danger {
+  background: #fff0ed;
+  color: #b94d3c;
+}
+.btn.full {
+  width: 100%;
+}
+.hero-foot {
+  display: flex;
+  gap: 19px;
+  margin-top: 21px;
+  color: #b8ccce;
+  font-size: 10px;
+}
+.hero-foot span {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.hero-foot svg {
+  color: #d9b15d;
+}
+.hero-art {
+  position: absolute;
+  right: 5%;
+  top: 0;
+  bottom: 0;
+  width: 370px;
+  display: grid;
+  place-items: center;
+}
+.orbit {
+  position: absolute;
+  border: 1px solid #42616b;
+  border-radius: 50%;
+  width: 270px;
+  height: 270px;
+}
+.orbit-two {
+  width: 215px;
+  height: 215px;
+  border-color: #345766;
+}
+.hero-medal {
+  width: 145px;
+  height: 145px;
+  border-radius: 50%;
+  background: #e3b65e;
+  color: #173747;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  box-shadow:
+    0 0 0 13px #d9ad5820,
+    0 20px 55px #071e2c66;
+  z-index: 1;
+}
+.hero-medal strong {
+  font: 800 34px Manrope;
+  margin-top: 2px;
+}
+.hero-medal span {
+  font-size: 8px;
+  letter-spacing: 2px;
+  font-weight: 800;
+}
+.float-card {
+  position: absolute;
+  background: #fff;
+  color: #264251;
+  border-radius: 9px;
+  padding: 10px 13px;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 10px;
+  font-weight: 700;
+  box-shadow: 0 9px 25px #061c2b55;
+}
+.float-card svg {
+  color: #c3943d;
+}
+.card-a {
+  top: 43px;
+  left: 7px;
+}
+.card-b {
+  right: -1px;
+  top: 112px;
+}
+.card-c {
+  bottom: 43px;
+  left: 30px;
+}
+.section-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  margin: 34px 0 15px;
+}
+.eyebrow.dark {
+  color: #87969b;
+  font-size: 9px;
+}
+.section-heading h2,
+.area-heading h2 {
+  font: 800 20px Manrope;
+  margin: 6px 0 0;
+  color: #203849;
+}
+.text-button {
+  background: none;
+  border: 0;
+  color: #507b77;
+  font-size: 11px;
+  font-weight: 700;
+  display: flex;
+  gap: 7px;
+  align-items: center;
+}
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+}
+.stat-card,
+.panel,
+.skill-card,
+.practice-card,
+.result-card {
+  background: #fff;
+  border: 1px solid #e7edef;
+  border-radius: 13px;
+}
+.stat-card {
+  padding: 18px 20px;
+}
+.stat-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  margin-bottom: 12px;
+}
+.stat-icon svg {
+  width: 17px;
+}
+.stat-icon.teal {
+  background: #e6f2ef;
+  color: #46877b;
+}
+.stat-icon.gold {
+  background: #fbf2df;
+  color: #b88c35;
+}
+.stat-icon.purple {
+  background: #f0ebf8;
+  color: #8065a7;
+}
+.stat-label {
+  font-size: 10px;
+  color: #849298;
+}
+.stat-value {
+  font: 800 26px Manrope;
+  margin: 4px 0 10px;
+  color: #1b3545;
+}
+.stat-value small {
+  font: 500 11px 'DM Sans';
+  color: #95a1a5;
+}
+.mini-track {
+  height: 5px;
+  background: #edf1f1;
+  border-radius: 9px;
+  overflow: hidden;
+  flex: 1;
+}
+.mini-track span {
+  height: 100%;
+  display: block;
+  background: #6a9d91;
+  border-radius: 9px;
+}
+.stat-note {
+  font-size: 10px;
+  color: #91a0a4;
+}
+.two-col {
+  display: grid;
+  grid-template-columns: 1.55fr 1fr;
+  gap: 15px;
+  margin-top: 17px;
+}
+.panel {
+  padding: 20px;
+}
+.panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.panel h3 {
+  font: 800 17px Manrope;
+  margin: 5px 0 0;
+  color: #203849;
+}
+.skill-list {
+  margin-top: 12px;
+}
+.skill-row {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  gap: 12px;
+  padding: 11px 0;
+  border: 0;
+  border-top: 1px solid #eff2f2;
+  background: #fff;
+  text-align: left;
+}
+.skill-icon {
+  width: 37px;
+  height: 37px;
+  flex: 0 0 37px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+}
+.skill-icon.reading {
+  background: #e9f2ef;
+  color: #56877b;
+}
+.skill-icon.listening {
+  background: #eaf0f8;
+  color: #607ca4;
+}
+.skill-icon.writing {
+  background: #fbf1df;
+  color: #ae873f;
+}
+.skill-icon.speaking {
+  background: #f1ebf8;
+  color: #8769a9;
+}
+.skill-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 120px;
+}
+.skill-meta strong {
+  font-size: 11px;
+  color: #2a3e4c;
+}
+.skill-meta span {
+  font-size: 9px;
+  color: #9aa6a9;
+}
+.skill-progress {
+  margin-left: auto;
+  width: 100px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.skill-progress small {
+  font-size: 9px;
+  color: #7d8b90;
+}
+.muted {
+  color: #aeb9bb;
+}
+.focus-panel {
+  background: #f0f5f2;
+  border-color: #e1ebe5;
+}
+.focus-panel h3 {
+  font-size: 19px;
+  line-height: 1.35;
+  margin: 13px 0 9px;
+  max-width: 260px;
+}
+.focus-panel > p {
+  font-size: 11px;
+  color: #72837e;
+  line-height: 1.7;
+}
+.focus-stat {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10px;
+  color: #61766f;
+  margin: 23px 0 8px;
+}
+.focus-stat strong {
+  color: #315c50;
+}
+.mini-track.large {
+  height: 7px;
+  margin-bottom: 19px;
+}
+.quote {
+  border-top: 1px solid #dbe7e0;
+  margin-top: 18px;
+  padding-top: 13px;
+  font-size: 10px;
+  color: #71867e;
+  font-style: italic;
+}
+.resource-strip {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  padding: 17px 19px;
+  background: #fff;
+  border: 1px solid #e7edef;
+  border-radius: 13px;
+  margin: 17px 0 25px;
+}
+.resource-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  background: #f8f0df;
+  color: #b88c35;
+  display: grid;
+  place-items: center;
+}
+.resource-strip > div:nth-child(2) {
+  flex: 1;
+}
+.resource-strip strong {
+  font-size: 12px;
+}
+.resource-strip p {
+  font-size: 10px;
+  color: #849297;
+  margin: 4px 0 0;
+}
+.page-intro {
+  margin: 5px 0 25px;
+}
+.page-intro h1 {
+  font-size: 33px;
+  color: #1d3747;
+  margin: 9px 0;
+}
+.page-intro p {
+  color: #7c8c92;
+  font-size: 13px;
+  line-height: 1.7;
+  margin: 0;
+  max-width: 690px;
+}
+.area-heading {
+  display: flex;
+  align-items: baseline;
+  gap: 13px;
+  margin: 26px 0 12px;
+}
+.area-heading h2 {
+  font-size: 17px;
+}
+.area-heading span {
+  font-size: 10px;
+  color: #8d9b9f;
+}
+.skill-cards {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+.skill-card {
+  padding: 16px;
+  text-align: left;
+  transition: 0.18s;
+}
+.skill-card:hover {
+  border-color: #aac8bc;
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px #1c3e4910;
+}
+.skill-card-top {
+  display: flex;
+  justify-content: space-between;
+  margin: 13px 0 7px;
+  font-size: 9px;
+  color: #8d9a9d;
+}
+.skill-card > strong {
+  font: 700 14px Manrope;
+  color: #263e4c;
+}
+.skill-card > p {
+  font-size: 10px;
+  line-height: 1.6;
+  color: #819095;
+  min-height: 33px;
+}
+.skill-card-bottom {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-top: 13px;
+}
+.skill-card-bottom small {
+  font-size: 9px;
+  color: #849298;
+  white-space: nowrap;
+}
+.skill-card-bottom svg {
+  color: #71928a;
+}
+.narrow {
+  max-width: 870px;
+}
+.back-link {
+  border: 0;
+  background: none;
+  color: #63857d;
+  font-size: 11px;
+  margin-bottom: 17px;
+}
+.practice-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 21px;
+}
+.practice-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 13px;
+  background: #e5efeb;
+  color: #4c8175;
+  display: grid;
+  place-items: center;
+}
+.practice-head h1 {
+  font: 800 24px Manrope;
+  margin: 3px 0;
+}
+.practice-head p {
+  font-size: 11px;
+  color: #87959a;
+  margin: 0;
+}
+.time-chip {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: #fff;
+  border: 1px solid #e5ebeb;
+  border-radius: 20px;
+  padding: 8px 11px;
+  font-size: 10px;
+  color: #647a7e;
+  white-space: nowrap;
+}
+.practice-card {
+  padding: 24px;
+}
+.task-label {
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 1.7px;
+  color: #b18a42;
+}
+.practice-card h2 {
+  font: 700 18px Manrope;
+  margin: 8px 0 16px;
+}
+.prompt-box {
+  background: #f5f8f7;
+  border-left: 3px solid #75a194;
+  padding: 16px;
+  border-radius: 0 9px 9px 0;
+  font-size: 13px;
+  line-height: 1.8;
+  color: #344a55;
+  margin: 14px 0 18px;
+}
+.word-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 9px;
+}
+.word-option,
+.option {
+  background: #fff;
+  border: 1px solid #e2e9e9;
+  border-radius: 9px;
+  padding: 12px;
+  text-align: left;
+  font-size: 12px;
+  color: #425761;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.word-option.chosen,
+.option.chosen {
+  border-color: #659889;
+  background: #f0f7f3;
+  color: #315e52;
+}
+.option-list {
+  display: grid;
+  gap: 9px;
+}
+.option {
+  justify-content: flex-start;
+  gap: 12px;
+  line-height: 1.5;
+}
+.option > span {
+  width: 24px;
+  height: 24px;
+  border: 1px solid #dce5e5;
+  border-radius: 7px;
+  display: grid;
+  place-items: center;
+  font-size: 10px;
+  font-weight: 700;
+  flex: 0 0 24px;
+}
+.option.chosen > span {
+  background: #5e8f81;
+  color: white;
+  border-color: #5e8f81;
+}
+.answer-box {
+  width: 100%;
+  min-height: 145px;
+  resize: vertical;
+  border: 1px solid #dfe7e7;
+  border-radius: 10px;
+  padding: 14px;
+  font-size: 13px;
+  line-height: 1.7;
+  color: #263c49;
+  outline: none;
+}
+.answer-box:focus {
+  border-color: #78a396;
+  box-shadow: 0 0 0 3px #6c9e901a;
+}
+.answer-box::placeholder {
+  color: #a7b2b4;
+}
+.audio-play {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: #eaf2ef;
+  border: 0;
+  border-radius: 8px;
+  color: #426e63;
+  padding: 10px 13px;
+  font-size: 11px;
+  font-weight: 700;
+  margin: 5px 0 12px;
+}
+.record-tools {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  margin: 12px 0;
+}
+.record-ready {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: #5c8a79;
+  font-size: 10px;
+}
+.hint {
+  font-size: 10px;
+  color: #87969a;
+}
+.submit-btn {
+  margin-top: 16px;
+}
+.result-card {
+  padding: 23px;
+  margin-top: 17px;
+  border-color: #d9e8df;
+}
+.result-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.result-top h2 {
+  font: 700 19px Manrope;
+  margin: 5px 0;
+}
+.score-circle {
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  background: #e8f2ed;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: #35695b;
+}
+.score-circle strong {
+  font: 800 22px Manrope;
+}
+.score-circle span {
+  font-size: 8px;
+}
+.result-track {
+  height: 7px;
+  background: #edf1ef;
+  border-radius: 8px;
+  margin: 17px 0;
+}
+.result-track span {
+  display: block;
+  height: 100%;
+  background: #6b9b8a;
+  border-radius: 8px;
+}
+.result-card > p {
+  font-size: 12px;
+  line-height: 1.7;
+  color: #62777a;
+}
+.feedback-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin: 17px 0;
+}
+.feedback-grid > div {
+  background: #f7f9f8;
+  border-radius: 9px;
+  padding: 13px;
+}
+.feedback-grid strong {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 10px;
+  color: #436d60;
+}
+.feedback-grid p {
+  font-size: 10px;
+  color: #78888c;
+  line-height: 1.5;
+}
+.score-disclaimer {
+  font-size: 9px !important;
+  color: #9ba7a8 !important;
+}
+.library-feature {
+  background: #163949;
+  border-radius: 16px;
+  padding: 25px;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  color: white;
+  margin: 24px 0;
+}
+.library-feature-icon {
+  width: 58px;
+  height: 58px;
+  border-radius: 15px;
+  background: #e3b65e;
+  color: #173747;
+  display: grid;
+  place-items: center;
+  flex: 0 0 58px;
+}
+.library-feature .eyebrow {
+  color: #e6c16e;
+}
+.library-feature h2 {
+  font: 800 21px Manrope;
+  margin: 7px 0;
+}
+.library-feature p {
+  font-size: 11px;
+  color: #c0d0d3;
+  line-height: 1.6;
+  margin: 0;
+}
+.resource-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+}
+.resource-card {
+  background: white;
+  border: 1px solid #e5ebeb;
+  border-radius: 12px;
+  padding: 16px;
+  text-decoration: none;
+  color: #263d4a;
+  display: flex;
+  flex-direction: column;
+  min-height: 170px;
+  transition: 0.2s;
+}
+.resource-card:hover {
+  border-color: #9cbcaf;
+  transform: translateY(-2px);
+}
+.resource-kind {
+  font-size: 9px;
+  color: #b08740;
+  font-weight: 700;
+  margin-bottom: 13px;
+}
+.resource-card strong {
+  font: 700 13px Manrope;
+  line-height: 1.4;
+}
+.resource-card p {
+  font-size: 10px;
+  line-height: 1.6;
+  color: #819096;
+}
+.resource-open {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: #598176;
+  font-size: 10px;
+  font-weight: 700;
+  margin-top: auto;
+}
+.note-box {
+  background: #f0f5f2;
+  border: 1px solid #e0eae4;
+  border-radius: 11px;
+  padding: 16px 18px;
+  margin: 18px 0;
+}
+.note-box strong {
+  font-size: 11px;
+  color: #3d655a;
+}
+.note-box p {
+  font-size: 10px;
+  line-height: 1.7;
+  color: #758781;
+  margin: 6px 0 0;
+}
+.mock-intro {
+  background: #fff;
+  border: 1px solid #e5ebeb;
+  border-radius: 16px;
+  padding: 28px;
+  text-align: center;
+}
+.mock-clock {
+  width: 115px;
+  height: 115px;
+  border-radius: 50%;
+  background: #eff5f1;
+  color: #4e8274;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 18px;
+}
+.mock-clock strong {
+  font: 800 27px Manrope;
+  margin-top: 4px;
+}
+.mock-clock span {
+  font-size: 8px;
+  letter-spacing: 2px;
+}
+.mock-intro h2 {
+  font: 800 20px Manrope;
+  max-width: 450px;
+  margin: 0 auto 15px;
+}
+.mock-facts {
+  display: flex;
+  justify-content: center;
+  gap: 17px;
+  flex-wrap: wrap;
+  margin: 17px 0;
+}
+.mock-facts span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10px;
+  color: #628077;
+}
+.mock-facts svg {
+  width: 14px;
+  color: #6c9a88;
+}
+.mock-intro > p {
+  font-size: 10px;
+  color: #8b999d;
+  line-height: 1.7;
+  max-width: 560px;
+  margin: 20px auto;
+}
+.mock-intro .btn {
+  max-width: 320px;
+}
+.mock-live {
+  background: #fff;
+  border: 1px solid #e4ebeb;
+  border-radius: 15px;
+  padding: 24px;
+}
+.mock-live-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.live-label {
+  font-size: 9px;
+  letter-spacing: 1.3px;
+  color: #68837a;
+  font-weight: 800;
+}
+.live-dot {
+  background: #65a18d;
+}
+.timer {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font: 800 17px Manrope;
+  color: #203b4a;
+}
+.mock-progress {
+  height: 5px;
+  background: #edf1f1;
+  border-radius: 8px;
+  margin: 15px 0 20px;
+}
+.mock-progress span {
+  height: 100%;
+  display: block;
+  background: #76a292;
+  border-radius: 8px;
+}
+.mock-meta {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 15px;
+}
+.mock-meta span {
+  background: #f0f5f2;
+  color: #628176;
+  border-radius: 20px;
+  padding: 6px 9px;
+  font-size: 9px;
+}
+.mock-live h2 {
+  font: 700 19px/1.5 Manrope;
+  margin: 0 0 18px;
+}
+.mock-answer {
+  margin-top: 7px;
+}
+.mock-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 18px;
+}
+.mock-footer > span {
+  font-size: 10px;
+  color: #88969a;
+}
+.end-early {
+  background: none;
+  border: 0;
+  color: #9a7770;
+  font-size: 10px;
+  margin-top: 18px;
+}
+.results-layout {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+.estimate-pill {
+  background: #f9f1df;
+  color: #a37b32;
+  border-radius: 20px;
+  padding: 6px 9px;
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: 1px;
+}
+.overall-score {
+  text-align: center;
+  padding: 23px 0 17px;
+}
+.overall-score strong {
+  font: 800 54px Manrope;
+  color: #244858;
+}
+.overall-score > span {
+  font-size: 13px;
+  color: #94a0a2;
+}
+.overall-score p {
+  font-size: 10px;
+  color: #8c9a9d;
+}
+.subscore-list {
+  display: grid;
+  gap: 14px;
+  margin-top: 17px;
+}
+.subscore {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.subscore > span {
+  font-size: 10px;
+  color: #64777d;
+  width: 115px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.subscore strong {
+  font-size: 10px;
+  color: #3f6159;
+  width: 25px;
+  text-align: right;
+}
+.empty-state {
+  text-align: center;
+  padding: 35px 10px;
+  color: #6f9285;
+}
+.empty-state h3 {
+  font: 700 16px Manrope;
+  color: #294452;
+}
+.empty-state p {
+  font-size: 11px;
+  color: #87959a;
+  line-height: 1.6;
+}
+.footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 20px 4.2%;
+  border-top: 1px solid #e5ebeb;
+  color: #9aa6a8;
+  font-size: 9px;
+  letter-spacing: 0.4px;
+}
+.footer a {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  color: #67877e;
+  text-decoration: none;
+}
+.notice {
+  position: fixed;
+  z-index: 10;
+  top: 80px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #fff5e6;
+  border: 1px solid #ecd5a9;
+  color: #765c2d;
+  border-radius: 9px;
+  padding: 10px 14px;
+  font-size: 11px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-shadow: 0 8px 25px #142f351c;
+  max-width: 90vw;
+}
+.notice button {
+  border: 0;
+  background: none;
+  color: inherit;
+  display: grid;
+  place-items: center;
+}
+@media (max-width: 1100px) {
+  .hero-art {
+    right: 1%;
+    transform: scale(0.85);
+  }
+  .hero-copy {
+    max-width: 530px;
+  }
+  .resource-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .skill-cards {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+@media (max-width: 780px) {
+  .sidebar {
+    display: none;
+  }
+  .main {
+    margin-left: 0;
+  }
+  .topbar {
+    height: 60px;
+    padding: 0 18px;
+  }
+  .mobile-brand {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    font: 800 12px Manrope;
+    letter-spacing: 1px;
+    color: #183747;
+  }
+  .mobile-brand .brand-mark {
+    width: 30px;
+    height: 30px;
+    font-size: 19px;
+    border-radius: 9px;
+  }
+  .breadcrumb,
+  .streak {
+    display: none;
+  }
+  .page {
+    padding: 24px 17px 15px;
+  }
+  .hero {
+    padding: 28px 23px;
+    min-height: 390px;
+  }
+  .hero-copy {
+    max-width: 100%;
+  }
+  .hero h1 {
+    font-size: 29px;
+  }
+  .hero-copy > p {
+    font-size: 12px;
+    max-width: 100%;
+  }
+  .hero-art {
+    opacity: 0.18;
+    right: -70px;
+    top: 80px;
+    transform: scale(0.75);
+  }
+  .hero-foot {
+    flex-direction: column;
+    gap: 7px;
+  }
+  .section-heading {
+    margin-top: 26px;
+  }
+  .section-heading h2 {
+    font-size: 17px;
+  }
+  .stats-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+  .stat-card:last-child {
+    grid-column: span 2;
+  }
+  .two-col,
+  .results-layout {
+    grid-template-columns: 1fr;
+  }
+  .skill-progress {
+    width: 78px;
+  }
+  .resource-strip {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+  .resource-strip .btn {
+    margin-left: 55px;
+  }
+  .page-intro h1 {
+    font-size: 28px;
+  }
+  .skill-cards {
+    grid-template-columns: 1fr 1fr;
+  }
+  .resource-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+  .footer {
+    padding: 18px;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .practice-head {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+  .practice-head > div:nth-child(2) {
+    flex: 1;
+    min-width: 180px;
+  }
+  .time-chip {
+    margin-left: 60px;
+  }
+  .practice-card {
+    padding: 17px;
+  }
+  .word-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+  .feedback-grid {
+    grid-template-columns: 1fr;
+  }
+  .library-feature {
+    align-items: flex-start;
+    padding: 20px;
+  }
+  .library-feature h2 {
+    font-size: 17px;
+  }
+  .mock-live {
+    padding: 17px;
+  }
+}
+/* Logo contrast refinement: the supplied ISOMO logo is white, so keep it on a deep-teal brand plate. */
+.isomo-logo {
+  display: block;
+  background: #123b45;
+  border: 1px solid #285a5e;
+  border-radius: 12px;
+  padding: 10px 12px;
+  box-shadow: 0 5px 16px #123b4518;
+}
+.entry-logo {
+  background: #123b45;
+  border: 1px solid #285a5e;
+  border-radius: 12px;
+  padding: 12px;
+  box-shadow: 0 6px 18px #123b4520;
+}
+.mobile-logo {
+  width: 124px;
+  height: 48px;
+  padding: 6px 9px;
+  border-radius: 9px;
+}
+.mobile-brand {
+  background: transparent;
+  padding: 0;
+}
+.sidebar .isomo-logo {
+  width: 190px;
+  height: 88px;
+  object-position: center;
+  margin: -10px 0 25px 0;
+}
+@media (max-width: 780px) {
+  .sidebar .isomo-logo { width: 140px; }
+  .mobile-brand { background: transparent; padding: 0; }
+  .mobile-logo { width: 124px; height: 48px; }
+}
+
+@media (max-width: 430px) {
+  .skill-cards,
+  .resource-grid {
+    grid-template-columns: 1fr;
+  }
+  .stats-grid {
+    gap: 8px;
+  }
+  .stat-card {
+    padding: 14px;
+  }
+  .skill-card > p {
+    min-height: 0;
+  }
+  .hero-actions .btn {
+    width: 100%;
+  }
+  .mock-facts {
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+  .subscore > span {
+    width: 88px;
+  }
+  .area-heading {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .time-chip {
+    margin-left: 0;
+  }
+  .footer span:nth-child(2) {
+    display: none;
+  }
+}
+
+/* Isomo Academy visual identity: deep teal, warm gold and calm learning neutrals. */
+.sidebar { background: #123B45; }
+.brand { padding: 0 8px 38px; }
+.isomo-logo { display:block; width:178px; height:82px; object-fit:contain; object-position:left center; margin:-14px 0 22px 3px; }
+.mobile-logo { width:116px; height:46px; margin:0; object-position:center; }
+.mobile-brand { background:#123B45; border-radius:8px; padding:3px 9px; }
+.account-button { border:1px solid #d7e0e2; background:#fff; color:#173a48; border-radius:9px; padding:8px 12px; font-size:11px; font-weight:700; }
+.account-button:disabled { opacity:.5; cursor:wait; }
+.mastery-gate { background:#f1f6f5; color:#34565a; border-left:3px solid #d6a84e; padding:12px 14px; border-radius:8px; font-size:12px; line-height:1.6; margin:16px 0; }
+.teacher-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; margin-bottom:20px; }
+.teacher-panel { padding:24px; margin-bottom:18px; }
+.teacher-panel h2 { display:flex; align-items:center; gap:9px; }
+.teacher-input { width:100%; border:1px solid #dce5e7; border-radius:9px; padding:12px 13px; margin:10px 0 14px; color:#203545; background:#fff; }
+.class-list { display:flex; flex-direction:column; gap:10px; }
+.class-row { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:13px 0; border-bottom:1px solid #e9eff0; }
+.class-row > div { flex:1; min-width:0; }
+.class-row strong,.class-row span { display:block; }
+.class-row span { color:#71838a; font-size:11px; margin-top:5px; }
+.class-row .mini-track { margin-top:9px; max-width:260px; }
+@media (max-width:780px) { .teacher-grid { grid-template-columns:1fr; } .isomo-logo { width:140px; } .mobile-logo { width:116px; } .top-right { gap:8px; } .account-button { padding:7px 8px; font-size:10px; } .class-row { align-items:flex-start; flex-direction:column; } }
+
+/* Bright Isomo-inspired palette: warm light surfaces, vivid gold, fresh teal and coral accents. */
+:root {
+  color: #183b43;
+  background: #fffdf8;
+}
+body, .shell { background: #fffdf8; color: #183b43; }
+.entry-screen {
+  background: radial-gradient(circle at 88% 8%, #ffe9a8 0, transparent 32%), linear-gradient(135deg, #f4fffb, #fff9e9 72%);
+}
+.entry-card { border-color: #f0e5c9; box-shadow: 0 22px 70px #244a4214; }
+.entry-logo { background: #fff; border: 1px solid #edf0e8; }
+.entry-card h1 { color: #173d46; }
+.entry-option { border-color: #e4eee8; color: #214a50; }
+.entry-option:hover { border-color: #e9b93f; background: #fff9e8; }
+.guest-option { background: #f0fbf7; }
+.lesson-pathway { border-color: #e6eee6; background: #fff; }
+.lesson-pathway h2 { color: #1d5351; }
+.lesson-video { background: #183f49; }
+.lesson-steps span { background: #e8f8f2; color: #267467; }
+.sidebar {
+  background: #fffdf7;
+  color: #36545a;
+  border-right: 1px solid #f0e8d6;
+  box-shadow: 5px 0 24px #234a4208;
+}
+.brand { color: #173d46; }
+.brand strong { color: #173d46; }
+.brand span, .side-label, .eyebrow { color: #718b86; }
+.brand-mark, .mobile-brand .brand-mark { background: #f5c84b; color: #173d46; }
+.nav-item { color: #526d70; }
+.nav-item:hover { background: #fff6dc; color: #1c5551; }
+.nav-item.selected { background: #fff0bd; color: #174b4b; }
+.nav-item.selected svg { color: #c58d12; }
+.nav-tag { background: #e2f5ed; color: #267366; }
+.goal-card { background: linear-gradient(145deg, #e6f8ef, #fff2ca); border: 1px solid #d8eadc; color: #1c4e4b; }
+.goal-card p { color: #587b70; }
+.goal-icon, .goal-number { color: #b77e08; }
+.side-link { color: #547b73; }
+.main { background: #fffdf8; }
+.topbar { background: #ffffffed; border-bottom-color: #f0eadc; }
+.breadcrumb { color: #84938e; }
+.breadcrumb b { color: #21464b; }
+.avatar { background: #e2f6ed; color: #237468; }
+.mobile-brand { background: transparent; color: #173d46; }
+.account-button { border-color: #dcebe3; color: #1d5550; }
+.hero {
+  background: linear-gradient(115deg, #ffe18a 0%, #ffd46a 48%, #f6bd4b 100%);
+  color: #173d46;
+  box-shadow: 0 15px 38px #c99a3320;
+}
+.hero .eyebrow { color: #805a0d; }
+.hero .eyebrow span, .live-dot { background: #1e8b78; }
+.hero h1, .hero h1 em { color: #173d46; }
+.hero-copy > p { color: #45645f; }
+.hero-foot { color: #42645d; }
+.hero-foot svg { color: #247c70; }
+.orbit { border-color: #e4ad3d; }
+.orbit-two { border-color: #e8b84f; }
+.hero-medal { background: #fffdf5; color: #1b5a55; box-shadow: 0 0 0 13px #ffffff50, 0 20px 55px #986c2140; }
+.float-card { color: #1d4b4b; box-shadow: 0 9px 25px #76551c24; }
+.float-card svg { color: #d18d10; }
+.btn.primary { background: #1d756b; color: #fff; }
+.btn.primary:hover { background: #155f57; }
+.btn.ghost-light { background: #fff8e8; color: #28514e; border-color: #e9c66f; }
+.btn.outline { border-color: #dce9e3; color: #28665d; }
+.section-heading h2, .area-heading h2, .panel h3 { color: #1c454a; }
+.text-button { color: #238273; }
+.stat-card, .panel, .skill-card, .practice-card, .result-card { border-color: #e9eee5; box-shadow: 0 5px 18px #244a4208; }
+.stat-icon.teal { background: #ddf6ed; color: #168a75; }
+.stat-icon.gold { background: #fff0c7; color: #bd8512; }
+.stat-icon.purple { background: #f1e9ff; color: #8260bd; }
+.stat-value { color: #1b454a; }
+.mini-track span, .result-track span, .mock-progress span { background: #24a18b; }
+.skill-icon.reading { background: #ddf6ed; color: #168a75; }
+.skill-icon.listening { background: #e3f0ff; color: #3f7db8; }
+.skill-icon.writing { background: #fff0c7; color: #b17a0a; }
+.skill-icon.speaking { background: #f1e9ff; color: #8260bd; }
+.focus-panel { background: linear-gradient(140deg, #e1f7ed, #fff5d9); border-color: #dceee1; }
+.focus-panel h3, .focus-stat strong { color: #205a52; }
+.focus-panel > p, .focus-stat, .quote { color: #587b70; }
+.quote { border-top-color: #cfe7d9; }
+.skill-card:hover { border-color: #e8c35f; box-shadow: 0 8px 20px #b88a2415; }
+.practice-icon { background: #ddf6ed; color: #168a75; }
+.task-label, .resource-kind { color: #b17a0a; }
+.prompt-box { background: #f1faf6; border-left-color: #25a18b; color: #31545a; }
+.word-option.chosen, .option.chosen { border-color: #28a18c; background: #e9f8f1; color: #205f54; }
+.option.chosen > span { background: #218b7b; border-color: #218b7b; }
+.answer-box:focus { border-color: #35a18e; box-shadow: 0 0 0 3px #35a18e20; }
+.audio-play { background: #e5f7f0; color: #23786b; }
+.result-card { border-color: #d9eee1; }
+.score-circle, .mock-clock { background: #ddf6ed; color: #167c6c; }
+.result-track { background: #eaf1ec; }
+.feedback-grid > div { background: #f2faf5; }
+.feedback-grid strong { color: #24796c; }
+.library-feature {
+  background: linear-gradient(115deg, #1d776d, #269a83);
+  box-shadow: 0 12px 28px #1d776d20;
+}
+.library-feature-icon { background: #ffdc79; color: #24514c; }
+.library-feature .eyebrow { color: #ffe6a2; }
+.resource-card { border-color: #e5eee7; }
+.resource-card:hover { border-color: #35aa91; }
+.resource-open { color: #218675; }
+.note-box, .focus-panel { background-color: #eff9f2; border-color: #dceee2; }
+.note-box strong { color: #21675b; }
+.mock-intro, .mock-live { border-color: #e7eee6; }
+.mock-clock { background: #e2f7ee; color: #16816f; }
+.mock-facts span, .mock-facts svg { color: #238675; }
+.live-label { color: #238675; }
+.mock-meta span { background: #e7f7ef; color: #287b6d; }
+.timer { color: #1e4d50; }
+.estimate-pill { background: #fff2cc; color: #a5740d; }
+.overall-score strong { color: #1d615b; }
+.empty-state { color: #218675; }
+.empty-state h3 { color: #214b50; }
+.footer { border-top-color: #eee8da; }
+.footer a { color: #218675; }
+.notice { background: #fff4d8; border-color: #f0d58d; color: #795a16; }
+.mastery-gate { background: #eaf8f1; color: #2a6258; border-left-color: #f0bf42; }
+.teacher-panel { border-color: #e7eee5; }
+.teacher-input { border-color: #dcebe3; }
+.class-row { border-bottom-color: #e9efe8; }
+.class-row .mini-track span { background: #27a18a; }
+.camera-prep-note { margin: 18px 0; padding: 16px; border: 1px solid #d9e9df; border-radius: 13px; background: #f0f8f2; color: #315d54; }
+.camera-prep-note strong { display: block; font: 800 14px Manrope; color: #1c5149; }
+.camera-prep-note p { margin: 8px 0; font-size: 12px; line-height: 1.65; }
+.camera-prep-note a { display: inline-flex; align-items: center; gap: 6px; color: #187b6c; font-size: 12px; font-weight: 700; }
+.camera-monitor { display: flex; align-items: center; gap: 14px; padding: 12px; margin-bottom: 20px; border: 1px solid #d9e9df; border-radius: 14px; background: #f5faf6; }
+.camera-preview-frame { width: 156px; aspect-ratio: 4/3; flex: 0 0 auto; overflow: hidden; border-radius: 10px; background: #102b3a; }
+.camera-preview-frame video { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
+.camera-preview-copy { display: grid; gap: 5px; font-size: 12px; color: #54716a; }
+.camera-preview-copy strong { display: flex; align-items: center; gap: 7px; color: #1e6256; }
+.camera-preview-copy small { color: #788d86; }
+.camera-live-dot { width: 8px; height: 8px; display: inline-block; border-radius: 50%; background: #28a879; box-shadow: 0 0 0 4px #28a87920; }
+.integrity-overlay { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 20px; background: #102b3acc; }
+.integrity-dialog { width: min(100%, 460px); padding: 28px; border-radius: 18px; background: #fff; box-shadow: 0 24px 80px #102b3a55; text-align: left; }
+.integrity-icon { width: 38px; height: 38px; display: grid; place-items: center; margin-bottom: 14px; border-radius: 50%; background: #fff1cf; color: #9a6911; font: 800 22px Manrope; }
+.integrity-dialog h2 { margin: 8px 0; color: #183747; font: 800 23px Manrope; }
+.integrity-dialog p { color: #5d7076; font-size: 13px; line-height: 1.7; }
+.integrity-dialog small { display: block; margin: 12px 0 18px; color: #8a7770; font-size: 11px; }
+@media (max-width: 560px) { .camera-monitor { align-items: flex-start; } .camera-preview-frame { width: 112px; } .integrity-dialog { padding: 22px; } }
+@media (max-width: 780px) {
+  .sidebar { display: none; }
+  .mobile-brand { background: transparent; }
+  .hero { background: linear-gradient(135deg, #ffe18a, #f8c75c); }
+}
+
+
+
+/* Profile photo controls */
+.avatar-tools { position: relative; display: inline-flex; align-items: center; }
+.avatar-picker { cursor: pointer; overflow: hidden; padding: 0; border: 2px solid #ffffff; box-shadow: 0 0 0 1px #dce8e2; }
+.avatar-picker img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+.avatar-file-input { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+.avatar-remove { position: absolute; top: -5px; right: -5px; width: 18px; height: 18px; display: grid; place-items: center; padding: 0; border: 1px solid #ffffff; border-radius: 50%; background: #b84c42; color: #ffffff; cursor: pointer; box-shadow: 0 1px 4px #17374733; }
+.avatar-preview-backdrop { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 20px; background: rgba(16, 38, 42, .58); }
+.avatar-preview-card { width: min(100%, 390px); display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 28px; border: 1px solid #e8e2d4; border-radius: 20px; background: #fffdf8; box-shadow: 0 24px 70px #10262a44; text-align: center; }
+.avatar-preview-card h2 { margin: 0; color: #173d46; }
+.avatar-preview-card p { margin: 0; color: #667b78; font-size: 13px; line-height: 1.5; }
+.avatar-preview-image { width: 156px; height: 156px; object-fit: cover; border-radius: 50%; border: 5px solid #e6f1eb; box-shadow: 0 6px 22px #17374720; }
+.avatar-preview-actions { width: 100%; display: flex; justify-content: center; gap: 10px; margin-top: 8px; }
+@media (max-width: 600px) {
+  .avatar-preview-card { padding: 22px; }
+  .avatar-preview-image { width: 132px; height: 132px; }
+}
+
+
+/* Editable account profile */
+.account-actions { display:flex; align-items:center; gap:7px; }
+.profile-editor-card { width:min(100%,440px); display:flex; flex-direction:column; gap:8px; padding:28px; border:1px solid #e8e2d4; border-radius:20px; background:#fffdf8; box-shadow:0 24px 70px #10262a44; }
+.profile-editor-card h2 { margin:0 0 8px; color:#173d46; }
+.profile-field-label { margin-top:4px; color:#526d70; font-size:12px; font-weight:800; }
+.profile-editor-card .teacher-input { margin:0 0 6px; }
+.profile-help { margin:2px 0 8px; color:#718580; font-size:11px; line-height:1.55; }
+@media (max-width:780px) { .account-actions { gap:5px; } .account-actions .account-button { padding:7px 8px; font-size:10px; } }
+
+.access-requests-panel { margin:22px 0; }
+.access-request-list { display:grid; gap:10px; margin-top:16px; }
+.access-request-row { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; padding:13px 15px; border:1px solid #e7e4d9; border-radius:12px; background:#fff; }
+.access-request-row > div:first-child { display:grid; gap:4px; }
+.access-request-row > div:first-child span { color:#72817e; font-size:11px; }
+.access-status { border-radius:99px; padding:5px 10px; background:#f1eee7; color:#586b68; font-size:11px; font-weight:800; text-transform:capitalize; }
+.access-status.pending { background:#fff0cf; color:#8a5a00; }
+.access-status.approved { background:#e1f4e9; color:#17643d; }
+.access-status.rejected { background:#fbe6e4; color:#a33c35; }
+.access-actions { display:flex; gap:7px; }
+.access-actions .btn { padding:7px 11px; font-size:11px; }
+
+
+/* Personal learning goals, score trends and achievement badges */
+.achievement-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:10px; margin-top:14px; }
+.achievement-item { display:flex; align-items:center; gap:10px; padding:12px; border:1px solid #e4ece5; border-radius:13px; background:#fbfdf9; }
+.achievement-item > span { font-size:24px; }
+.achievement-item > div { display:grid; gap:3px; flex:1; min-width:0; }
+.achievement-item strong { color:#214c48; font-size:12px; }
+.achievement-item small { color:#74847d; font-size:10px; line-height:1.4; }
+.achievement-item b { font-size:9px; text-transform:uppercase; letter-spacing:.04em; color:#9a9e94; }
+.achievement-item.earned { border-color:#cce8d8; background:#eff9f2; }
+.achievement-item.earned b { color:#188060; }
+.achievement-item.locked { opacity:.68; }
+.trend-chart { color:#218675; margin-top:12px; }
+.trend-chart svg { display:block; width:100%; height:180px; overflow:visible; }
+.trend-chart svg line { stroke:#dce9e1; stroke-width:1.5; }
+.trend-labels { display:flex; justify-content:space-between; gap:6px; flex-wrap:wrap; color:#71847c; font-size:10px; }
+.trend-labels span { display:grid; gap:3px; }
+.trend-labels b { color:#275e55; }
+@media(max-width:560px){.achievement-grid{grid-template-columns:1fr}.trend-chart svg{height:140px}}
+
+
+/* ISOMO learning toolkit */
+.learning-toolkit .toolkit-feature{display:flex;justify-content:space-between;align-items:center;gap:24px;background:linear-gradient(120deg,#e8f4ef,#fff8e8);border:1px solid #dcebe3;border-radius:18px;padding:25px;margin:18px 0}
+.learning-toolkit .toolkit-feature>div:first-child{max-width:700px}
+.learning-toolkit .toolkit-feature h2{font:800 23px Manrope;color:#1e514a;margin:10px 0}
+.learning-toolkit .toolkit-feature p,.learning-toolkit .panel p{line-height:1.65;color:#70817c;font-size:12px}
+.toolkit-score{min-width:130px;display:grid;text-align:center;color:#315f54}
+.toolkit-score strong{font:800 42px Manrope}.toolkit-score span{font-size:10px}
+.toolkit-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.toolkit-grid .panel{min-width:0}
+.mistake-list{display:grid;gap:10px;max-height:460px;overflow:auto}
+.mistake-card{border:1px solid #e1eae5;border-radius:12px;padding:12px;background:#fbfdfb;display:grid;gap:7px}
+.mistake-card strong{font-size:12px;color:#24594e}
+.mistake-card p{margin:0;color:#344c49}
+.mistake-card small{font-size:10px;color:#788782;overflow-wrap:anywhere}
+.mistake-card .btn{justify-self:start}
+.course-row{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:13px 0;border-bottom:1px solid #e8eeeb}
+.course-row>div{min-width:0}.course-row strong{font-size:12px;color:#28564e}.course-row p{margin:5px 0}.course-row a{font-size:11px;color:#147e73}.course-row label{display:flex;align-items:center;gap:6px;font-size:10px;white-space:nowrap}
+.setting-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid #edf0ee;font-size:12px}
+.setting-row .teacher-input{max-width:190px}
+.access-contrast{background:#fff!important;color:#000!important}
+.access-contrast .panel,.access-contrast .toolkit-feature{border:2px solid #111!important}
+.access-contrast p,.access-contrast small,.access-contrast .eyebrow{color:#222!important}
+@media(max-width:760px){.toolkit-grid{grid-template-columns:1fr}.learning-toolkit .toolkit-feature{align-items:flex-start;flex-direction:column}.toolkit-score{display:flex;align-items:center;gap:10px}.course-row{align-items:flex-start;flex-direction:column}}
+
+
+/* App-wide appearance preference */
+.theme-picker { display:inline-flex; align-items:center; gap:6px; color:#71838a; font-size:10px; white-space:nowrap; }
+.theme-picker select { border:1px solid #dce6e5; border-radius:8px; padding:7px 24px 7px 9px; background:#fff; color:#294653; font:600 11px 'DM Sans',sans-serif; }
+html[data-theme="dark"] { color-scheme:dark; background:#111c24; }
+html[data-theme="dark"] body { background:#111c24; color:#e5edf0; }
+html[data-theme="dark"] .main { background:#111c24; }
+html[data-theme="dark"] .topbar,
+html[data-theme="dark"] .panel,
+html[data-theme="dark"] .stat-card,
+html[data-theme="dark"] .skill-card,
+html[data-theme="dark"] .practice-card,
+html[data-theme="dark"] .result-card,
+html[data-theme="dark"] .resource-strip,
+html[data-theme="dark"] .lesson-pathway,
+html[data-theme="dark"] .entry-card,
+html[data-theme="dark"] .access-request-row,
+html[data-theme="dark"] .profile-editor-card,
+html[data-theme="dark"] .avatar-preview-card,
+html[data-theme="dark"] .integrity-dialog { background:#1b2a35; border-color:#344753; color:#e5edf0; }
+html[data-theme="dark"] .topbar { border-bottom-color:#344753; }
+html[data-theme="dark"] .breadcrumb b,
+html[data-theme="dark"] .section-heading h2,
+html[data-theme="dark"] .area-heading h2,
+html[data-theme="dark"] .panel h3,
+html[data-theme="dark"] .page-intro h1,
+html[data-theme="dark"] .practice-head h1,
+html[data-theme="dark"] .entry-card h1,
+html[data-theme="dark"] .lesson-pathway h2,
+html[data-theme="dark"] .profile-editor-card h2,
+html[data-theme="dark"] .integrity-dialog h2 { color:#edf4f5; }
+html[data-theme="dark"] .page-intro p,
+html[data-theme="dark"] .panel p,
+html[data-theme="dark"] .stat-label,
+html[data-theme="dark"] .stat-note,
+html[data-theme="dark"] .skill-meta span,
+html[data-theme="dark"] .skill-card > p,
+html[data-theme="dark"] .lesson-pathway p,
+html[data-theme="dark"] .entry-card > p { color:#a9bac2; }
+html[data-theme="dark"] .skill-row,
+html[data-theme="dark"] .word-option,
+html[data-theme="dark"] .option,
+html[data-theme="dark"] .answer-box,
+html[data-theme="dark"] .theme-picker select,
+html[data-theme="dark"] .teacher-input,
+html[data-theme="dark"] .profile-editor-card .teacher-input { background:#14232d; border-color:#3a505c; color:#e5edf0; }
+html[data-theme="dark"] .skill-meta strong,
+html[data-theme="dark"] .skill-card > strong,
+html[data-theme="dark"] .stat-value,
+html[data-theme="dark"] .resource-strip strong,
+html[data-theme="dark"] .profile-field-label { color:#e5edf0; }
+html[data-theme="dark"] .focus-panel,
+html[data-theme="dark"] .feedback-grid > div,
+html[data-theme="dark"] .prompt-box,
+html[data-theme="dark"] .mistake-card,
+html[data-theme="dark"] .learning-toolkit .toolkit-feature,
+html[data-theme="dark"] .setting-row,
+html[data-theme="dark"] .achievement-item { background:#203630; border-color:#3b5b50; color:#e5edf0; }
+html[data-theme="dark"] .focus-panel h3,
+html[data-theme="dark"] .mistake-card strong,
+html[data-theme="dark"] .course-row strong,
+html[data-theme="dark"] .achievement-item strong { color:#d7eee4; }
+html[data-theme="dark"] .entry-screen { background:radial-gradient(circle at top right,#1d3938,#111c24 58%); }
+html[data-theme="dark"] .entry-option { background:#1b2a35; border-color:#344753; color:#e5edf0; }
+html[data-theme="dark"] .entry-option span,
+html[data-theme="dark"] .entry-card small { color:#a9bac2; }
+html[data-theme="dark"] .guest-option { background:#20333b; }
+html[data-theme="dark"] .theme-picker { color:#a9bac2; }
+html[data-theme="dark"] .theme-picker select { background:#14232d; border-color:#3a505c; color:#e5edf0; }
+html[data-theme="dark"] .btn.outline { background:#20333d; border-color:#435864; color:#e5edf0; }
+html[data-theme="dark"] .answer-box::placeholder { color:#80939c; }
+@media (max-width:780px) { .theme-picker span { display:none; } .top-right { gap:8px; } }
+
+
+.auth-form { display:flex; flex-direction:column; gap:9px; margin:16px 0; padding:18px; border:1px solid #dbe7df; border-radius:16px; background:rgba(255,255,255,.82); text-align:left; }
+.auth-form .teacher-input { width:100%; box-sizing:border-box; min-height:46px; }
+.auth-mode-switch { display:grid; grid-template-columns:1fr 1fr; gap:6px; padding:4px; margin-bottom:8px; border-radius:12px; background:#edf3ef; }
+.auth-mode-switch button { border:0; border-radius:9px; padding:10px; background:transparent; color:#45605a; font:inherit; font-weight:700; cursor:pointer; }
+.auth-mode-switch button.active { background:#fff; color:#126c62; box-shadow:0 1px 5px rgba(20,50,40,.12); }
+.auth-form .btn { margin-top:8px; }
+html[data-theme="dark"] .auth-form { background:#172832; border-color:#3a505c; }
+html[data-theme="dark"] .auth-mode-switch { background:#20333d; }
+html[data-theme="dark"] .auth-mode-switch button { color:#c0d0d5; }
+html[data-theme="dark"] .auth-mode-switch button.active { background:#314751; color:#fff; }
+
+
+/* ISOMO Academy visual identity refresh — aligned to the public Academy site */
+:root {
+  --isomo-ink: #173b45;
+  --isomo-deep: #123440;
+  --isomo-accent: #e0a83e;
+  --isomo-accent-soft: #f8edcf;
+  --isomo-teal: #397d78;
+  --isomo-muted: #647b7d;
+  --isomo-paper: #fbfaf6;
+  --isomo-line: #e6e3d9;
+  font-family: 'Open Sans', sans-serif;
+  color: var(--isomo-ink);
+  background: var(--isomo-paper);
+}
+body { font-family:'Open Sans',sans-serif; background:var(--isomo-paper); color:var(--isomo-ink); }
+h1,h2,h3,h4,h5,h6,
+.entry-card h1,.brand strong,.section-heading h2,.area-heading h2,
+.panel h3,.page-intro h1,.practice-head h1,.practice-card h2,
+.lesson-pathway h2,.library-feature h2,.mock-intro h2 {
+  font-family:'Montserrat',sans-serif;
+  letter-spacing:-.025em;
+}
+.sidebar { background:var(--isomo-deep); }
+.brand-mark,.mobile-brand .brand-mark { background:var(--isomo-accent); color:var(--isomo-deep); }
+.nav-item.selected { background:#254d57; }
+.nav-item.selected svg,.goal-icon,.hero-foot svg { color:var(--isomo-accent); }
+.topbar { background:#fff; border-bottom:1px solid var(--isomo-line); }
+.page { max-width:1320px; padding-top:38px; }
+.hero { background:var(--isomo-deep); border-radius:4px; box-shadow:0 12px 35px #173b4512; }
+.hero .eyebrow,.library-feature .eyebrow { color:#f0c66f; }
+.hero h1 em { color:#f0c66f; }
+.btn { border-radius:3px; letter-spacing:.015em; }
+.btn.primary { background:var(--isomo-accent); color:var(--isomo-deep); }
+.btn.primary:hover { background:#efbd5c; }
+.btn.outline { border-color:#cbd8d4; color:var(--isomo-ink); }
+.stat-card,.panel,.skill-card,.practice-card,.result-card,.resource-strip,
+.lesson-pathway,.mock-intro,.resource-card {
+  border-color:var(--isomo-line);
+  border-radius:4px;
+  box-shadow:0 5px 18px rgba(23,59,69,.035);
+}
+.section-heading h2,.area-heading h2,.panel h3,.page-intro h1,
+.practice-head h1,.practice-card h2 { color:var(--isomo-ink); }
+.eyebrow.dark,.stat-label,.page-intro p { color:var(--isomo-muted); }
+.skill-card,.resource-card { border-radius:4px; }
+.skill-card:hover,.resource-card:hover { border-color:#b9c9be; box-shadow:0 10px 24px rgba(23,59,69,.08); }
+.skill-card > strong,.skill-meta strong { color:var(--isomo-ink); }
+.skill-icon.reading,.stat-icon.teal { background:#e8f1ed; color:#397d78; }
+.skill-icon.writing,.stat-icon.gold { background:var(--isomo-accent-soft); color:#946a1d; }
+.focus-panel { background:#eef3ee; border-color:#dfe8df; border-radius:4px; }
+.focus-panel h3 { color:#234f49; }
+.resource-kind,.task-label { color:#9a7027; }
+.resource-card strong { color:var(--isomo-ink); }
+.entry-screen { background:linear-gradient(135deg,#f7f4eb 0%,#edf3ef 100%); }
+.entry-card { border:1px solid var(--isomo-line); border-radius:5px; box-shadow:0 18px 55px rgba(23,59,69,.09); }
+.entry-card h1 { color:var(--isomo-ink); }
+.entry-option { border-radius:4px; border-color:#d9e3dd; color:var(--isomo-ink); }
+.entry-option:hover { border-color:var(--isomo-accent); background:#fbf7ec; }
+.entry-option strong { font-family:'Montserrat',sans-serif; }
+.teacher-input,.answer-box,.auth-form,.theme-picker select {
+  border-radius:4px;
+}
+.library-feature { background:var(--isomo-deep); border-radius:4px; }
+.lesson-pathway,.mock-intro { border-radius:4px; }
+@media(max-width:780px) {
+  .hero { background:var(--isomo-deep); border-radius:3px; }
+  .page { padding-top:22px; }
+}
+html[data-theme="dark"] body,
+html[data-theme="dark"] .main { background:#111e24; }
+html[data-theme="dark"] .topbar,
+html[data-theme="dark"] .panel,
+html[data-theme="dark"] .stat-card,
+html[data-theme="dark"] .skill-card,
+html[data-theme="dark"] .practice-card,
+html[data-theme="dark"] .result-card,
+html[data-theme="dark"] .resource-strip,
+html[data-theme="dark"] .lesson-pathway,
+html[data-theme="dark"] .entry-card { background:#1a2b32; border-color:#344951; }
+html[data-theme="dark"] .hero,
+html[data-theme="dark"] .library-feature { background:#102f39; }
+html[data-theme="dark"] .section-heading h2,
+html[data-theme="dark"] .area-heading h2,
+html[data-theme="dark"] .panel h3,
+html[data-theme="dark"] .page-intro h1,
+html[data-theme="dark"] .practice-head h1,
+html[data-theme="dark"] .entry-card h1 { color:#edf2ef; }
+
+
+/* Timed skill checkpoints and private practice evidence */
+.checkpoint-backdrop{position:fixed;inset:0;z-index:1200;background:rgba(10,25,31,.76);display:grid;place-items:center;padding:16px;overflow:auto}
+.checkpoint-modal{width:min(100%,760px);max-height:92vh;overflow:auto;background:#fffdf8;color:#173b45;border-radius:12px;padding:24px;box-shadow:0 25px 90px rgba(0,0,0,.35)}
+.checkpoint-top,.checkpoint-actions,.checkpoint-clock,.submission-review-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.checkpoint-top>span{display:flex;align-items:center;gap:8px;color:#397d78;font-size:11px;font-weight:800;letter-spacing:.08em}
+.checkpoint-modal h2{margin:14px 0 8px;font-size:24px}
+.checkpoint-modal>p{font-size:13px;line-height:1.65;color:#657a7c}
+.checkpoint-clock,.study-timer{justify-content:flex-start;padding:13px 16px;margin:16px 0;border:1px solid #e6e3d9;background:#f7f5ed;color:#173b45;border-radius:8px}
+.checkpoint-clock strong,.study-timer strong{font-size:24px;font-variant-numeric:tabular-nums}
+.checkpoint-clock span,.study-timer span{font-size:12px;color:#647b7d}
+.checkpoint-questions{display:grid;gap:10px;margin:14px 0}
+.checkpoint-questions fieldset{border:1px solid #e6e3d9;border-radius:8px;padding:12px 14px}
+.checkpoint-questions legend{font-size:13px;font-weight:800;padding:0 4px}
+.checkpoint-questions label{display:flex;gap:8px;align-items:flex-start;padding:6px 0;font-size:12px;line-height:1.45;cursor:pointer}
+.checkpoint-actions{padding-top:12px;border-top:1px solid #e6e3d9;font-size:12px;color:#647b7d}
+.study-submission-panel{margin:22px 0;border-left:4px solid #e0a83e}
+.study-submission-panel h3{margin:8px 0}
+.study-submission-panel>p{line-height:1.65}
+.study-submission-panel input[type=file]{display:block;width:100%;margin:8px 0 14px;padding:10px;border:1px dashed #bdcbc5;border-radius:7px;font-size:12px}
+.study-submission-panel .teacher-input{width:100%;box-sizing:border-box;margin:7px 0 12px}
+.study-timer{display:flex;align-items:center;gap:10px}
+.submission-review-panel{margin:20px 0}
+.submission-review-list{display:grid;gap:12px}
+.submission-review-item{display:grid;gap:9px;padding:15px;border:1px solid #e6e3d9;border-radius:9px;background:#fffefa}
+.submission-review-heading strong{display:block;color:#173b45}
+.submission-review-heading span{display:block;margin-top:4px;font-size:11px;color:#647b7d}
+.submission-review-item p{margin:0;font-size:12px;line-height:1.6}
+.submission-review-item small{font-size:10px;color:#73827e}
+.submission-review-item .teacher-input{width:100%;box-sizing:border-box}
+.submission-evidence-link{font-size:12px;font-weight:700;color:#287b70}
+html[data-theme="dark"] .checkpoint-modal{background:#1b2a35;color:#e5edf0}
+html[data-theme="dark"] .checkpoint-modal>p,html[data-theme="dark"] .checkpoint-clock span,html[data-theme="dark"] .study-timer span{color:#a9bac2}
+html[data-theme="dark"] .checkpoint-questions fieldset,html[data-theme="dark"] .checkpoint-clock,html[data-theme="dark"] .study-timer,html[data-theme="dark"] .submission-review-item{background:#14232d;border-color:#3a505c;color:#e5edf0}
+html[data-theme="dark"] .submission-review-heading strong{color:#e5edf0}
+@media(max-width:600px){.checkpoint-modal{padding:17px}.checkpoint-modal h2{font-size:20px}.checkpoint-actions{align-items:flex-start;flex-direction:column}.study-timer{flex-wrap:wrap}}
+
+
+/* Adaptive learner experience and previous skill marks */
+.adaptive-marks-panel,.adaptive-plan-panel{margin:20px 0;padding:22px}
+.adaptive-marks-panel h2,.adaptive-plan-panel h2{margin:7px 0 9px;font-size:21px}
+.adaptive-marks-panel>p,.adaptive-plan-panel>p{max-width:780px;font-size:13px;line-height:1.65;color:var(--muted,#667b7d)}
+.adaptive-mark-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:18px 0}
+.adaptive-mark-field{display:grid;gap:7px;font-size:13px;font-weight:700}
+.adaptive-mark-field input{width:100%;min-width:0;box-sizing:border-box;padding:12px;border:1px solid var(--border,#d9e1dd);border-radius:8px;background:var(--surface,#fff);color:inherit;font:inherit}
+.adaptive-priority-list{display:grid;gap:12px;margin:18px 0}
+.adaptive-priority-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px 14px;align-items:center;padding:12px;border:1px solid var(--border,#e4e9e5);border-radius:8px}
+.adaptive-priority-row strong{display:block;font-size:13px}
+.adaptive-priority-row small{display:block;margin-top:4px;font-size:11px;color:var(--muted,#667b7d)}
+.adaptive-priority-row>span{font-size:12px;font-weight:800;white-space:nowrap}
+.adaptive-priority-row .mini-track{grid-column:1/-1}
+.adaptive-focus-tag{padding:5px 9px;border-radius:20px;background:#f5e8c8;color:#6c4c13;font-size:10px;font-weight:800}
+html[data-theme="dark"] .adaptive-mark-field input{background:#14232d;border-color:#3a505c;color:#e5edf0}
+html[data-theme="dark"] .adaptive-priority-row{border-color:#3a505c}
+html[data-theme="dark"] .adaptive-focus-tag{background:#493b20;color:#f5d99a}
+@media(max-width:760px){.adaptive-mark-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.adaptive-marks-panel,.adaptive-plan-panel{padding:16px}}
+
+
+/* First-login official DET baseline form */
+.det-baseline-backdrop{z-index:1200;overflow-y:auto;align-items:flex-start;padding:22px 14px}
+.det-baseline-card{width:min(760px,100%);max-height:calc(100vh - 44px);overflow-y:auto;margin:auto}
+.det-baseline-card h3{margin:18px 0 8px;font-size:14px;color:var(--ink,#173b45)}
+.det-baseline-card .adaptive-mark-grid{margin:10px 0 16px}
+.det-baseline-card .profile-field-label{display:block;margin:12px 0 7px}
+@media(max-width:600px){.det-baseline-backdrop{padding:10px}.det-baseline-card{max-height:calc(100vh - 20px);padding:18px}.det-baseline-card .adaptive-mark-grid{gap:9px}}
+
+
+/* ISOMO interactive AI tutor and adaptive study planner */
+.ai-coach-layout{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(250px,.8fr);gap:18px;align-items:start}
+.ai-coach-main{min-width:0}.ai-coach-main .panel-head h3{display:flex;align-items:center;gap:8px}
+.ai-chat-messages{display:grid;gap:13px;min-height:300px;max-height:560px;overflow:auto;padding:12px 3px}
+.ai-chat-message{display:flex;gap:9px;align-items:flex-start;max-width:94%}
+.ai-chat-message.user{margin-left:auto;flex-direction:row-reverse}
+.ai-chat-avatar{width:30px;height:30px;flex:0 0 30px;display:grid;place-items:center;border-radius:50%;background:#eaf3ee;color:#245c50;font-size:10px;font-weight:800}
+.ai-chat-message.user .ai-chat-avatar{background:#f7edda;color:#805b1c}
+.ai-chat-bubble{padding:12px 14px;border-radius:10px;background:#f5f8f5;color:#27433e;font-size:13px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere}
+.ai-chat-message.user .ai-chat-bubble{background:#eaf2f7;color:#234454}
+.ai-speak{display:flex;align-items:center;gap:5px;border:0;background:transparent;color:#397d78;font-size:10px;font-weight:800;padding:8px 0 0;cursor:pointer}
+.ai-starter-prompts{display:flex;gap:7px;flex-wrap:wrap;margin:12px 0}
+.ai-starter-prompts button,.ai-quick-links button{display:flex;align-items:center;gap:7px;border:1px solid var(--isomo-line);background:#fff;color:var(--isomo-ink);border-radius:7px;padding:8px 10px;font-size:11px;font-weight:600;cursor:pointer}
+.ai-chat-compose{display:flex;gap:9px;align-items:flex-end;border:1px solid var(--isomo-line);border-radius:9px;padding:9px;background:#fff}
+.ai-chat-compose textarea{flex:1;min-width:0;resize:vertical;border:0;outline:0;font:13px inherit;color:var(--isomo-ink);background:transparent}
+.ai-chat-compose .btn{white-space:nowrap}
+.ai-coach-disclaimer{display:block;color:#77847f;font-size:10px;line-height:1.5;margin-top:12px}
+.ai-coach-side{display:grid;gap:14px}.ai-coach-side h3{margin:8px 0;font-size:16px}.ai-coach-side p{font-size:12px;line-height:1.6;color:#71817b}
+.ai-quick-links{display:grid;gap:8px}.ai-quick-links button{width:100%;text-align:left}
+.ai-plan-content{white-space:pre-wrap;overflow-wrap:anywhere;background:#f7f8f3;border:1px solid var(--isomo-line);border-radius:9px;padding:15px;margin-top:13px;font-size:12px;line-height:1.75;color:#28443d}
+.ai-coach-side .btn{margin-top:8px}
+html[data-theme="dark"] .ai-chat-bubble,html[data-theme="dark"] .ai-plan-content{background:#203630;border-color:#3b5b50;color:#e5edf0}
+html[data-theme="dark"] .ai-chat-message.user .ai-chat-bubble{background:#203442;color:#e5edf0}
+html[data-theme="dark"] .ai-starter-prompts button,html[data-theme="dark"] .ai-quick-links button,html[data-theme="dark"] .ai-chat-compose{background:#14232d;border-color:#3a505c;color:#e5edf0}
+html[data-theme="dark"] .ai-chat-compose textarea{color:#e5edf0}
+@media(max-width:900px){.ai-coach-layout{grid-template-columns:1fr}}
+@media(max-width:600px){.ai-chat-compose{align-items:stretch;flex-direction:column}.ai-chat-compose .btn{align-self:flex-end}.ai-coach-main .panel-head{align-items:flex-start;flex-direction:column}}
+
+
+/* Free external AI learning desk */
+.ai-free-banner{display:flex;gap:13px;align-items:flex-start;padding:16px 18px;margin:0 0 18px;border:1px solid #cfe2d8;border-radius:14px;background:#eff8f2;color:#24483e}
+.ai-free-banner-icon{display:grid;place-items:center;flex:0 0 38px;height:38px;border-radius:11px;background:#dcefe3;color:#22664c}
+.ai-free-banner strong{font-size:14px}.ai-free-banner p{margin:5px 0 0;font-size:12px;line-height:1.6;color:#567066}
+.ai-free-layout{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(250px,.8fr);gap:16px;align-items:start}
+.ai-free-main{min-width:0}.ai-free-main .panel-head h3,.ai-edge-panel h3,.ai-prompt-panel .panel-head h3{display:flex;align-items:center;gap:8px}
+.ai-free-pill{font-size:10px;font-weight:800;padding:7px 10px;border-radius:20px;background:#edf4f0;color:#356252;white-space:nowrap}
+.ai-provider-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.ai-provider-card{display:flex;align-items:flex-start;gap:10px;text-align:left;padding:12px;border:1px solid var(--isomo-line);border-radius:12px;background:var(--panel,#fff);color:inherit;cursor:pointer;min-width:0}
+.ai-provider-card.selected{border:2px solid #2c8065;background:#f2faf5;padding:11px}
+.ai-provider-symbol{display:grid;place-items:center;flex:0 0 32px;height:32px;border-radius:10px;background:#edf3ef;color:#28644f;font-size:19px;font-weight:800}
+.ai-provider-copy{display:grid;gap:3px;min-width:0}.ai-provider-copy strong{font-size:13px}.ai-provider-copy small{font-size:10px;color:#477360;font-weight:800}.ai-provider-copy span{font-size:10px;line-height:1.5;color:#77847f}
+.ai-provider-check{margin-left:auto;flex:0 0 auto;color:#247653}
+.ai-provider-action{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:15px;padding-top:14px;border-top:1px solid var(--isomo-line)}
+.ai-provider-action strong{font-size:13px}.ai-provider-action p{font-size:11px;color:#75847d;line-height:1.5;margin:4px 0 0}.ai-provider-action .btn{white-space:nowrap}
+.ai-edge-panel h3{font-size:16px;margin:8px 0}.ai-edge-panel p{font-size:12px;line-height:1.65;color:#71817b}.ai-edge-readaloud-note{display:block;color:#477360;font-size:11px;line-height:1.6;margin-top:10px}
+.ai-edge-tip{display:grid;gap:6px;padding:12px;margin-top:14px;background:#f2f6f4;border-radius:10px}.ai-edge-tip strong{font-size:12px}.ai-edge-tip span{font-size:11px;line-height:1.5;color:#71817b}.ai-edge-tip a{font-size:11px;font-weight:800;color:#28745b;display:flex;gap:5px;align-items:center}
+.ai-prompt-panel,.ai-local-practice{margin-top:16px}.ai-prompt-intro,.ai-local-practice p{font-size:12px;line-height:1.6;color:#71817b}
+.ai-task-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0}
+.ai-task-button{display:flex;align-items:center;gap:7px;text-align:left;padding:11px;border:1px solid var(--isomo-line);border-radius:10px;background:transparent;color:inherit;font-size:11px;cursor:pointer}
+.ai-task-button span{flex:1}.ai-task-button.selected{border:2px solid #2c8065;background:#f2faf5;padding:10px;color:#245e4b}
+.ai-prompt-label{display:block;font-size:11px;font-weight:800;margin:12px 0 7px}.ai-prompt-textarea{width:100%;resize:vertical;border:1px solid var(--isomo-line);border-radius:10px;padding:12px;background:var(--panel,#fff);color:inherit;font:inherit;font-size:12px;line-height:1.6}
+.ai-prompt-preview{margin-top:13px;padding:13px;border:1px solid var(--isomo-line);border-radius:10px;background:#f8faf7}.ai-prompt-preview p{font-size:11px;line-height:1.65;white-space:pre-wrap;color:#4e655c;max-height:190px;overflow:auto;margin:8px 0 0}
+.ai-prompt-actions{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-top:12px}
+.ai-local-practice h3{margin:7px 0;font-size:16px}
+html[data-theme="dark"] .ai-free-banner{background:#1d352d;border-color:#3b5d4e;color:#e2f2e9}
+html[data-theme="dark"] .ai-free-banner p,html[data-theme="dark"] .ai-provider-copy span,html[data-theme="dark"] .ai-provider-action p,html[data-theme="dark"] .ai-edge-panel p,html[data-theme="dark"] .ai-edge-tip span,html[data-theme="dark"] .ai-prompt-intro,html[data-theme="dark"] .ai-local-practice p{color:#c0d1c9}
+html[data-theme="dark"] .ai-provider-card,html[data-theme="dark"] .ai-prompt-textarea{background:#14232d;color:#e5edf0;border-color:#3a505c}
+html[data-theme="dark"] .ai-provider-card.selected,html[data-theme="dark"] .ai-task-button.selected{background:#203a31;border-color:#4d9678}
+html[data-theme="dark"] .ai-edge-tip,html[data-theme="dark"] .ai-prompt-preview{background:#1c302a;border-color:#3b5b50}
+html[data-theme="dark"] .ai-prompt-preview p{color:#d0e0d8}
+@media(max-width:900px){.ai-free-layout{grid-template-columns:1fr}}
+@media(max-width:640px){.ai-provider-grid{grid-template-columns:1fr}.ai-task-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.ai-provider-action{align-items:stretch;flex-direction:column}.ai-provider-action .btn{align-self:flex-start}}
+
+
+.ai-study-profile{background:var(--panel,#fff);border:1px solid var(--isomo-line);border-radius:14px;padding:17px 19px;margin:0 0 17px}
+.ai-study-profile-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.ai-study-profile-head h3{display:flex;align-items:center;gap:8px;font:800 16px Manrope;color:var(--text,#203849);margin:6px 0}
+.ai-profile-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:13px}
+.ai-profile-fields label{display:grid;gap:6px;font-size:10px;font-weight:800;color:var(--muted,#75847d)}
+.ai-profile-fields select{width:100%;padding:10px;border:1px solid var(--isomo-line);border-radius:9px;background:var(--panel,#fff);color:inherit;font:inherit;font-size:12px}
+.ai-score-context{margin-top:13px;padding:13px;border-radius:10px;background:#f5f8f6}
+.ai-score-context strong{font-size:11px;color:#315e50}.ai-score-context p{font-size:11px;line-height:1.6;color:#64766d;margin:5px 0 10px}.ai-score-context small{font-size:10px;line-height:1.5;color:#84938b}
+.ai-prompt-panel .panel-head{gap:10px}
+.ai-prompt-panel .panel-head .ai-free-pill{display:flex;align-items:center;gap:5px}
+html[data-theme="dark"] .ai-study-profile{background:#14232d;border-color:#3a505c}
+html[data-theme="dark"] .ai-study-profile-head h3{color:#e5edf0}
+html[data-theme="dark"] .ai-profile-fields select{background:#14232d;color:#e5edf0;border-color:#3a505c}
+html[data-theme="dark"] .ai-score-context{background:#1c302a}
+html[data-theme="dark"] .ai-score-context p,html[data-theme="dark"] .ai-score-context small{color:#c0d1c9}
+@media(max-width:640px){.ai-profile-fields{grid-template-columns:1fr}.ai-study-profile-head{align-items:flex-start;flex-direction:column}}
+
+
+/* External DET question-source panel */
+.source-question-panel{margin:18px 0;padding:16px 18px;border:1px solid var(--line,#dce5e3);border-radius:14px;background:rgba(57,125,120,.055)}
+.source-question-panel>strong{display:block;font-size:14px;color:var(--ink,#173b45)}
+.source-question-panel p{font-size:13px;line-height:1.55;margin:6px 0 12px;color:var(--muted,#647579)}
+.source-question-links{display:flex;flex-wrap:wrap;gap:8px}
+.source-question-links a{display:inline-flex;align-items:center;padding:8px 11px;border:1px solid var(--line,#dce5e3);border-radius:9px;color:var(--teal,#397d78);font-size:12px;font-weight:650;text-decoration:none;background:var(--surface,#fff)}
+.source-question-links a:hover{text-decoration:underline}
+
+
+/* In-app source attribution for published DET sample questions */
+.question-source-note{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0 16px;padding:9px 12px;border-left:3px solid var(--gold,#e0a83e);border-radius:7px;background:rgba(224,168,62,.09);color:var(--muted,#647579);font-size:12px;line-height:1.45}
+.question-source-note span{font-weight:600}
+
+/* In-app learning library */
+.internal-resource-card{appearance:none;text-align:left;font:inherit;color:inherit;cursor:pointer;width:100%;min-height:180px}
+.internal-resource-card .resource-open{display:flex;align-items:center;gap:7px}
+.internal-lesson-view{margin-top:22px;padding:clamp(18px,3vw,30px);scroll-margin-top:24px}
+.internal-lesson-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:18px}
+.internal-lesson-heading h2{margin:5px 0 0;color:var(--ink,#173b45)}
+.internal-lesson-section{padding:18px 0;border-top:1px solid var(--line,#dce5e3)}
+.internal-lesson-section h3{margin:0 0 9px;color:var(--ink,#173b45);font-size:16px}
+.internal-lesson-section p{white-space:pre-line;line-height:1.72;color:var(--text,#40565a);margin:8px 0}
+.internal-lesson-section ul{padding-left:22px;margin:10px 0}
+.internal-lesson-section li{padding:4px 0;line-height:1.6;color:var(--text,#40565a)}
+.internal-source-note{margin:18px 0;padding:14px 16px;border-left:3px solid var(--gold,#e0a83e);background:rgba(224,168,62,.09);border-radius:8px}
+.internal-source-note p{margin:5px 0 0;line-height:1.6;font-size:13px;color:var(--muted,#647579)}
+@media(max-width:600px){.internal-lesson-heading{flex-direction:column}.internal-lesson-heading .btn{width:100%}.internal-resource-card{min-height:unset}}
+
+/* Keep each opened lesson immediately beneath its selected resource card. */
+.internal-lesson-inline{grid-column:1 / -1;width:100%;scroll-margin-top:24px}
+
+/* Rwanda-based visual worked examples in the ISOMO learning library */
+.internal-lesson-image{margin:18px 0 24px;padding:0;overflow:hidden;border-radius:14px;background:var(--surface,#f4f6f4);border:1px solid var(--line,#dce5e3)}
+.internal-lesson-image img{display:block;width:100%;max-height:520px;object-fit:cover}
+.internal-lesson-image figcaption{padding:12px 15px;font-size:13px;line-height:1.55;color:var(--muted,#647579)}
+.internal-lesson-image figcaption span{display:block;margin-top:4px;font-size:12px}
+.internal-lesson-image figcaption a{color:var(--ink,#173b45);text-decoration:underline}
+
+.lesson-completion-panel{margin:20px 0;padding:18px;border:1px solid var(--line,#dce5e3);border-radius:14px;background:var(--surface,#f4f7f5)}
+.lesson-completion-panel>p{margin:0 0 12px;line-height:1.55}
+.lesson-completion-panel .lesson-complete-message{display:flex;align-items:center;gap:8px;font-weight:650}
+.lesson-next-step{font-size:13px;color:var(--muted,#647579);margin-top:10px!important}
+
+.internal-lesson-image.isomo-brand-image{background:#173b45;padding:22px}
+.internal-lesson-image.isomo-brand-image img{object-fit:contain;max-height:230px;padding:12px}
+.internal-lesson-image.isomo-brand-image figcaption{color:#f5f3eb}
+.internal-lesson-image.isomo-brand-image figcaption a{color:#fff}
+
+.app-exit-overlay{position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(5,20,25,.68);backdrop-filter:blur(5px)}
+.app-exit-dialog{width:min(100%,420px);padding:28px;border-radius:22px;background:var(--panel,#fff);color:var(--text,#173b45);box-shadow:0 24px 80px rgba(0,0,0,.28);text-align:center}
+.app-exit-icon{width:54px;height:54px;margin:0 auto 14px;border-radius:17px;display:grid;place-items:center;background:rgba(57,125,120,.13);color:#397d78}
+.app-exit-dialog h2{font-size:1.35rem;line-height:1.25;margin:0 0 10px}
+.app-exit-dialog p{font-size:.94rem;line-height:1.55;margin:0 0 20px;color:var(--muted,#64777b)}
+.app-exit-dialog .btn{margin-top:9px;display:flex;align-items:center;justify-content:center;gap:8px}
+.app-exit-leave{margin:17px 0 0;padding:8px 12px;border:0;background:transparent;color:var(--muted,#64777b);font:inherit;text-decoration:underline;cursor:pointer}
+@media(max-width:640px){.app-exit-dialog{padding:24px 20px;border-radius:20px}.app-exit-dialog h2{font-size:1.22rem}}
+
+/* Always provide an in-app exit control because Android may close a standalone PWA without dispatching popstate. */
+.mobile-exit-button{display:inline-flex;align-items:center;gap:6px;margin-right:10px;padding:8px 11px!important}
+@media(min-width:641px){.mobile-exit-button{display:none}}
+@media(max-width:640px){.breadcrumb{display:flex;align-items:center;flex-wrap:wrap;gap:4px}.mobile-exit-button{margin-right:5px}.breadcrumb>b{max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
+
+/* ISOMO scholar motivation, reward milestones and word-builder arcade */
+.motivation-hub{margin:12px 0 22px;padding:clamp(16px,2.5vw,24px);border-radius:20px;background:linear-gradient(125deg,#123b45,#236e70 58%,#d39a37);color:#fff;box-shadow:0 14px 34px rgba(18,59,69,.17);overflow:hidden}.motivation-head{display:flex;justify-content:space-between;align-items:flex-start;gap:15px;flex-wrap:wrap}.motivation-head h2{margin:5px 0 8px;font-size:clamp(20px,3vw,28px);color:#fff}.motivation-head p{margin:0;max-width:680px;color:#e7f4ed;font-size:13px;line-height:1.6}.motivation-kicker{font-size:10px;letter-spacing:1.4px;font-weight:900;color:#ffdf9a}.motivation-stats{display:flex;gap:9px;flex-wrap:wrap;margin:17px 0}.motivation-stat{min-width:100px;padding:11px 14px;border:1px solid #ffffff45;border-radius:13px;background:#ffffff18}.motivation-stat strong{display:block;font-size:23px;color:#fff}.motivation-stat span{font-size:10px;color:#e4f2ed}.motivation-rewards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:14px 0}.motivation-reward{padding:12px 8px;text-align:center;border:1px solid #ffffff42;border-radius:13px;background:#ffffff13;opacity:.78}.motivation-reward.earned{background:#fff2cb;color:#654714;border-color:#ffe3a0;opacity:1;box-shadow:0 5px 16px #142f3340}.motivation-reward span{display:block;font-size:23px}.motivation-reward strong{display:block;font-size:11px;margin:5px 0 2px}.motivation-reward small{font-size:9px}.motivation-invite{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:12px 14px;border-radius:13px;background:#092f36a8}.motivation-invite p{margin:3px 0 0;font-size:11px;color:#d7e8e3}.motivation-invite .btn{background:#ffe3a0;color:#4c3b1c;border:0}.word-arcade{margin:22px 0 0;padding:18px;border-radius:17px;background:#fff;color:#203849}.word-arcade-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.word-arcade h3{margin:4px 0;color:#173b45}.word-arcade p{font-size:12px;line-height:1.5;color:#627477}.word-arcade-controls{display:flex;gap:7px;flex-wrap:wrap}.word-arcade-controls button{display:flex;align-items:center;gap:5px;border:1px solid #dbe6e0;border-radius:9px;background:#f6faf6;color:#31554d;padding:8px 10px;font-size:11px;font-weight:800;cursor:pointer}.word-tiles{display:flex;justify-content:center;gap:7px;flex-wrap:wrap;margin:20px 0 13px;min-height:58px}.word-tile{width:clamp(36px,7vw,52px);height:clamp(42px,8vw,58px);border:0;border-radius:12px;background:linear-gradient(145deg,#ffd66e,#f5a94b);color:#4b3718;font-size:21px;font-weight:900;box-shadow:0 4px 0 #c77f35;cursor:pointer}.word-tile.used{opacity:.25;transform:translateY(3px);box-shadow:none}.word-answer{min-height:48px;display:flex;align-items:center;justify-content:center;padding:9px;border:2px dashed #c7d8d0;border-radius:12px;background:#f6faf7;font-size:22px;font-weight:900;letter-spacing:2px;color:#225b4c}.word-feedback{text-align:center;min-height:25px;font-weight:800;color:#28745b;font-size:12px}.word-game-actions{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}.word-game-actions .btn{min-width:120px}.word-game-progress{display:flex;justify-content:space-between;gap:10px;font-size:10px;color:#72847d}.word-game-stars{color:#d28b18;font-weight:900}.word-arcade .word-game-actions .btn.primary{background:#287d70}.word-arcade .word-game-actions .btn.outline{border-color:#cbdcd4;color:#31554d}.motivation-toast{margin-top:10px;padding:10px 12px;border-radius:10px;background:#fff4d5;color:#604817;font-size:12px;font-weight:700}@media(max-width:620px){.motivation-rewards{grid-template-columns:repeat(2,minmax(0,1fr))}.motivation-invite{align-items:flex-start;flex-direction:column}.motivation-invite .btn{width:100%}.word-arcade{padding:14px}}
+
+/* Dedicated ISOMO word arcade, level ladder and game rewards */
+.arcade-scroll-launch,.arcade-launch{width:100%;display:flex;align-items:center;gap:17px;text-align:left;margin:25px 0 8px;padding:19px 22px;border:1px solid #d5e6df;border-radius:18px;background:linear-gradient(110deg,#153e4a,#277b70 68%,#d3a34b);color:#fff;box-shadow:0 12px 30px #183e4a18}.arcade-scroll-launch strong,.arcade-launch strong{display:block;font-size:17px;margin:4px 0}.arcade-scroll-launch small,.arcade-launch small{font-size:9px;letter-spacing:1.3px;color:#ffe5a6;font-weight:900}.arcade-scroll-launch em,.arcade-launch em{display:block;font-style:normal;font-size:11px;color:#e4f0eb}.arcade-launch-icon{width:54px;height:54px;flex:0 0 54px;display:grid;place-items:center;border-radius:16px;background:#ffdf91;color:#234653}.arcade-launch-arrow{margin-left:auto;font-size:26px}.arcade-page{max-width:1200px}.arcade-top{display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin-bottom:20px}.arcade-top>div:nth-child(2){flex:1;min-width:220px}.arcade-top h1{margin:5px 0;font:800 clamp(25px,4vw,36px) Manrope;color:#173b45}.arcade-top p{margin:4px 0;color:var(--muted);font-size:12px}.arcade-top>div:nth-child(2)>span,.arcade-panel-head>div>span,.arcade-study>div>span{font-size:9px;font-weight:900;letter-spacing:1.4px;color:#b17b27}.arcade-wallet{display:flex;gap:8px;flex-wrap:wrap}.arcade-wallet span{display:flex;align-items:center;gap:5px;padding:9px 11px;border-radius:10px;background:#fff;border:1px solid #e1e9e5;font-size:11px;font-weight:800;color:#365d54}.arcade-panel{background:#fff;border:1px solid #e3eae7;border-radius:17px;padding:20px;margin-bottom:17px;box-shadow:0 5px 18px #163a4508}.arcade-panel-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}.arcade-panel h2{margin:5px 0;color:#173b45;font:800 20px Manrope}.arcade-panel h3{display:flex;align-items:center;gap:8px;color:#173b45}.arcade-panel p{font-size:12px;line-height:1.6;color:#6a7c7c}.arcade-levels{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:7px;margin:17px 0 10px}.arcade-level{display:flex;flex-direction:column;align-items:center;gap:3px;padding:9px 3px;border:1px solid #dfe9e4;border-radius:10px;background:#f7faf8;color:#36584e}.arcade-level.active{background:linear-gradient(150deg,#194b55,#287c70);border-color:#194b55;color:#fff;box-shadow:0 4px 12px #1a4d5430}.arcade-level small{font-size:8px;font-weight:900}.arcade-level strong{font-size:20px}.arcade-level span{font-size:8px;text-align:center}.arcade-level-note,.arcade-disclaimer{font-size:10px!important;color:#7d8b88!important}.arcade-layout{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(260px,.8fr);gap:16px}.arcade-controls{display:flex;gap:7px}.arcade-controls button{display:flex;align-items:center;gap:5px;border:1px solid #dfe8e3;border-radius:9px;background:#f5faf7;color:#315c51;padding:8px 10px;font-size:11px;font-weight:800}.arcade-controls svg{width:16px;height:16px}.arcade-volume{display:flex;align-items:center;gap:12px;margin:17px 0;font-size:9px;font-weight:900;color:#647b72}.arcade-volume input{flex:1;accent-color:#277d70}.arcade-volume b{font-size:11px;color:#214e46}.arcade-tiles{display:grid;grid-template-columns:repeat(4,minmax(54px,68px));grid-auto-rows:58px;justify-content:center;align-content:center;gap:10px;margin:23px auto 15px;min-height:150px;max-width:360px;padding:18px;border-radius:24px;background:radial-gradient(circle at 50% 30%,#f9fcfa,#e9f2ed);border:1px solid #dce9e1;touch-action:none;user-select:none;-webkit-user-select:none}.arcade-tiles button{width:100%;height:100%;border:0;border-radius:12px;background:linear-gradient(145deg,#ffe17f,#f1a13e);color:#493313;font-size:clamp(18px,3vw,24px);font-weight:900;box-shadow:0 5px 0 #c67e31;cursor:pointer}.arcade-tiles button.picked{opacity:.42;box-shadow:0 0 0 3px #267c70;transform:scale(.94)}.arcade-answer{min-height:52px;display:grid;place-items:center;border:2px dashed #cbded4;border-radius:12px;background:#f6faf7;color:#225d4d;font-size:22px;font-weight:900;letter-spacing:3px}.arcade-feedback{text-align:center;min-height:34px;margin:12px 0;color:#28745b;font-size:12px;font-weight:800}.arcade-game-actions{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}.arcade-scoreline{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:18px;padding-top:12px;border-top:1px solid #e9efec;font-size:11px;color:#536e65}.arcade-side{align-self:start}.arcade-side h3{font-size:15px;margin:3px 0 12px}.arcade-wallet-row{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #edf1ef;font-size:11px;color:#62756d}.arcade-wallet-row b{color:#245b4d}.arcade-side hr{border:0;border-top:1px solid #e9efec;margin:18px 0}.arcade-side .btn.full{width:100%;margin:5px 0}.arcade-join{display:flex;gap:7px;margin:10px 0}.arcade-join input{min-width:0;flex:1;border:1px solid #dce6e1;border-radius:9px;padding:10px;font-size:12px;text-transform:uppercase}.arcade-room{margin-top:12px;padding:13px;border-radius:12px;background:#f4f8f5}.arcade-room>p{margin:5px 0}.arcade-study{display:flex;justify-content:space-between;align-items:center;gap:18px;flex-wrap:wrap;background:linear-gradient(115deg,#f7f6ee,#fff)}.arcade-study>div:first-child{flex:1;min-width:240px}.arcade-weak{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:12px;color:#60756c}.arcade-study-timer{display:flex;flex-direction:column;align-items:center;gap:7px;padding:14px 22px;border:1px solid #e6e5d7;border-radius:13px;background:#fff}.arcade-study-timer strong{font:800 27px Manrope;color:#1d6657;font-variant-numeric:tabular-nums}.arcade-study-timer span{font-size:8px;font-weight:900;letter-spacing:1px;color:#7b887e}.golden-shield{display:flex;flex-direction:column;align-items:center;gap:5px;margin-top:13px;padding:17px 10px;border:2px solid #d4a63e;border-radius:13px;background:linear-gradient(145deg,#fff5c9,#e6b94f);color:#775015;text-align:center;box-shadow:0 5px 16px #b47d2528}.golden-shield strong{font:900 15px Manrope;letter-spacing:1.2px}.golden-shield span{font-size:8px;font-weight:900;letter-spacing:1px}@media(max-width:850px){.arcade-layout{grid-template-columns:1fr}.arcade-levels{grid-template-columns:repeat(5,minmax(0,1fr))}}@media(max-width:560px){.arcade-top{align-items:flex-start}.arcade-wallet{width:100%}.arcade-panel{padding:15px}.arcade-scroll-launch,.arcade-launch{padding:15px;gap:11px}.arcade-launch-icon{width:45px;height:45px;flex-basis:45px}.arcade-scroll-launch strong,.arcade-launch strong{font-size:14px}.arcade-levels{gap:5px}.arcade-level{padding:8px 1px}.arcade-level span{font-size:7px}.arcade-study-timer{width:100%}}
+
+
+/* Daily welcome and streak popup: tap anywhere to dismiss */
+.motivation-popup-backdrop{position:fixed;inset:0;z-index:12000;display:grid;place-items:center;padding:18px;background:rgba(5,22,28,.66);backdrop-filter:blur(5px);animation:motivationFadeIn .22s ease-out}
+.motivation-popup{position:relative;width:min(680px,100%);max-height:min(88vh,850px);overflow:auto;padding:clamp(20px,4vw,32px);border:1px solid #ffffff75;border-radius:24px;background:linear-gradient(145deg,#123b45 0%,#236e70 62%,#d39a37 150%);color:#fff;box-shadow:0 24px 80px #061c26a8;animation:motivationPopIn .25s ease-out}
+.motivation-popup h2{margin:8px 38px 8px 0;color:#fff;font:800 clamp(23px,4vw,31px) Manrope,sans-serif}
+.motivation-popup-message{margin:0 0 18px;color:#e7f4ed;font-size:13px;line-height:1.65}
+.motivation-popup-close{position:absolute;right:14px;top:14px;width:36px;height:36px;display:grid;place-items:center;border:1px solid #ffffff65;border-radius:50%;background:#ffffff20;color:#fff;cursor:pointer}
+.motivation-popup-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:16px 0 20px}
+.motivation-popup-stats .motivation-stat{min-width:0;padding:11px 8px;text-align:center;border:1px solid #ffffff42;border-radius:12px;background:#ffffff18}
+.motivation-popup-stats .motivation-stat strong{font-size:22px;color:#fff}
+.motivation-popup-stats .motivation-stat span{font-size:10px;color:#e4f2ed}
+.motivation-popup .motivation-rewards{margin:10px 0 15px}
+.motivation-popup .motivation-reward{border-color:#ffffff55;background:#ffffff18;color:#fff}
+.motivation-popup .motivation-reward small{color:inherit}
+.motivation-popup .motivation-reward.earned{background:#fff2cb;color:#654714;border-color:#ffe3a0}
+.motivation-popup .motivation-invite{margin-top:12px;background:#092f36a8}
+.motivation-popup .motivation-invite p{color:#d7e8e3}
+.motivation-popup .motivation-invite .btn{background:#ffe3a0;color:#4c3b1c;border:0}
+.motivation-popup-hint{margin-top:16px;text-align:center;color:#fff1c9;font-size:10px;font-weight:800;letter-spacing:.5px}
+@keyframes motivationFadeIn{from{opacity:0}to{opacity:1}}
+@keyframes motivationPopIn{from{opacity:0;transform:translateY(12px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(max-width:560px){.motivation-popup{padding:20px 15px;border-radius:19px}.motivation-popup-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.motivation-popup .motivation-rewards{grid-template-columns:repeat(2,minmax(0,1fr))}.motivation-popup .motivation-invite{flex-direction:column;align-items:stretch}.motivation-popup .motivation-invite .btn{width:100%}}
+
+
+/* Uploaded ISOMO Word Arcade reference artwork */
+
+
+/* Endless Word Arcade progression and TalkDrill-inspired game controls */
+.arcade-infinite-controls{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:12px 0 4px;padding:12px;border-radius:12px;background:#f4f8f5}
+.arcade-infinite-controls label{display:flex;align-items:center;gap:8px;font-size:11px;font-weight:800;color:#35594e}
+.arcade-infinite-controls input{width:125px;padding:8px 9px;border:1px solid #d6e3dc;border-radius:8px;background:#fff;color:#234b42}
+.arcade-infinite-controls span{font-size:10px;color:#668078}
+@media(max-width:560px){.arcade-infinite-controls{align-items:stretch}.arcade-infinite-controls label{width:100%;justify-content:space-between}.arcade-infinite-controls input{flex:1;min-width:0}.arcade-infinite-controls .btn{flex:1}}
+
+.arcade-mode-panel{margin:18px 0}.arcade-mode-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:14px 0}.arcade-mode-options button{display:flex;flex-direction:column;gap:7px;text-align:left;padding:16px;border:1px solid var(--border,#ddd);border-radius:14px;background:var(--card,#fff);color:inherit}.arcade-mode-options button.active,.arcade-difficulty button.active{outline:2px solid var(--primary,#8b5cf6)}.arcade-mode-options span{font-size:.88rem;opacity:.8}.arcade-difficulty{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 16px}.arcade-difficulty button{padding:8px 13px;border:1px solid var(--border,#ddd);border-radius:999px;background:transparent;color:inherit}.arcade-live-stats{font-weight:700}.arcade-review{margin-top:16px}.arcade-review>div{padding:14px;border-radius:12px;background:var(--card,#fff)}@media(max-width:600px){.arcade-mode-options{grid-template-columns:1fr}}
+
+.arcade-tiles{touch-action:none;user-select:none;-webkit-user-select:none}.arcade-tiles button{touch-action:none;user-select:none;-webkit-user-select:none}.arcade-swipe-help{text-align:center;font-size:11px!important;font-weight:700;color:#397064!important;margin:14px 0 -12px}.arcade-champion-mark{font-size:58px;line-height:1.1}
+
+.arcade-tiles button{touch-action:none;user-select:none;-webkit-user-select:none;cursor:crosshair;border-radius:50%;background:linear-gradient(145deg,#fff0b0,#e8a03e);box-shadow:0 5px 0 #bd7a2c,0 7px 14px #173b4518}.arcade-swipe-help{max-width:520px;margin:14px auto -12px;text-align:center;font-size:11px!important;font-weight:700;color:#397064!important}.arcade-answer{min-height:58px;border-style:solid;letter-spacing:5px}.arcade-feedback{transition:all .2s ease;font-weight:900}.arcade-game .arcade-feedback{min-height:38px;font-size:14px}@media(max-width:560px){.arcade-tiles{grid-template-columns:repeat(4,minmax(48px,62px));grid-auto-rows:54px;gap:9px;padding:14px;min-height:135px}}
+
+
+/* Primary destination navigation */
+.primary-module-nav{position:relative;z-index:8;display:flex;align-items:stretch;justify-content:center;gap:10px;padding:12px clamp(16px,4vw,48px);background:var(--surface,#fff);border-bottom:1px solid var(--line,#e4e9ed);box-shadow:0 5px 18px #18374708}
+.primary-module-item{min-width:112px;display:flex;align-items:center;justify-content:center;gap:9px;padding:10px 18px;border:1px solid transparent;border-radius:14px;background:transparent;color:var(--muted,#667782);font:800 12px Manrope,system-ui,sans-serif;letter-spacing:.55px;cursor:pointer;transition:background .18s,border-color .18s,color .18s,transform .18s}
+.primary-module-item:hover{background:var(--panel,#f3f6f8);color:var(--ink,#183747);transform:translateY(-1px)}
+.primary-module-item.active{background:#eaf3ef;border-color:#d8e8df;color:#245c4c}
+.primary-module-icon{width:34px;height:34px;display:grid;place-items:center;border-radius:10px;background:#edf2f5;color:#476776}
+.primary-module-item.active .primary-module-icon{background:#d6e9df;color:#245c4c}
+.about-page{max-width:1100px;margin:0 auto}
+.about-hero{position:relative;overflow:hidden;padding:clamp(28px,5vw,58px);border-radius:24px;background:radial-gradient(circle at 90% 10%,#426b7c 0,transparent 35%),linear-gradient(135deg,#142f42,#1b4b58 65%,#244f58);color:#fff}
+.about-mark{width:175px;height:76px;display:flex;align-items:center;margin-bottom:25px;padding:10px 14px;border-radius:13px;background:#ffffff12}
+.about-mark img{display:block;width:100%;max-height:100%;object-fit:contain}
+.about-hero .eyebrow{color:#d8c28e;font-weight:850;letter-spacing:1.7px;font-size:10px}
+.about-hero h1{max-width:650px;margin:13px 0;font:800 clamp(30px,5vw,48px)/1.08 Manrope,system-ui,sans-serif;letter-spacing:-1.4px}
+.about-hero p{max-width:650px;color:#d6e3e7;font-size:15px;line-height:1.8}
+.about-website-link{display:inline-flex;align-items:center;gap:8px;margin-top:12px;padding:11px 15px;border-radius:10px;background:#e4bd72;color:#1d3948;text-decoration:none;font-weight:850;font-size:12px}
+.about-feature-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:20px 0}
+.about-feature-grid article{padding:21px;border:1px solid var(--line,#e3e9ed);border-radius:16px;background:var(--surface,#fff);color:var(--ink,#233b49)}
+.about-feature-grid article>svg{color:#548776}
+.about-feature-grid h3{margin:13px 0 7px;font:800 15px Manrope,system-ui,sans-serif}
+.about-feature-grid p{margin:0;color:var(--muted,#71818a);font-size:12px;line-height:1.7}
+.about-principles{padding:25px 28px;border-radius:17px;background:var(--panel,#f2f6f4)}
+.about-principles h2{margin:8px 0;font:800 22px Manrope,system-ui,sans-serif;color:var(--ink,#183747)}
+.about-principles p{max-width:800px;color:var(--muted,#657780);font-size:13px;line-height:1.8}
+.sat-center-page{max-width:1050px;margin:0 auto}
+.sat-center-heading{padding:12px 0 24px}
+.sat-center-kicker{display:flex;align-items:center;gap:8px;margin-top:22px;color:#527d8a;font-size:11px;font-weight:900;letter-spacing:1.5px}
+.sat-center-heading h1{margin:9px 0 5px;color:var(--ink,#183747);font:850 clamp(30px,5vw,43px) Manrope,system-ui,sans-serif}
+.sat-center-heading p{max-width:650px;color:var(--muted,#71818a);font-size:14px;line-height:1.7}
+.sat-center-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.sat-center-card{min-height:290px;display:flex;flex-direction:column;align-items:flex-start;gap:12px;padding:26px;border:0;border-radius:21px;color:#fff;text-align:left;cursor:pointer;box-shadow:0 14px 35px #122b401a;transition:transform .2s,box-shadow .2s}
+.sat-center-card:hover{transform:translateY(-3px);box-shadow:0 18px 42px #122b402b}
+.sat-card-blue{background:radial-gradient(circle at 90% 10%,#6389d6,transparent 36%),linear-gradient(145deg,#193c69,#10213e)}
+.sat-card-violet{background:radial-gradient(circle at 90% 10%,#a28ce6,transparent 36%),linear-gradient(145deg,#51458d,#24234e)}
+.sat-card-icon{width:52px;height:52px;display:grid;place-items:center;border-radius:15px;background:#ffffff20}
+.sat-card-label{font-size:9px;font-weight:900;letter-spacing:1.5px;color:#e1e9ff}
+.sat-center-card strong{font:850 25px Manrope,system-ui,sans-serif}
+.sat-center-card>span:not(.sat-card-icon):not(.sat-card-label){max-width:440px;color:#e0e9f5;font-size:13px;line-height:1.7}
+.sat-center-card em{display:flex;align-items:center;gap:10px;margin-top:auto;font-size:12px;font-style:normal;font-weight:850}
+.sat-center-card em span{font-size:20px}
+.sat-center-note{display:flex;align-items:flex-start;gap:12px;margin-top:20px;padding:16px 18px;border:1px solid #e5e9ef;border-radius:14px;background:var(--surface,#fff);color:#658275}
+.sat-center-note p{margin:0;color:var(--muted,#71818a);font-size:12px;line-height:1.7}
+.sat-center-note strong{color:var(--ink,#294a52)}
+@media(max-width:900px){.about-feature-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:780px){.primary-module-nav{position:sticky;top:0;justify-content:space-around;gap:3px;padding:8px 8px;background:var(--surface,#fff);box-shadow:0 5px 16px #1837470b}.primary-module-item{flex:1;min-width:0;flex-direction:column;gap:4px;padding:5px 2px;border-radius:11px;font-size:9px;letter-spacing:.25px}.primary-module-icon{width:32px;height:30px}.about-hero{border-radius:17px}.about-feature-grid{gap:9px}.about-feature-grid article{padding:15px}.sat-center-grid{grid-template-columns:1fr}.sat-center-card{min-height:250px;padding:22px}.sat-center-heading{padding-top:5px}}
+@media(max-width:420px){.about-feature-grid{grid-template-columns:1fr}.primary-module-item{font-size:8px}.primary-module-icon{width:29px;height:28px}}
+
+
+/* Balanced Prep Center program directory */
+.program-launchpad{scroll-margin-top:105px;margin:30px 0 34px}
+.program-launchpad-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;margin-bottom:17px}
+.program-launchpad-heading h2{margin:6px 0 5px;color:#203849;font:850 clamp(21px,2.7vw,28px) Manrope,sans-serif;letter-spacing:-.6px}
+.program-launchpad-heading p{margin:0;color:#788990;font-size:12px;line-height:1.65}
+.program-count{flex:none;padding:9px 12px;border:1px solid #e4e9e9;border-radius:30px;color:#71848a;font-size:9px;font-weight:850;letter-spacing:1px;background:#fff}
+.program-launchpad-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.program-launch-card{position:relative;min-height:226px;display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding:21px;border:1px solid #e4e9ec;border-radius:17px;background:#fff;color:#203849;text-align:left;box-shadow:0 7px 24px #16394b08;transition:transform .2s,box-shadow .2s,border-color .2s}
+.program-launch-card:hover{transform:translateY(-3px);box-shadow:0 14px 30px #16394b12;border-color:#c9d8d9}
+.program-launch-icon{width:43px;height:43px;display:grid;place-items:center;border-radius:13px;background:#eef3f4;color:#3d7180}
+.program-launch-tag{font-size:8px;font-weight:900;letter-spacing:1.2px;color:#8b9a9e}
+.program-launch-card strong{font:850 17px Manrope,sans-serif;color:#203849}
+.program-launch-card>span:not(.program-launch-icon):not(.program-launch-tag){font-size:11px;line-height:1.65;color:#71838a}
+.program-launch-card em{display:flex;align-items:center;gap:7px;margin-top:auto;font-size:10px;font-weight:850;font-style:normal;color:#386e69}
+.det-program .program-launch-icon{background:#e8f3ee;color:#387c68}.sat-program .program-launch-icon{background:#edf0fb;color:#536db0}.game-program .program-launch-icon{background:#f5edfb;color:#8961a8}.library-program .program-launch-icon{background:#fbf3e5;color:#aa813d}.coach-program .program-launch-icon{background:#eaf3f7;color:#477e9b}.group-program .program-launch-icon{background:#f9ecee;color:#a25e70}
+@media(max-width:900px){.program-launchpad-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.program-launchpad{margin:22px 0 27px}.program-launchpad-heading{align-items:flex-start;flex-direction:column;gap:9px}.program-count{font-size:8px}.program-launchpad-grid{grid-template-columns:1fr;gap:10px}.program-launch-card{min-height:190px;padding:18px}}
+
+
+.getting-started-panel{margin:28px 0 18px;padding:25px;border:1px solid #e4e9ec;border-radius:19px;background:linear-gradient(135deg,#fff,#f7faf9)}
+.getting-started-panel h2{margin:7px 0 18px;color:#203849;font:850 22px Manrope,sans-serif}
+.getting-started-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px}
+.getting-started-steps>div{padding:16px;border-radius:13px;background:#f1f6f4}
+.getting-started-steps>div>span{display:inline-grid;place-items:center;width:27px;height:27px;margin-bottom:10px;border-radius:8px;background:#dcebe4;color:#3b7767;font-size:10px;font-weight:900}
+.getting-started-steps strong{display:block;color:#294555;font:800 13px Manrope,sans-serif}
+.getting-started-steps p{margin:6px 0 0;color:#74858b;font-size:11px;line-height:1.65}
+.getting-started-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+@media(max-width:650px){.getting-started-panel{padding:18px}.getting-started-steps{grid-template-columns:1fr;gap:9px}.getting-started-steps>div{display:grid;grid-template-columns:30px 1fr;column-gap:10px;padding:12px}.getting-started-steps>div>span{grid-row:span 2;margin:0}.getting-started-steps p{margin-top:3px}}
+
+
+/* Editable previous-score fields and live overall calculations */
+.previous-overall-score{display:flex;flex-direction:column;gap:5px;margin:14px 0;padding:15px 17px;border:1px solid #dce9e4;border-radius:13px;background:#f0f7f3}
+.previous-overall-score>span{font-size:10px;font-weight:850;letter-spacing:.7px;color:#58796c;text-transform:uppercase}
+.previous-overall-score>strong{font:850 27px Manrope,system-ui,sans-serif;color:#245b4a}
+.previous-overall-score>small{font-size:11px;line-height:1.5;color:#71857b}
+.sat-previous-score-panel{display:grid;grid-template-columns:1.1fr 1.3fr .8fr;gap:17px;align-items:center;margin:10px 0 22px;padding:22px;border:1px solid #e1e8ed;border-radius:18px;background:linear-gradient(135deg,#fff,#f5f8fc);box-shadow:0 8px 24px #193c6809}
+.sat-previous-score-copy .sat-center-kicker{margin:0;font-size:9px}
+.sat-previous-score-copy h2{margin:7px 0;color:#203849;font:850 18px Manrope,system-ui,sans-serif}
+.sat-previous-score-copy p{margin:0;color:#74838e;font-size:11px;line-height:1.6}
+.sat-previous-fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sat-previous-fields label{display:flex;flex-direction:column;gap:7px}
+.sat-previous-fields label span{font-size:11px;font-weight:800;color:#465e70}
+.sat-previous-fields input{width:100%;min-width:0;padding:12px;border:1px solid #d9e2e9;border-radius:10px;background:#fff;color:#203849;font:750 16px Manrope,system-ui,sans-serif;outline:none}
+.sat-previous-fields input:focus{border-color:#718fcb;box-shadow:0 0 0 3px #718fcb20}
+.sat-previous-total{display:flex;flex-direction:column;gap:4px;padding:12px 14px;border-radius:13px;background:#edf1fb}
+.sat-previous-total>span{font-size:9px;font-weight:850;letter-spacing:.5px;color:#6679a2;text-transform:uppercase}
+.sat-previous-total>strong{font:850 27px Manrope,system-ui,sans-serif;color:#384f8b}
+.sat-previous-total>strong small{font-size:12px;color:#7786a8}
+.sat-previous-total p{margin:0;font-size:10px;line-height:1.45;color:#74819c}
+.sat-previous-save{grid-column:1/-1;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.sat-previous-save>span{font-size:11px;color:#617d6d}
+@media(max-width:850px){.sat-previous-score-panel{grid-template-columns:1fr 1fr}.sat-previous-score-copy{grid-column:1/-1}.sat-previous-total{min-height:95px;justify-content:center}}
+@media(max-width:520px){.sat-previous-score-panel{grid-template-columns:1fr;padding:16px}.sat-previous-score-copy{grid-column:auto}.sat-previous-fields{grid-template-columns:1fr 1fr}.sat-previous-total{min-height:0}.sat-previous-save{grid-column:auto}}
+
+
+/* In-app AI Study Coach workspace */
+.ai-workspace-banner{display:flex;align-items:center;gap:14px;margin:0 0 18px;padding:16px 18px;border:1px solid #dce9e4;border-radius:16px;background:linear-gradient(110deg,#f0f8f4,#f5f7ff)}
+.ai-workspace-banner>span:first-child{display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;border-radius:13px;background:#dcefe5;color:#28694f}
+.ai-workspace-banner>div{flex:1;min-width:0}
+.ai-workspace-banner strong{font-size:14px;color:#214b3c}
+.ai-workspace-banner p{margin:4px 0 0;color:#63776f;font-size:12px;line-height:1.5}
+.ai-workspace-badge{display:flex;align-items:center;gap:5px;color:#3d795d;font-size:10px;font-weight:800;white-space:nowrap}
+.ai-workspace-settings{margin-bottom:18px}
+.ai-workspace-grid{display:grid;grid-template-columns:minmax(245px,.78fr) minmax(0,1.65fr);gap:18px;align-items:stretch}
+.ai-guided-panel{padding:18px;min-width:0}
+.ai-guided-panel h3{display:flex;align-items:center;gap:8px;margin:8px 0 15px;font-size:17px}
+.ai-guided-panel .ai-task-grid{display:flex;flex-direction:column;gap:7px;max-height:430px;overflow:auto;padding-right:3px}
+.ai-guided-panel .ai-task-button{min-height:42px;justify-content:flex-start;text-align:left}
+.ai-guided-panel .ai-prompt-label{display:block;margin:15px 0 7px;font-size:11px;font-weight:800;color:#536675}
+.ai-guided-panel .ai-prompt-textarea{width:100%;resize:vertical;border:1px solid #dce4e9;border-radius:10px;padding:10px;font:inherit;font-size:12px;color:#273b4b}
+.ai-guided-panel>.btn{margin-top:10px}
+.ai-guided-panel .ai-edge-tip{margin-top:15px;padding:12px;border-radius:12px;background:#f3f6fb}
+.ai-guided-panel .ai-edge-tip strong,.ai-guided-panel .ai-edge-tip span{display:block}
+.ai-guided-panel .ai-edge-tip strong{font-size:11px;color:#3b5370}
+.ai-guided-panel .ai-edge-tip span{margin-top:4px;font-size:10px;line-height:1.5;color:#718092}
+.ai-chat-panel{display:flex;flex-direction:column;min-width:0;min-height:650px;overflow:hidden;padding:0}
+.ai-chat-header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:17px 19px;border-bottom:1px solid #e8edf0}
+.ai-chat-header h3{display:flex;align-items:center;gap:8px;margin:6px 0 3px;font-size:17px}
+.ai-chat-header small{font-size:10px;color:#778590}
+.ai-online-dot{width:9px;height:9px;border-radius:50%;background:#36a66d;box-shadow:0 0 0 4px #36a66d1b}
+.ai-clear-button{display:flex;align-items:center;gap:6px;border:1px solid #e3e8eb;border-radius:9px;background:#fff;padding:8px 10px;color:#78838c;font-size:11px}
+.ai-clear-button:disabled{opacity:.5}
+.ai-chat-messages{flex:1;min-height:410px;max-height:650px;overflow:auto;padding:18px;background:linear-gradient(180deg,#fbfcfd,#f7f9fb)}
+.ai-chat-row{display:flex;align-items:flex-start;gap:9px;margin:0 0 15px}
+.ai-chat-row.from-user{flex-direction:row-reverse}
+.ai-chat-avatar{display:grid;place-items:center;flex:0 0 30px;width:30px;height:30px;border-radius:50%;background:#e5eee9;color:#39775b;font-size:10px;font-weight:800}
+.from-user .ai-chat-avatar{background:#e8edf8;color:#52699b}
+.ai-chat-bubble{max-width:min(88%,650px);padding:12px 14px;border:1px solid #e4e9ec;border-radius:4px 15px 15px 15px;background:#fff;box-shadow:0 2px 7px #18334b08}
+.from-user .ai-chat-bubble{border-color:#dce5f5;border-radius:15px 4px 15px 15px;background:#eef3fc}
+.ai-chat-message-text{white-space:pre-wrap;overflow-wrap:anywhere;color:#2e414e;font-size:13px;line-height:1.65}
+.ai-chat-bubble time{display:block;margin-top:6px;color:#9aa4ab;font-size:9px;text-align:right}
+.ai-speak-button{display:inline-flex;align-items:center;gap:5px;margin-top:8px;padding:5px 8px;border:1px solid #e1e9e4;border-radius:8px;background:#f7fbf8;color:#47715d;font-size:10px;font-weight:700}
+.ai-thinking{display:flex;align-items:center;gap:8px;color:#71818b;font-size:12px}
+.ai-chat-notice{margin:0 14px 10px;padding:10px 12px;border:1px solid #f0d8bd;border-radius:9px;background:#fff8ef;color:#875a2d;font-size:11px;line-height:1.5}
+.ai-chat-compose{display:flex;align-items:flex-end;gap:10px;padding:13px 14px 8px;border-top:1px solid #e8edf0;background:#fff}
+.ai-chat-compose textarea{flex:1;min-width:0;resize:vertical;min-height:48px;max-height:150px;padding:12px;border:1px solid #dce4e9;border-radius:12px;outline:none;font:inherit;font-size:13px;line-height:1.5;color:#263c4b}
+.ai-chat-compose textarea:focus{border-color:#8aa99a;box-shadow:0 0 0 3px #8aa99a1d}
+.ai-chat-compose textarea:disabled{background:#f7f8f9}
+.ai-send-button{display:grid;place-items:center;flex:0 0 46px;width:46px;height:46px;border:0;border-radius:13px;background:#24664d;color:white}
+.ai-send-button:disabled{background:#aab9b1;cursor:not-allowed}
+.ai-chat-foot{display:flex;justify-content:space-between;gap:10px;padding:4px 16px 13px;color:#8b969d;font-size:9px}
+.ai-chat-foot span:first-child{display:flex;align-items:center;gap:5px}
+.ai-workspace .ai-coach-disclaimer{margin:12px 0 0;color:#849098;font-size:10px;line-height:1.5}
+@media(max-width:900px){.ai-workspace-grid{grid-template-columns:1fr}.ai-guided-panel .ai-task-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));max-height:260px}.ai-chat-panel{min-height:580px}}
+@media(max-width:560px){.ai-workspace-banner{align-items:flex-start;flex-wrap:wrap;padding:13px}.ai-workspace-badge{margin-left:58px}.ai-guided-panel{padding:14px}.ai-guided-panel .ai-task-grid{grid-template-columns:1fr;max-height:235px}.ai-chat-header{padding:13px}.ai-chat-messages{padding:12px;min-height:370px;max-height:58vh}.ai-chat-bubble{max-width:90%;padding:10px 11px}.ai-chat-message-text{font-size:12px}.ai-chat-foot{flex-direction:column;gap:4px}.ai-clear-button span{display:none}.ai-chat-compose{padding:10px}.ai-chat-compose textarea{font-size:12px}.ai-send-button{flex-basis:42px;width:42px;height:42px}}
+
+/* Floating app-wide focus music player */
+.isomo-focus-float{position:fixed;z-index:10050;display:flex;flex-direction:column;align-items:flex-end;gap:10px;touch-action:none}.isomo-focus-fab{width:54px;height:54px;border:0;border-radius:50%;background:linear-gradient(135deg,#5269b5,#2c376f);color:white;font-size:26px;box-shadow:0 8px 24px #18275c55;cursor:grab;display:grid;place-items:center;position:relative}.isomo-focus-fab:active{cursor:grabbing}.isomo-focus-dot{position:absolute;right:4px;top:4px;width:10px;height:10px;background:#67e3a2;border:2px solid white;border-radius:50%}.isomo-focus-panel{width:min(340px,calc(100vw - 24px));max-height:min(76vh,680px);overflow:auto;border:1px solid #dce4f3;border-radius:18px;background:#fff;color:#203849;box-shadow:0 18px 50px #142b4b35;padding:14px;touch-action:pan-y}.isomo-focus-panel-head{display:flex;align-items:center;justify-content:space-between;gap:10px;background:linear-gradient(120deg,#25376c,#586cb5);color:#fff;margin:-14px -14px 12px;padding:13px 14px;border-radius:17px 17px 0 0;cursor:grab;touch-action:none}.isomo-focus-panel-head span{font-weight:850}.isomo-focus-panel-head button{background:#ffffff22;border:0;color:white;border-radius:8px;width:28px;height:28px;font-size:20px;cursor:pointer}.isomo-focus-panel>p{font-size:12px;color:#748392;line-height:1.5}.isomo-focus-choices{display:grid;grid-template-columns:1fr 1fr;gap:7px}.isomo-focus-choices button{border:1px solid #e0e7f0;background:#f8fafc;border-radius:10px;padding:9px;text-align:left;cursor:pointer;color:#2a4157}.isomo-focus-choices button.selected{border-color:#7085d0;background:#edf1ff}.isomo-focus-choices strong,.isomo-focus-choices small{display:block}.isomo-focus-choices strong{font-size:11px;line-height:1.35}.isomo-focus-choices small{font-size:10px;color:#8290a0;margin-top:4px}.isomo-focus-now{margin-top:10px;padding:10px;background:#f4f7fc;border-radius:12px}.isomo-focus-now>strong{display:block;font-size:11px;margin-bottom:8px}.isomo-focus-now iframe{display:block;width:100%;height:190px;border:0;border-radius:9px}.isomo-focus-now button{margin-top:8px;border:0;border-radius:8px;padding:7px 10px;background:#e7eaf3;color:#34476b;font-size:11px;font-weight:800;cursor:pointer}.isomo-focus-foot{display:block;margin-top:10px;color:#95a0ad;font-size:10px}.focus-program{border-color:#d9ddfa!important;background:linear-gradient(145deg,#f8f8ff,#eef1ff)!important}.focus-program .program-launch-icon{font-size:23px;color:#5266b1}
+
+.isomo-focus-panel{position:absolute;right:0;bottom:66px}
+
+```
