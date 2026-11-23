@@ -124,5 +124,47 @@
       "Select Return to teacher portal"
     ],
     "expected": "The learner-facing experience opens in read-only preview mode; test and practice submissions are blocked; returning restores the teacher management portal and permissions."
+  },
+  {
+    "name": "Teacher document register and task tracker are server-authorised",
+    "viewport": "desktop",
+    "covers": [
+      "approved teacher authorization",
+      "document create and update",
+      "HTTPS link validation",
+      "task assignment and status changes",
+      "student denial",
+      "private document metadata"
+    ],
+    "description": "Verifies document management is available to approved staff through authenticated server endpoints and is not exposed by direct table access.",
+    "steps": [
+      "Sign in as an approved teacher",
+      "Open Document Management",
+      "Register a document with an HTTPS link",
+      "Edit its title and review date",
+      "Create a task linked to the document",
+      "Change task progress and refresh the page",
+      "Sign in as an approved student and attempt the DMS endpoints"
+    ],
+    "expected": "Teacher actions persist and remain visible after refresh. Invalid links, dates and workflow values are rejected. Students receive 403 responses and cannot read or mutate document records."
+  },
+  {
+    "name": "Publish and target school announcements",
+    "viewport": "mobile",
+    "covers": [
+      "administrator-only publishing",
+      "all-cohort announcements",
+      "cohort-specific visibility",
+      "learner home announcement feed"
+    ],
+    "description": "Verifies administrators can publish notices and learners only receive notices intended for their cohort or all cohorts.",
+    "steps": [
+      "Sign in as the administrator",
+      "Publish one all-cohort announcement and one cohort-specific announcement",
+      "Sign in as a student in the selected cohort",
+      "Open Home and inspect announcements",
+      "Sign in as a student in a different cohort"
+    ],
+    "expected": "The selected cohort sees both notices; other cohorts see only the all-cohort notice. Non-administrators cannot publish announcements."
   }
 ]
