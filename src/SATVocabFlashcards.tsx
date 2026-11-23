@@ -16,7 +16,7 @@ const CARDS:Card[]=[
 {word:'stymie',pos:'verb',meaning:'Prevent or hinder progress.',example:'A shortage of reliable records may stymie the investigation.',clue:'A barrier that blocks progress.'},
 {word:'demarcate',pos:'verb',meaning:'Set or mark the boundaries of something.',example:'The survey uses a ridge to demarcate the two regions.',clue:'A boundary or clear division.'},
 {word:'speculate',pos:'verb',meaning:'Form a theory or conjecture without conclusive evidence.',example:'Some scholars speculate that the poem was written earlier.',clue:'A possibility, not an established fact.'},
-{word:'attribute',pos:'noun',meaning:'A quality or characteristic of a person or thing.',example:'Patience is an important attribute of an effective researcher.',clue:'As a noun, it means characteristic.'},
+{word:'discrete',pos:'adjective',meaning:'Separate and distinct; not continuous or joined.',example:'The analysis treats the two stages as discrete processes.',clue:'Distinct units rather than one continuous whole.'},
 {word:'nuanced',pos:'adjective',meaning:'Showing subtle distinctions or shades of meaning.',example:'The essay offers a nuanced account rather than a simple judgment.',clue:'More complex than a one-sided view.'},
 {word:'implicit',pos:'adjective',meaning:'Suggested or understood without being directly stated.',example:'The passage contains an implicit criticism of the policy.',clue:'Contrast with explicit.'},
 {word:'explicit',pos:'adjective',meaning:'Stated clearly and directly, leaving little doubt.',example:'The instructions provide explicit criteria for evaluation.',clue:'Directly stated.'},
