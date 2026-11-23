@@ -21,7 +21,11 @@ jobs:
           node-version: 22
       - name: Install dependencies
         run: npm install
-      - name: Run automated tests
+      - name: Run automated domain tests
         run: npm test
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run browser acceptance tests
+        run: npm run test:e2e
       - name: Build production application
         run: npm run build
