@@ -463,7 +463,7 @@ Deno.serve(async (req: Request) => {
       for(const p of progress){
         const vals=Object.entries(p.progress||{}).filter(([k,v]:any)=>!k.startsWith("_")&&typeof v==="number");
         const existing=students.get(p.id);
-        students.set(p.id,{...(existing||{}),userId:p.id,name:existing?.name||"Student",average:vals.length?Math.round(vals.reduce((n:number,[,v]:any)=>n+v,0)/vals.length):0,skills:Object.fromEntries(vals),lastActive:p.updatedAt||existing?.lastActive||null,practiceCount:existing?.practiceCount||0,assessments:existing?.assessments||[]});
+        students.set(p.id,{...(existing||{}),userId:p.id,name:existing?.name||"Student",average:vals.length?Math.round(vals.reduce((n:number,[,v]:any)=>n+v,0)/vals.length):0,skills:Object.fromEntries(vals),lastActive:p.updatedAt||existing?.lastActive||null,practiceCount:existing?.practiceCount||0,assessments:existing?.assessments||[],satQuest:(p.progress||{}).satQuest?.[p.id]||existing?.satQuest||null,satMaths:(p.progress||{}).satMaths?.[p.id]||existing?.satMaths||null});
       }
       for(const a of activity){const s=students.get(a.userId)||{userId:a.userId,name:a.name||"Student",average:0,skills:{},lastActive:null,practiceCount:0,assessments:[]};s.practiceCount++;s.lastActive=Math.max(s.lastActive||0,a.createdAt||0);students.set(a.userId,s);}
       for(const a of assessments){const s=students.get(a.userId)||{userId:a.userId,name:a.name||"Student",average:0,skills:{},lastActive:null,practiceCount:0,assessments:[]};s.assessments.push({stage:a.stage,overall:a.overall,reading:a.reading,listening:a.listening,writing:a.writing,speaking:a.speaking,createdAt:a.createdAt,recommendations:a.recommendations||[]});s.lastActive=Math.max(s.lastActive||0,a.createdAt||0);students.set(a.userId,s);}
