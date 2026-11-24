@@ -36,7 +36,7 @@ Without Supabase, preview mode is session-only and the role selector is **not au
 - Pure scoring, progress helper and vocabulary selection functions with unit tests
 
 ## Remaining gaps (not feature-equivalent to production)
-Adaptive timed DET mock, official score conversion, 2,000 unique vocabulary curriculum with contextual lessons, comprehensive SAT course/video catalogue and full-length tests, more game types, teacher cohort assignment/report access, robust community moderation/chat, document file upload, full admin approval/archive/restore lifecycle, stronger automated UI/integration tests, and deployment are not yet complete. Supabase schema is committed but **not confirmed applied**.
+Adaptive timed DET mock, official score conversion, 2,000 unique vocabulary curriculum with contextual lessons, comprehensive SAT course/video catalogue and full-length tests, more game types, advanced cohort assignment management, robust community moderation/chat, document file upload, full admin approval/archive/restore lifecycle, stronger automated UI/integration tests, and deployment are not yet complete. Python tables and cohort-scoped RLS policies have been applied to the connected Supabase project; verify access with real student and teacher accounts before public release.
 
 ## Hosting
 Run on Streamlit-compatible hosting. The Vercel production React app is unchanged.
