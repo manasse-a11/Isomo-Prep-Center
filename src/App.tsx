@@ -1201,19 +1201,19 @@ function estimateAbilityScore(items:any[]) {
     if(likelihood>bestLikelihood){bestLikelihood=likelihood;bestTheta=theta;}
   }
   const information=observations.reduce((sum,item)=>{const p=1/(1+Math.exp(-(bestTheta-item.difficulty)));return sum+p*(1-p)},1/2.25);
-  const se=1/Math.sqrt(information);
   const toScale=(theta:number)=>10+150/(1+Math.exp(-theta));
   const round5=(value:number)=>Math.max(10,Math.min(160,Math.round(value/5)*5));
-  return {score:round5(toScale(bestTheta)),low:round5(toScale(bestTheta-1.96*se)),high:round5(toScale(bestTheta+1.96*se)),items:items.length};
+  // This is an internal practice index only. It is not calibrated to DET scores.
+  return {score:round5(toScale(bestTheta)),items:items.length};
 }
 
 function downloadPracticePdf(title: string, report: any) {
   const safe = (value: any) => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch] || ch));
   const rows = (report.items || []).map((item: any, index: number) => '<tr><td>'+(index+1)+'</td><td>'+safe(item.type)+'</td><td>'+safe(item.area)+'</td><td>'+safe(item.score)+' / 100</td><td>'+safe(item.difficulty || '—')+'</td></tr>').join('');
-  const skills = ['reading','listening','writing','speaking'].filter(k => report[k] != null).map(k => '<div class="metric"><span>'+k.toUpperCase()+'</span><b>'+safe(report[k])+' / 160</b></div>').join('');
-  const overall = report.overall != null ? '<div class="overall"><small>OVERALL PRACTICE ESTIMATE</small><strong>'+safe(report.overall)+'</strong><span>/ 160</span></div>' : '<div class="overall"><small>SKILL PRACTICE SCORE</small><strong>'+safe(report.score)+'</strong><span>/ 100</span></div>';
+  const skills = ['reading','listening','writing','speaking'].filter(k => report[k] != null).map(k => '<div class="metric"><span>'+k.toUpperCase()+' · ISOMO INDEX</span><b>'+safe(report[k])+' / 160</b></div>').join('');
+  const overall = report.overall != null ? '<div class="overall"><small>ISOMO PRACTICE INDEX · NOT A DET SCORE</small><strong>'+safe(report.overall)+'</strong><span>/ 160</span></div>' : '<div class="overall"><small>ISOMO SKILL PRACTICE SCORE</small><strong>'+safe(report.score)+'</strong><span>/ 100</span></div>';
   const feedback = [report.feedback, ...(report.strengths || []), ...(report.improvements || [])].filter(Boolean).map(safe).join('<br/>');
-  const html = '<!doctype html><html><head><meta charset="utf-8"><title>'+safe(title)+'</title><style>body{font:14px Arial,sans-serif;color:#183b3a;margin:36px}header{border-bottom:4px solid #e7a93b;padding-bottom:14px}h1{margin:0;color:#087d78;font-size:25px}header p{color:#667;margin:6px 0}.overall{background:#edf7f4;padding:18px;margin:22px 0;border-radius:10px}.overall strong{font-size:34px;margin:0 8px}.overall small{display:block;font-weight:bold;letter-spacing:1px}.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.metric{background:#f4f7f6;padding:12px;border-radius:8px}.metric span{display:block;font-size:11px;color:#667}.metric b{font-size:18px}table{width:100%;border-collapse:collapse;margin-top:20px}th,td{text-align:left;padding:9px;border-bottom:1px solid #ddd}th{background:#087d78;color:white}.feedback{margin-top:22px;line-height:1.6}.disclaimer{margin-top:26px;color:#687;font-size:11px;border-top:1px solid #ddd;padding-top:12px}@media print{body{margin:18mm}button{display:none}}</style></head><body><header><h1>ISOMO ACADEMY · PREP CENTER</h1><p>'+safe(title)+' · '+safe(new Date(report.date || Date.now()).toLocaleString())+'</p></header>'+overall+(skills ? '<div class="metrics">'+skills+'</div>' : '')+(rows ? '<h2>Question-by-question performance</h2><table><thead><tr><th>#</th><th>Question type</th><th>Skill area</th><th>Score</th><th>Level</th></tr></thead><tbody>'+rows+'</tbody></table>' : '')+(feedback ? '<div class="feedback"><h2>Feedback</h2>'+feedback+'</div>' : '')+'<p class="disclaimer">This is an ISOMO practice diagnostic, not an official Duolingo English Test score report. Practice estimates are not certified DET scores.</p><script>window.onload=()=>{window.print()}</script></body></html>';
+  const html = '<!doctype html><html><head><meta charset="utf-8"><title>'+safe(title)+'</title><style>body{font:14px Arial,sans-serif;color:#183b3a;margin:36px}header{border-bottom:4px solid #e7a93b;padding-bottom:14px}h1{margin:0;color:#087d78;font-size:25px}header p{color:#667;margin:6px 0}.overall{background:#edf7f4;padding:18px;margin:22px 0;border-radius:10px}.overall strong{font-size:34px;margin:0 8px}.overall small{display:block;font-weight:bold;letter-spacing:1px}.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.metric{background:#f4f7f6;padding:12px;border-radius:8px}.metric span{display:block;font-size:11px;color:#667}.metric b{font-size:18px}table{width:100%;border-collapse:collapse;margin-top:20px}th,td{text-align:left;padding:9px;border-bottom:1px solid #ddd}th{background:#087d78;color:white}.feedback{margin-top:22px;line-height:1.6}.disclaimer{margin-top:26px;color:#687;font-size:11px;border-top:1px solid #ddd;padding-top:12px}@media print{body{margin:18mm}button{display:none}}</style></head><body><header><h1>ISOMO ACADEMY · PREP CENTER</h1><p>'+safe(title)+' · '+safe(new Date(report.date || Date.now()).toLocaleString())+'</p></header>'+overall+(skills ? '<div class="metrics">'+skills+'</div>' : '')+(rows ? '<h2>Question-by-question performance</h2><table><thead><tr><th>#</th><th>Question type</th><th>Skill area</th><th>Score</th><th>Level</th></tr></thead><tbody>'+rows+'</tbody></table>' : '')+(feedback ? '<div class="feedback"><h2>Feedback</h2>'+feedback+'</div>' : '')+'<p class="disclaimer">This is an ISOMO-created practice index for tracking progress within this platform. It is not a DET score prediction, is not calibrated or equated to Duolingo's scoring scale, and must not be used as an admissions score. For a genuine estimated range, take Duolingo's official free Practice Test; only a certified DET produces an official result.</p><script>window.onload=()=>{window.print()}</script></body></html>';
   const win = window.open('', '_blank');
   if (!win) { alert('Please allow pop-ups to create your PDF report, then choose Save as PDF in the print window.'); return; }
   win.document.open(); win.document.write(html); win.document.close();
@@ -2106,19 +2106,18 @@ function App() {
     const data = scores.length ? scores : mockScores;
     const by = (area:string) => estimateAbilityScore(data.filter((x:any)=>x.area===area));
     const areas = {reading:by('Reading'),listening:by('Listening'),writing:by('Writing'),speaking:by('Speaking')};
-    const available = Object.values(areas).filter((x:any)=>x!==null) as {score:number;low:number;high:number;items:number}[];
+    const available = Object.values(areas).filter((x:any)=>x!==null) as {score:number;items:number}[];
     const round5 = (value:number) => Math.max(10,Math.min(160,Math.round(value/5)*5));
-    const average = (key:'score'|'low'|'high') => available.length ? round5(available.reduce((sum,item)=>sum+item[key],0)/available.length) : 10;
-    const overall = average('score');
+    const overall = available.length ? round5(available.reduce((sum,item)=>sum+item.score,0)/available.length) : 10;
     const integrated = {
       literacy:areas.reading&&areas.writing?round5((areas.reading.score+areas.writing.score)/2):null,
       comprehension:areas.reading&&areas.listening?round5((areas.reading.score+areas.listening.score)/2):null,
       conversation:areas.listening&&areas.speaking?round5((areas.listening.score+areas.speaking.score)/2):null,
       production:areas.writing&&areas.speaking?round5((areas.writing.score+areas.speaking.score)/2):null,
     };
-    const report = {date:new Date().toISOString(),stage:assessmentType,overall,reading:areas.reading?.score??null,listening:areas.listening?.score??null,writing:areas.writing?.score??null,speaking:areas.speaking?.score??null,integrated,confidenceRange:{low:average('low'),high:average('high')},items:data,scoringMethod:'ISOMO adaptive item-response practice estimate'};
+    const report = {date:new Date().toISOString(),stage:assessmentType,overall,reading:areas.reading?.score??null,listening:areas.listening?.score??null,writing:areas.writing?.score??null,speaking:areas.speaking?.score??null,integrated,items:data,scoringMethod:'ISOMO internal practice index; not calibrated to DET'};
     const recommendations = ['Reading','Listening','Writing','Speaking'].map(area=>({area,score:areas[area.toLowerCase() as keyof typeof areas]?.score??0})).sort((a,b)=>a.score-b.score).slice(0,2).map(x=>x.area+': prioritise timed practice and review errors (current ISOMO practice estimate '+x.score+'/160).');
-    api.post('/api/assessment',{stage:assessmentType,overall,reading:report.reading,listening:report.listening,writing:report.writing,speaking:report.speaking,integrated,confidenceRange:report.confidenceRange,items:data,recommendations}).catch(()=>setNotice('The assessment is complete, but its cloud report could not be saved. Please retry sync.'));
+    api.post('/api/assessment',{stage:assessmentType,overall,reading:report.reading,listening:report.listening,writing:report.writing,speaking:report.speaking,integrated,items:data,recommendations,scoringMethod:report.scoringMethod}).catch(()=>setNotice('The assessment is complete, but its cloud report could not be saved. Please retry sync.'));
     api.post('/api/activity',{activityType:'test_completed',details:assessmentType,score:overall}).catch(()=>{});
     if(assessmentType==='baseline'||assessmentType==='midline')updateJourney('skills');
     if(assessmentType==='endline')updateJourney('complete');
@@ -2967,14 +2966,14 @@ function App() {
               <div className="panel results-main">
                 <div className="panel-head">
                   <div>
-                    <div className="eyebrow dark">LATEST PRACTICE ESTIMATE</div>
+                    <div className="eyebrow dark">LATEST ISOMO PRACTICE INDEX</div>
                     <h3>
                       {history.length
                         ? 'Mock test result'
                         : 'Your score report'}
                     </h3>
                   </div>
-                  <span className="estimate-pill">ESTIMATED</span>
+                  <span className="estimate-pill">NOT A DET SCORE</span>
                 </div>
                 {history.length ? (
                   <>
@@ -2982,7 +2981,7 @@ function App() {
                       <strong>{history[0].overall}</strong>
                       <span>/ 160</span>
                       <p>
-                        Practice estimate ·{' '}
+                        ISOMO practice index · not DET-calibrated ·{' '}
                         {new Date(history[0].date).toLocaleDateString()}
                       </p>
                     </div>
@@ -3003,7 +3002,7 @@ function App() {
                         )
                       )}
                     </div>
-                    {history[0].confidenceRange && <p className="score-disclaimer">Practice estimate range: {history[0].confidenceRange.low}–{history[0].confidenceRange.high}. A short test has more uncertainty than a full, calibrated assessment.</p>}
+                    <p className="score-disclaimer">This is an ISOMO practice index for tracking progress in this app. It is not a Duolingo English Test score prediction and is not calibrated to DET scoring. Use the official Duolingo Practice Test for an authentic estimated range.</p>
                     {history[0].integrated && <div className="integrated-score-panel"><div className="eyebrow dark">INTEGRATED PRACTICE INDICATORS</div><div className="subscore-list">{Object.entries(history[0].integrated).filter(([,v])=>v!=null).map(([k,v])=><div className="subscore" key={k}><span>{k[0].toUpperCase()+k.slice(1)}</span><div className="mini-track"><span style={{width:(Number(v)/160)*100+'%'}}/></div><strong>{String(v)}</strong></div>)}</div></div>}
                   </>
                 ) : (
