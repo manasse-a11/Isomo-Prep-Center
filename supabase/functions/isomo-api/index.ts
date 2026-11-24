@@ -101,6 +101,14 @@ Deno.serve(async (req: Request) => {
           const { error: classError } = await adminDb.from("isomo_classes").delete().in("code",classCodes);
           if (classError) throw classError;
         }
+        const { data: submissionsToRemove, error: submissionsLookupError } = await adminDb.from("isomo_study_submissions")
+          .select("screenshot_path").eq("student_id",studentId);
+        if (submissionsLookupError) throw submissionsLookupError;
+        const evidencePaths = (submissionsToRemove || []).map((row:any)=>row.screenshot_path).filter((path:any)=>typeof path==="string" && path.startsWith(studentId + "/"));
+        if (evidencePaths.length) {
+          const { error: evidenceError } = await adminDb.storage.from("study-evidence").remove(evidencePaths);
+          if (evidenceError) throw evidenceError;
+        }
         const deletions:[string,string][] = [
           ["isomo_activity","userId"],["isomo_assessments","userId"],["isomo_chat_messages","user_id"],
           ["isomo_language_progress","user_id"],["isomo_members","userId"],["isomo_profiles","id"],
