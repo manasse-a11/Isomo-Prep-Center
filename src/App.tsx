@@ -1145,6 +1145,7 @@ const expandedMockBank = Array.from({ length: 200 }, (_, i) => {
   };
 });
 const allMockItems = [...mockItems, ...expandedMockBank];
+const shufflePracticeItems = <T,>(items:T[]) => { const copy=[...items]; for(let i=copy.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[copy[i],copy[j]]=[copy[j],copy[i]];} return copy; };
 
 const targetScore = 145;
 const initialProgress: Record<string, number> = {};
@@ -2012,10 +2013,11 @@ function App() {
     setAssessmentType(stage);
     api.post('/api/activity', { activityType: 'test_started', details: stage }).catch(() => {});
     const balanced = ['Reading', 'Listening', 'Writing', 'Speaking'].flatMap(area => {
-      const pool = allMockItems.filter(item => item.area === area).sort(() => Math.random() - 0.5);
+      const pool = shufflePracticeItems(allMockItems.filter(item => item.area === area));
       return pool.slice(0, 5);
-    }).sort(() => Math.random() - 0.5);
-    setSessionItems(balanced);
+    });
+    const mixedSession = shufflePracticeItems(balanced);
+    setSessionItems(mixedSession);
     setMock(true);
     setMockDone(false);
     setMockIndex(0);
@@ -2045,14 +2047,14 @@ function App() {
       score = evaluation.score;
     } else if (currentMock.type === 'Read and Select')
       score = estimateObjective(mockSelected.join(','), { a: currentMock.a });
-    else if (currentMock.expected)
-      score = estimateObjective(mockAnswer, { expected: currentMock.expected });
+    else if (currentMock.expected || (currentMock.type === 'Listen and Type' && currentMock.audio))
+      score = estimateObjective(mockAnswer, { expected: currentMock.expected || currentMock.audio });
     else score = estimateObjective(mockAnswer, { a: currentMock.a });
     if (score < 70) {
       try {
         const mistakeKey = 'isomo_mistakes_' + (user?.userId || 'guest');
         const saved = JSON.parse(localStorage.getItem(mistakeKey) || '[]');
-        const expected = currentMock.expected || currentMock.a || 'Review the relevant skill lesson and retry this question.';
+        const expected = currentMock.expected || currentMock.audio || currentMock.a || 'Review the relevant skill lesson and retry this question.';
         const mistake = { id: crypto.randomUUID(), type: currentMock.type, area: currentMock.area, question: currentMock.q, response: currentMock.opts ? mockSelected.map((i:number)=>currentMock.opts[i]).join(', ') : mockAnswer, expected: Array.isArray(expected) ? expected.join(', ') : String(expected), score: Math.round(score), createdAt: new Date().toISOString() };
         localStorage.setItem(mistakeKey, JSON.stringify([mistake, ...saved].slice(0,100)));
       } catch { /* Keep the assessment running if local mistake storage is unavailable. */ }
@@ -2789,7 +2791,7 @@ function App() {
               </div>
               <h1>Test your readiness.</h1>
               <p>
-                A timed 45-minute session with 20 questions sampled from an original practice bank across reading, listening, writing and speaking. It is a compact adaptive-style practice simulation, not a full reproduction of the official DET question sequence or item counts. Marks are withheld while you work; your complete practice report appears only after you finish or submit the session.
+                A timed 45-minute session with 20 questions sampled from an original practice bank across reading, listening, writing and speaking. The practice library covers all 13 current DET task families. Interactive Reading and Interactive Listening are shorter single-prompt practice approximations here, not the full official multi-part sets. This is a compact adaptive-style simulation, not a reproduction of the official DET sequence or item counts. Marks are withheld while you work; your complete practice report appears only after you finish or submit the session.
               </p>
             </div>
             {!mock && !mockDone ? (
