@@ -1,4 +1,4 @@
-name: Python copy syntax check
+name: Python copy checks
 on:
   push:
     branches: [python-copy]
@@ -8,7 +8,7 @@ on:
   pull_request:
     branches: [python-copy]
 jobs:
-  syntax:
+  tests:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -17,4 +17,6 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: python -m py_compile python_copy/app.py
+      - run: pip install pytest
+      - run: python -m compileall -q python_copy
+      - run: python -m pytest python_copy/tests -q
