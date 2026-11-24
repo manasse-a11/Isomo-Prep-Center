@@ -6,14 +6,26 @@ ISOMO learner and institutional access is free. The application must not add sub
 
 ## Repository and deployment
 
-- Source repository: https://github.com/manasse-a11/isomo-det-prep
-- Production application: https://isomo-det-prep.vercel.app
+- Source repository: https://github.com/manasse-a11/Isomo-Prep-Center
+- Production application: https://isomo-prep-center-x68t.vercel.app
+- Vercel project: `isomo-prep-center-x68t` (team: `manasse-cpus-projects`)
+- Production branch: `main`
 - Frontend framework: React, TypeScript and Vite
 - Data and authentication: Supabase
 - Server endpoints: Supabase Edge Function `isomo-api` and Vercel API routes
 - Deployable Edge Function source: `supabase/functions/isomo-api/`
 
+The previous `isomo-det-prep` repository/project is not the production source of truth. Use the repository and project listed above for future changes and releases.
+
 A new owner should first create their own GitHub, Vercel and Supabase accounts, then transfer or recreate the project resources. Never hand over personal passwords or commit secrets to the repository.
+
+## Learning coverage
+
+- DET preparation covers the 13 current task families. ISOMO practice results are not official DET scores.
+- SAT preparation includes SAT Reading & Writing, SAT Maths, original ISOMO practice questions and worked explanations. ISOMO practice results are not official College Board scores.
+- Language Studio generates 100 levels of 20 distinct translated entries for each of five languages: Kinyarwanda, Swahili, French, Spanish and Mandarin Chinese. Mandarin learner-facing vocabulary is presented in Pinyin/Latin script.
+- The language vocabulary data is sourced from the Multilingualism dataset by MethodoxTech; the in-app attribution identifies its CC BY-SA 4.0 licence and notes that machine-assisted translations require local review.
+- Student progress and learning reports, teacher/class workflows, cohort chat, announcements, projects and document management are part of the platform.
 
 ## Local development and quality checks
 
@@ -32,7 +44,7 @@ npm run dev
 - `npm run build` compiles the production frontend.
 - The GitHub Actions workflow runs tests and the production build on pushes to `main` and pull requests.
 
-The manual end-to-end scenarios in `tests/tests.json` are the acceptance checklist. They still require browser testing with separate student, teacher and administrator accounts; the unit tests do not replace those tests.
+The manual end-to-end scenarios in `tests/tests.json` are the acceptance checklist. They still require browser testing with separate student, teacher and administrator accounts; the unit tests do not replace those tests. A successful Vercel build is not proof that every authenticated workflow has passed acceptance testing.
 
 ## Server configuration
 
@@ -52,7 +64,7 @@ The Edge Function currently retains the original administrator email as a compat
 - `VITE_SUPABASE_URL`
 - `VITE_SUPABASE_ANON_KEY`
 - `VITE_SUPABASE_FUNCTION_URL`
-- `GEMINI_API_KEY` (optional Study Coach provider key)
+- `GEMINI_API_KEY` (optional Study Coach provider key; server-side only)
 - `GEMINI_MODEL` (optional primary model override)
 - `GEMINI_FALLBACK_MODEL` (optional fallback model override)
 
