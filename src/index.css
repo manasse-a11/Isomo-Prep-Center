@@ -4106,3 +4106,55 @@ html[data-theme="dark"] .target-popover p { color:#c5dcd9; }
 @keyframes isomoPhotoReveal { from { opacity:.35; transform:scale(1.035); filter:saturate(.8); } to { opacity:1; transform:scale(1); filter:saturate(1); } }
 @media (max-width:760px) { .isomo-photo-gallery { width:100%; max-width:520px; padding:10px; border-radius:19px; } .isomo-gallery-image-link { aspect-ratio:1.3/1; } .isomo-gallery-thumbnails button { height:48px; } }
 @media (prefers-reduced-motion:reduce) { .isomo-gallery-main-image { animation:none; } .isomo-gallery-dots button,.isomo-gallery-thumbnails button { transition:none; } }
+
+/* Keep official Isomo photography prominent on every screen size. */
+.hero-art.isomo-hero-gallery-wrap {
+  width: min(49%, 570px);
+  right: 2.5%;
+  top: 50%;
+  bottom: auto;
+  transform: translateY(-50%);
+  opacity: 1;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: auto;
+}
+.hero-copy { max-width: 51%; }
+.isomo-photo-gallery { width: min(100%, 550px); }
+.isomo-gallery-image-link { aspect-ratio: 1.28 / 1; }
+.isomo-gallery-main-image { object-position: center 38%; }
+@media (max-width: 1100px) and (min-width: 781px) {
+  .hero-art.isomo-hero-gallery-wrap {
+    width: 46%;
+    right: 1.5%;
+    transform: translateY(-50%);
+  }
+  .hero-copy { max-width: 52%; }
+  .isomo-photo-gallery { padding: 10px; }
+}
+@media (max-width: 780px) {
+  .hero { display: flex; flex-direction: column; min-height: 0; }
+  .hero-copy { width: 100%; max-width: 100%; }
+  .hero-art.isomo-hero-gallery-wrap {
+    position: relative;
+    inset: auto;
+    width: 100%;
+    margin: 24px 0 2px;
+    transform: none;
+    opacity: 1;
+    display: flex;
+    z-index: 3;
+  }
+  .isomo-photo-gallery { width: 100%; max-width: none; }
+  .isomo-gallery-image-link { aspect-ratio: 1.48 / 1; }
+  .isomo-gallery-thumbnails button { height: 64px; }
+}
+@media (max-width: 480px) {
+  .hero-art.isomo-hero-gallery-wrap { margin-top: 20px; }
+  .isomo-photo-gallery { padding: 9px; }
+  .isomo-gallery-image-link { aspect-ratio: 1.22 / 1; }
+  .isomo-gallery-caption { left: 14px; right: 14px; bottom: 13px; }
+  .isomo-gallery-thumbnails button { height: 54px; }
+}
