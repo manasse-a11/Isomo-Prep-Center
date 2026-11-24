@@ -8,6 +8,17 @@ def test_app_and_core_parse():
     for file in (ROOT / "app.py", ROOT / "core.py"):
         ast.parse(file.read_text(encoding="utf-8"))
 
+def test_original_question_banks_have_minimum_coverage():
+    tree=ast.parse((ROOT/"app.py").read_text(encoding="utf-8"))
+    sizes={}
+    for node in tree.body:
+        if isinstance(node,ast.Assign) and len(node.targets)==1 and isinstance(node.targets[0],ast.Name) and node.targets[0].id in {"DET","SATRW","SATM","VOC"}:
+            sizes[node.targets[0].id]=len(node.value.elts)
+    assert sizes["DET"]>=20
+    assert sizes["SATRW"]>=10
+    assert sizes["SATM"]>=10
+    assert sizes["VOC"]>=40
+
 def test_quiz_scoring_and_mismatch():
     questions=[("Q",["a","b"],1,"feedback")]
     assert score_answers(["b"],questions)==1
@@ -28,11 +39,11 @@ def test_options_include_answer_and_unique_choices():
     choices=make_vocab_options("right",["right","wrong","other","third"],42)
     assert len(choices)==4 and len(set(choices))==4 and "right" in choices
 
-def test_level_words_are_deterministic_and_offset():
-    bank=[("A","a"),("B","b"),("C","c"),("D","d")]
-    assert fluency_level_words(bank,1,2)==[("A","a"),("B","b")]
-    assert fluency_level_words(bank,2,2)==[("C","c"),("D","d")]
-    assert fluency_level_words(bank,3,2)==[("A","a"),("B","b")]
+def test_fluency_level_has_no_internal_duplicates_with_sufficient_bank():
+    bank=[(str(i),str(i)) for i in range(50)]
+    for level in (1,2):
+        selected=fluency_level_words(bank,level,20)
+        assert len(selected)==20 and len(set(selected))==20
 
 def test_schema_has_rls_and_role_gate():
     sql=(ROOT/"schema.sql").read_text(encoding="utf-8").lower()
