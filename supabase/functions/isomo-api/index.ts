@@ -115,10 +115,14 @@ Deno.serve(async (req: Request) => {
         }
         const { error: reviewerError } = await adminDb.from("isomo_study_submissions").update({reviewed_by:null}).eq("reviewed_by",studentId);
         if (reviewerError) throw reviewerError;
+        const { data: authLookup, error: authLookupError } = await adminDb.auth.admin.getUserById(studentId);
+        if (authLookupError && !String(authLookupError.message || "").toLowerCase().includes("not found")) throw authLookupError;
+        if (authLookup?.user) {
+          const { error: authError } = await adminDb.auth.admin.deleteUser(studentId);
+          if (authError) throw authError;
+        }
         const { error: requestError } = await adminDb.from("isomo_access_requests").delete().eq("user_id",studentId);
         if (requestError) throw requestError;
-        const { error: authError } = await adminDb.auth.admin.deleteUser(studentId);
-        if (authError) throw authError;
         return json({ saved:true, permanentlyDeleted:true });
       }
       const { data, error } = await adminDb.from("isomo_access_requests").update({
