@@ -252,7 +252,9 @@ elif page=="Teacher DMS":
  with tab2:
   with st.form("task"):
    task=st.text_input("Action");assigned=st.text_input("Assignee");due=st.date_input("Due date");priority=st.selectbox("Priority",["Low","Medium","High"]);add=st.form_submit_button("Add")
-  if add and task:\n  rec={"task":task,"assignee":assigned,"due":due.isoformat(),"priority":priority,"status":"Not started"};st.session_state.tasks.append(rec)\n  if user["id"]!="demo":write("python_document_tasks",{"created_by":user["id"],**rec})
+  if add and task:
+   rec={"task":task,"assignee":assigned,"due":due.isoformat(),"priority":priority,"status":"Not started"};st.session_state.tasks.append(rec)
+   if user["id"]!="demo":write("python_document_tasks",{"created_by":user["id"],**rec})
   stored_tasks=read("python_document_tasks",200) if user["id"]!="demo" else []
   task_rows=st.session_state.tasks+stored_tasks
   if task_rows:st.dataframe(task_rows,use_container_width=True,hide_index=True)
