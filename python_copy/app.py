@@ -77,9 +77,56 @@ VOC=[
  ("ANALYZE","Examine closely to understand"),("ASSESS","Evaluate or judge"),("COHERENT","Logical and consistent"),("CONTRAST","Show differences"),("CREDIBLE","Believable and trustworthy"),("DEDUCE","Reach a conclusion logically"),("EMPHASIZE","Give special importance"),("EVIDENT","Clear or easily seen"),("FLUCTUATE","Change irregularly"),("IMPLY","Suggest without stating directly"),("JUSTIFY","Give reasons or evidence"),("NOVEL","New or original"),("PRECISE","Exact and accurate"),("RELEVANT","Closely connected to the topic"),("SIGNIFICANT","Important or meaningful"),("SUSTAIN","Continue over time"),("VALID","Well-founded or acceptable"),("WITHSTAND","Resist or endure"),("COMPREHEND","Understand fully"),("POTENTIAL","Possible capacity for development"),("CONSEQUENCE","Result of an action"),("ELABORATE","Explain in greater detail"),("FUNDAMENTAL","Essential or basic"),("PREDICT","Say what may happen"),("PRIORITIZE","Arrange by importance"),("RESTRICT","Limit or control"),("TRANSFORM","Change greatly"),("UNIQUE","Unlike anything else"),("ACCURATE","Correct and free from errors"),("COLLABORATE","Work together"),("DEVELOP","Grow or improve"),("ESTIMATE","Approximate a value"),("EFFICIENT","Achieve results with little waste"),("INTERPRET","Explain the meaning"),("MAINTAIN","Keep in a condition"),("OBTAIN","Get or acquire"),("REQUIRE","Need or demand"),("STRATEGY","Plan to reach a goal")
 ]
 LIB=[("Abundant","adj","Existing in large quantities","The region has abundant rainfall."),("Concise","adj","Brief but clear","Write a concise summary."),("Diligent","adj","Careful and persistent","A diligent learner practises daily."),("Inevitable","adj","Certain to happen","Change is inevitable."),("Resilient","adj","Able to recover","Resilient people learn from setbacks."),("Substantial","adj","Large or important","There was substantial improvement."),("Mitigate","verb","Make less severe","Trees mitigate heat."),("Persuasive","adj","Convincing","Her argument was persuasive."),("Ambiguous","adj","More than one meaning","The instruction was ambiguous."),("Meticulous","adj","Extremely careful","He kept meticulous notes."),("Infer","verb","Conclude from evidence","We infer the writer's view."),("Adapt","verb","Adjust to change","Learners adapt to new routines.")]
-DET=[("Choose the correct sentence.",["The results shows improvement.","The results show improvement.","The result showing improvement."],1,"Plural subject takes show."),("Concise means:",["Brief and clear","Uncertain","Angry"],0,"Concise means brief but clear."),("If she had left earlier, she ___ the bus.",["would catch","would have caught","will caught"],1,"Third conditional uses would have + past participle."),("The method was costly. ___, it was effective.",["Nevertheless","For example","Likewise"],0,"Nevertheless signals contrast."),("The evidence was ___, so the claim was convincing.",["irrelevant","compelling","ordinary"],1,"Compelling means persuasive."),("Mitigate means:",["Make less severe","Make visible","Repeat"],0,"Mitigate means reduce severity.")]
-SATRW=[("The data primarily:",["Support the central claim","Introduce an unrelated idea","Reject evidence"],0,"Identify the claim the evidence supports."),("Which is correct?",["Each student have a book.","Each student has a book.","Each students has books."],1,"Each is singular."),("Undermine most nearly means:",["Weaken","Build","Celebrate"],0,"Undermine means weaken.")]
-SATM=[("Solve 4x−7=21.",["5","7","8"],1,"Add 7 then divide by 4."),("A $60 item is discounted 25%. Price?",["$15","$45","$50"],1,"60×.75=45."),("If y=3x+2 and x=4, y=?",["10","12","14"],2,"3×4+2=14."),("Area of a rectangle 8 by 5?",["13","40","26"],1,"Multiply length by width.")]
+DET=[
+ ("Choose the correct sentence.",["The results shows improvement.","The results show improvement.","The result showing improvement."],1,"Plural subject takes show."),
+ ("Concise means:",["Brief and clear","Uncertain","Angry"],0,"Concise means brief but clear."),
+ ("If she had left earlier, she ___ the bus.",["would catch","would have caught","will caught"],1,"Third conditional uses would have + past participle."),
+ ("The method was costly. ___, it was effective.",["Nevertheless","For example","Likewise"],0,"Nevertheless signals contrast."),
+ ("The evidence was ___, so the claim was convincing.",["irrelevant","compelling","ordinary"],1,"Compelling means persuasive."),
+ ("Mitigate means:",["Make less severe","Make visible","Repeat"],0,"Mitigate means reduce severity."),
+ ("Which word is closest to reliable?",["Trustworthy","Temporary","Doubtful"],0,"Reliable means dependable."),
+ ("The author ___ that the policy needs revision.",["argue","argues","arguing"],1,"Singular author takes argues."),
+ ("Choose the best transition: She studied hard; ___, she passed.",["therefore","although","instead"],0,"Therefore shows result."),
+ ("A credible source is generally:",["Trustworthy and supported","Anonymous with no evidence","Always entertaining"],0,"Credible sources can be trusted."),
+ ("The opposite of expand is:",["Increase","Contract","Develop"],1,"Contract means become smaller."),
+ ("The phrase in contrast signals:",["Similarity","Difference","Conclusion only"],1,"It introduces a difference."),
+ ("Choose correct punctuation.",["After the meeting we left.","After the meeting, we left.","After, the meeting we left."],1,"Use a comma after an introductory phrase."),
+ ("A conclusion based on evidence is an:",["Inference","Decoration","Interruption"],0,"An inference is a reasoned conclusion."),
+ ("Inevitable means:",["Unlikely","Certain to happen","Already forgotten"],1,"Inevitable means certain."),
+ ("Which is grammatically correct?",["There are less books.","There are fewer books.","There is fewer books."],1,"Use fewer with countable plural nouns."),
+ ("Significant most nearly means:",["Important","Invisible","Unrelated"],0,"Significant means important."),
+ ("Which sentence is clearest?",["Due to the fact that it rained, we stayed.","Because it rained, we stayed.","Rain being, stayed."],1,"Prefer direct concise phrasing."),
+ ("A paragraph main idea is its:",["Central point","Minor detail","Citation"],0,"The main idea is the central point."),
+ ("Despite is used to show:",["Contrast","Cause","Sequence"],0,"Despite introduces contrast.")
+]
+SATRW=[
+ ("The data primarily:",["Support the central claim","Introduce an unrelated idea","Reject evidence"],0,"Identify the claim the evidence supports."),
+ ("Which is correct?",["Each student have a book.","Each student has a book.","Each students has books."],1,"Each is singular."),
+ ("Undermine most nearly means:",["Weaken","Build","Celebrate"],0,"Undermine means weaken."),
+ ("Which transition best shows cause and effect?",["Consequently","Meanwhile","Nevertheless"],0,"Consequently signals a result."),
+ ("Choose correctly punctuated sentence.",["The study, however was limited.","The study, however, was limited.","The study however, was limited."],1,"Set however off with commas parenthetically."),
+ ("Best combination: The road was icy. The driver slowed.",["The road was icy, so the driver slowed.","The road icy driver slowed.","The driver slowed road icy."],0,"So links cause and result."),
+ ("Sustain most nearly means:",["Maintain","Remove","Question"],0,"Sustain means maintain."),
+ ("Which choice is most precise?",["Some things changed.","The temperature rose by 4 degrees.","It got different."],1,"Specific measurable wording is precise."),
+ ("An analytical tone is usually:",["Evidence-focused","Angry without evidence","Celebratory"],0,"Analytical writing weighs evidence."),
+ ("Which sentence has correct agreement?",["The list of items are long.","The list of items is long.","The lists is long."],1,"The subject list is singular."),
+ ("Evidence generally strengthens a claim's:",["Credibility","Ambiguity","Randomness"],0,"Evidence strengthens credibility."),
+ ("Although introduces:",["Concession or contrast","A definition","A list"],0,"Although introduces concession.")
+]
+SATM=[
+ ("Solve 4x−7=21.",["5","7","8"],1,"Add 7 then divide by 4."),
+ ("A $60 item is discounted 25%. Price?",["$15","$45","$50"],1,"60×.75=45."),
+ ("If y=3x+2 and x=4, y=?",["10","12","14"],2,"3×4+2=14."),
+ ("Area of a rectangle 8 by 5?",["13","40","26"],1,"Multiply length by width."),
+ ("If 2x+5=17, x=?",["6","11","12"],0,"Subtract 5 then divide by 2."),
+ ("Ratio 3:5 totals 40. Smaller part?",["15","20","25"],0,"Eight parts; three parts equal 15."),
+ ("What is 15% of 80?",["8","12","15"],1,"0.15×80=12."),
+ ("Slope between (1,2) and (3,6)?",["2","3","4"],0,"Slope=(6−2)/(3−1)=2."),
+ ("Solve x²=49 for positive x.",["6","7","8"],1,"Positive square root of 49 is 7."),
+ ("Mean of 4,6,8,10?",["6","7","8"],1,"28 divided by 4."),
+ ("Circle radius 3. Area?",["6π","9π","12π"],1,"Area is πr²."),
+ ("If f(x)=2x−1, f(5)?",["8","9","10"],1,"2(5)−1=9.")
+]
 def quiz(label,qs,key):
  with st.form("quiz_"+key):
   answers=[]
