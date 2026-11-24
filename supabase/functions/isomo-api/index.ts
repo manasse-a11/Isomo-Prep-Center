@@ -40,7 +40,7 @@ Deno.serve(async (req: Request) => {
     const role = adminEmail ? "admin" : roleHint === "teacher" ? "teacher" : roleHint === "student" ? "student" : existing?.requested_role && existing.requested_role !== "admin" ? existing.requested_role : (user.user_metadata?.requested_role === "teacher" ? "teacher" : "student");
     // Every non-admin account, regardless of email domain or sign-in method, requires explicit administrator approval.
     // Preserve an existing approval or rejection for the same requested role.
-    const status = adminEmail ? "approved" : existing?.requested_role === role && existing?.status === "approved" && !!existing?.reviewed_by ? "approved" : existing?.requested_role === role && existing?.status === "rejected" ? "rejected" : "pending";
+    const status = adminEmail ? "approved" : existing?.requested_role === role && existing?.status === "archived" ? "archived" : existing?.requested_role === role && existing?.status === "approved" && !!existing?.reviewed_by ? "approved" : existing?.requested_role === role && existing?.status === "rejected" ? "rejected" : "pending";
     const row = {
       user_id:user.id,email:String(user.email || "").toLowerCase(),requested_role:role,status,
       updated_at:new Date().toISOString(),
@@ -73,7 +73,7 @@ Deno.serve(async (req: Request) => {
     }
     if (route === "/api/admin/access-requests" && req.method === "POST") {
       if (!adminEmail) return fail("Administrator access required.",403);
-      if (!body.userId || !["approved","rejected"].includes(body.decision)) return fail("A valid user and approval decision are required.");
+      if (!body.userId || !["approved","rejected","archived"].includes(body.decision)) return fail("A valid user and account decision are required.");
       const { data, error } = await adminDb.from("isomo_access_requests").update({
         status:body.decision,reviewed_at:new Date().toISOString(),reviewed_by:user.id,updated_at:new Date().toISOString()
       }).eq("user_id",body.userId).neq("requested_role","admin").select("user_id").maybeSingle();
@@ -399,12 +399,13 @@ Deno.serve(async (req: Request) => {
       const selectedCohort = String(url.searchParams.get("cohort") || "");
       if (selectedCohort && !cohorts.includes(selectedCohort)) return fail("Select a valid cohort.");
       if (!isAdmin && !selectedCohort) return fail("Select one cohort to view its private learner records.");
-      const names=["isomo_progress","isomo_activity","isomo_assessments","isomo_classes","isomo_members","isomo_profiles"];
+      const names=["isomo_progress","isomo_activity","isomo_assessments","isomo_classes","isomo_members","isomo_profiles","isomo_access_requests"];
       const rows=await Promise.all(names.map(n=>adminDb.from(n).select("*").limit(500)));
       for(const r of rows) if(r.error) throw r.error;
-      const [allProgress,allActivity,allAssessments,classes,allMembers,profiles]=rows.map(r=>r.data||[]);
+      const [allProgress,allActivity,allAssessments,classes,allMembers,profiles,accessRows]=rows.map(r=>r.data||[]);
+      const activeStudentIds=new Set(accessRows.filter((a:any)=>a.requested_role==="student" && a.status==="approved").map((a:any)=>a.user_id));
       const cohortMap=new Map(profiles.map(p=>[p.id,p.cohort]));
-      const allowedIds=new Set(profiles.filter(p=>!selectedCohort || p.cohort===selectedCohort).map(p=>p.id));
+      const allowedIds=new Set(profiles.filter(p=>activeStudentIds.has(p.id) && (!selectedCohort || p.cohort===selectedCohort)).map(p=>p.id));
       const progress=allProgress.filter((p:any)=>allowedIds.has(p.id));
       const activity=allActivity.filter((a:any)=>allowedIds.has(a.userId));
       const assessments=allAssessments.filter((a:any)=>allowedIds.has(a.userId));
