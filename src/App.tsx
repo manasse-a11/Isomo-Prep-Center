@@ -1,5 +1,6 @@
 import { Fragment, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { api, auth, supabase } from './lib';
+import IsomoPhotoGallery from './IsomoPhotoGallery';
 const loadTeacherDashboard = () => import('./TeacherDashboard');
 const TeacherDashboard = lazy(loadTeacherDashboard);
 const loadStudentGrowthDashboard = () => import('./StudentGrowthDashboard');
@@ -2430,12 +2431,8 @@ function App() {
                 </div>
                 <div className="hero-foot"><span><CheckCircle2 size={14}/> Free learning resources</span><span><CheckCircle2 size={14}/> One connected platform</span></div>
               </div>
-              <div className="hero-art" aria-hidden="true">
-                <div className="orbit orbit-one"></div><div className="orbit orbit-two"></div>
-                <div className="hero-medal"><GraduationCap size={42}/><strong>ISOMO</strong><span>LEARN · LEAD · GROW</span></div>
-                <div className="float-card card-a"><BookOpen size={17}/><span>English proficiency</span></div>
-                <div className="float-card card-b"><GraduationCap size={17}/><span>University readiness</span></div>
-                <div className="float-card card-c"><Users size={17}/><span>Scholar community</span></div>
+              <div className="hero-art isomo-hero-gallery-wrap">
+                <IsomoPhotoGallery />
               </div>
             </section>
             <section className="program-launchpad" id="program-launchpad">
