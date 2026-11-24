@@ -1,0 +1,20 @@
+name: Python copy syntax check
+on:
+  push:
+    branches: [python-copy]
+    paths:
+      - "python_copy/**"
+      - ".github/workflows/python-copy-check.yml"
+  pull_request:
+    branches: [python-copy]
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: python-copy
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m py_compile python_copy/app.py
