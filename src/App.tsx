@@ -2427,7 +2427,6 @@ function App() {
                 <p>A connected learning space for English proficiency, university readiness, independent study and a community of curious learners.</p>
                 <div className="hero-actions">
                   <button className="btn primary" onClick={()=>go('DET')}><BookOpen size={16}/> Continue learning <ArrowRight size={16}/></button>
-                  <button className="btn ghost-light" onClick={()=>go('My dashboard')}><BarChart3 size={15}/> View dashboard</button>
                 </div>
                 <div className="hero-foot"><span><CheckCircle2 size={14}/> Free learning resources</span><span><CheckCircle2 size={14}/> One connected platform</span></div>
               </div>
