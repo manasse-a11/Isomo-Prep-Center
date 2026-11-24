@@ -25,6 +25,10 @@ jobs:
         run: npm test
       - name: Build production application
         run: npm run build
+        env:
+          VITE_SUPABASE_URL: https://test-project.supabase.co
+          VITE_SUPABASE_ANON_KEY: ci-test-anon-key
+          VITE_SUPABASE_FUNCTION_URL: https://test-project.supabase.co/functions/v1/isomo-api
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
       - name: Run browser acceptance tests
