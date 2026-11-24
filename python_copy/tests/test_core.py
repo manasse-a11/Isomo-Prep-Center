@@ -49,4 +49,4 @@ def test_schema_has_rls_and_role_gate():
     sql=(ROOT/"schema.sql").read_text(encoding="utf-8").lower()
     assert "enable row level security" in sql
     assert "auth.uid()" in sql
-    assert "teacher" in sql and "admin" in sql
+    assert "teacher" in sql and "admin" in sql\n    assert "cohort" in sql and "teacher cohort read" in sql
