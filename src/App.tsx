@@ -2466,6 +2466,19 @@ function App() {
                 </div>
               </div>
             </section>
+            <section className="home-learning-approach" aria-label="How learning happens at ISOMO">
+              <div className="home-learning-heading">
+                <div className="eyebrow dark">LEARNING THAT MOVES YOU FORWARD</div>
+                <h2>Build knowledge. Put it into practice. See your growth.</h2>
+                <p>Strong preparation is more than completing questions. It is a cycle of understanding, deliberate practice and reflection.</p>
+              </div>
+              <div className="home-learning-steps">
+                <article><span>01 / UNDERSTAND</span><h3>Start with clarity</h3><p>Explore ideas through explanations, examples and guided lessons that make difficult concepts easier to approach.</p></article>
+                <article><span>02 / PRACTISE</span><h3>Make learning active</h3><p>Apply what you learn through purposeful exercises, challenges and opportunities to test your thinking.</p></article>
+                <article><span>03 / REFLECT</span><h3>Recognise your progress</h3><p>Use feedback and learning records to notice what is improving and decide what deserves attention next.</p></article>
+              </div>
+              <div className="home-community-note"><strong>Learning is a shared effort.</strong><span>Every question, contribution and act of encouragement helps build a stronger learning community.</span></div>
+            </section>
           </div>
         )}
         {!isTeacher && !guestMode && tab === 'SAT World' && user && <SATCenter key={user.userId} userId={user.userId} scores={progress._sat_previous_scores || {readingWriting:'',math:''}} onSaveScores={saveSatPreviousScores} onBack={()=>go('Home')}/>}
