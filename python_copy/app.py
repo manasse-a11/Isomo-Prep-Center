@@ -30,11 +30,11 @@ def write(t,row):
  except:return False
 def persist():
  if db and user["id"]!="demo":
-  try:db.table("python_progress").upsert({"user_id":user["id"],"progress":st.session_state.p,"updated_at":datetime.now().isoformat()}).execute()
+  try:db.table("python_progress").upsert({"user_id":user["id"],"progress":st.session_state.p,"cohort":user.get("cohort",""),"updated_at":datetime.now().isoformat()}).execute()
   except:st.warning("Progress not synced. Confirm Python tables and RLS.")
 def log(area,score=None,details=""):
  st.session_state.activity.append({"area":area,"score":score,"details":details,"date":datetime.now().isoformat()})
- if db and user["id"]!="demo":write("python_activity",{"user_id":user["id"],"activity":area,"score":score,"detail":details})
+ if db and user["id"]!="demo":write("python_activity",{"user_id":user["id"],"activity":area,"score":score,"detail":details,"cohort":user.get("cohort","")})
 if "user" not in st.session_state:st.session_state.user=None
 if "p" not in st.session_state:st.session_state.p={"det":[],"sat_rw":[],"sat_math":[],"quest":[],"mastered":[],"fluency":{}}
 if "activity" not in st.session_state:st.session_state.activity=[]
@@ -234,8 +234,13 @@ elif page=="Progress":
 elif page=="Teacher Portal":
  if role not in ["teacher","admin"]:st.error("Teacher access required.");st.stop()
  st.title("Teacher progress overview");records=read("python_progress",300);activity=read("python_activity",500);st.metric("Learner progress rows",len(records))
+ overview=[]
+ for row in records:
+  pr=row.get("progress") or {}
+  overview.append({"Learner ID":str(row.get("user_id",""))[:8],"Cohort":row.get("cohort",""),"DET practices":len(pr.get("det",[])),"SAT R&W":len(pr.get("sat_rw",[])),"SAT Maths":len(pr.get("sat_math",[])),"Quest stages":len(pr.get("quest",[])),"Words mastered":len(set(pr.get("mastered",[])))})
+ if overview:st.dataframe(overview,use_container_width=True,hide_index=True)
  if activity:st.dataframe(activity,use_container_width=True,hide_index=True)
- st.caption("Configure RLS policies to limit teacher access to assigned cohorts.")
+ st.caption("Database RLS scopes teachers to their cohort. Names are not exposed in this Python edition yet.")
 elif page=="Teacher DMS":
  if role not in ["teacher","admin"]:st.error("Teacher access required.");st.stop()
  st.title("Document Management")
