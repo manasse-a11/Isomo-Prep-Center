@@ -4158,3 +4158,23 @@ html[data-theme="dark"] .target-popover p { color:#c5dcd9; }
   .isomo-gallery-caption { left: 14px; right: 14px; bottom: 13px; }
   .isomo-gallery-thumbnails button { height: 54px; }
 }
+
+
+/* Homepage editorial layout — deliberately avoids duplicating navigation destinations. */
+.isomo-home-page .hero{min-height:340px!important;margin-bottom:34px!important}
+.home-story{position:relative;margin:0 0 36px;padding:38px 40px 30px;border:1px solid #e4e9e8;border-radius:22px;background:linear-gradient(135deg,#fff 0%,#f5f8f5 100%);overflow:hidden}
+.home-story:after{content:"";position:absolute;right:-95px;top:-115px;width:300px;height:300px;border:1px solid #dce8df;border-radius:50%;box-shadow:0 0 0 32px #e7efe922,0 0 0 66px #e7efe915;pointer-events:none}
+.home-story-intro{position:relative;z-index:1;max-width:700px}
+.home-story-intro h2{margin:10px 0 12px;color:#203849;font:850 clamp(25px,3vw,34px)/1.16 Manrope,sans-serif;letter-spacing:-1px}
+.home-story-intro p{max-width:660px;margin:0;color:#71838a;font-size:13px;line-height:1.85}
+.home-principles{position:relative;z-index:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:30px 0 26px}
+.home-principle{min-height:158px;padding:19px 20px;border:1px solid #e5ebe7;border-radius:15px;background:#ffffffd9}
+.home-principle>span{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:9px;background:#e7f0e9;color:#477965;font:850 10px Manrope,sans-serif}
+.home-principle h3{margin:14px 0 7px;color:#284453;font:850 15px Manrope,sans-serif}
+.home-principle p{margin:0;color:#78888d;font-size:11px;line-height:1.7}
+.home-signature{position:relative;z-index:1;display:flex;align-items:center;gap:15px;padding:20px 22px;border-radius:15px;background:#153747;color:#fff}
+.home-signature-mark{display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;border:1px solid #d9ad5870;border-radius:50%;color:#e9c36f;font:800 23px Georgia,serif}
+.home-signature .eyebrow{color:#e9c36f;font-size:8px;letter-spacing:1.4px}
+.home-signature h3{margin:5px 0;color:#fff;font:800 17px Manrope,sans-serif}
+.home-signature p{margin:0;color:#c4d5d8;font-size:11px;line-height:1.6}
+@media(max-width:700px){.home-story{padding:25px 20px 20px}.home-principles{grid-template-columns:1fr;gap:9px;margin:22px 0 18px}.home-principle{min-height:0;padding:15px}.home-principle h3{margin:9px 0 5px}.home-signature{align-items:flex-start;padding:16px}.isomo-home-page .hero{min-height:0!important}}
