@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { api } from './lib';
 import { ArrowLeft, BookOpen, Calculator, Clock3, Trophy, Target, Zap, RotateCcw, CheckCircle2, XCircle, Lightbulb, BarChart3 } from 'lucide-react';
 
 type Section='Reading & Writing'|'Math';
@@ -62,7 +63,7 @@ const BANK:Question[]=[
 ];
 const shuffle=<T,>(items:T[])=>{const a=[...items];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
 type Attempt={date:number;score:number;total:number;section:'Reading & Writing'|'Math'|'Both';rwRight:number;rwTotal:number;mathRight:number;mathTotal:number};
-type Stats={best:number;attempts:number;correct:number;domains:Record<string,{right:number;total:number}>;history:Attempt[]};
+type Stats={best:number;attempts:number;correct:number;domains:Record<string,{right:number;total:number}>;history:Attempt[];updatedAt?:number};
 const EMPTY_STATS:Stats={best:0,attempts:0,correct:0,domains:{},history:[]};
 const loadStats=(key:string):Stats=>{try{const saved=JSON.parse(localStorage.getItem(key)||'null');return saved?{...EMPTY_STATS,...saved,history:Array.isArray(saved.history)?saved.history:[]}:EMPTY_STATS}catch{return EMPTY_STATS}};
 export default function SATQuest({onBack,userId,skillFocus}:{onBack:()=>void;userId:string;skillFocus?:string}){
@@ -70,13 +71,43 @@ export default function SATQuest({onBack,userId,skillFocus}:{onBack:()=>void;use
  const storageKey='isomo-satquest-'+(userId||'guest');
  const recorded=useRef(false);
  const [statsState,setStatsState]=useState<{key:string;value:Stats}>(()=>({key:storageKey,value:loadStats(storageKey)}));
+ const [cloudReady,setCloudReady]=useState(false);
+ const syncQueue=useRef<Promise<void>>(Promise.resolve());
  const stats=statsState.key===storageKey?statsState.value:loadStats(storageKey);
- const setStats=(update:Stats|((old:Stats)=>Stats))=>setStatsState(current=>{const old=current.key===storageKey?current.value:loadStats(storageKey);return {key:storageKey,value:typeof update==='function'?update(old):update}});
+ const setStats=(update:Stats|((old:Stats)=>Stats))=>setStatsState(current=>{const old=current.key===storageKey?current.value:loadStats(storageKey);const next=typeof update==='function'?update(old):update;return {key:storageKey,value:{...next,updatedAt:Date.now()}}});
  const current=questions[index];
  const score=answers.reduce((n,a,i)=>n+(a===questions[i]?.answer?1:0),0);
  const sectionStats=(s:Section)=>{const qs=questions.filter(q=>q.section===s);const right=qs.filter(q=>answers[questions.indexOf(q)]===q.answer).length;return {right,total:qs.length,pct:qs.length?Math.round(right/qs.length*100):0};};
  const finish=useCallback((finalAnswers:(number|null)[]=answers)=>{if(recorded.current)return;recorded.current=true;const total=finalAnswers.length,right=finalAnswers.reduce((n,a,i)=>n+(a===questions[i]?.answer?1:0),0);const rw=questions.map((q,i)=>({q,a:finalAnswers[i]})).filter(x=>x.q.section==='Reading & Writing');const math=questions.map((q,i)=>({q,a:finalAnswers[i]})).filter(x=>x.q.section==='Math');const rwRight=rw.filter(x=>x.a===x.q.answer).length;const mathRight=math.filter(x=>x.a===x.q.answer).length;const sections=new Set(questions.map(q=>q.section));const attempt:Attempt={date:Date.now(),score:right,total,section:sections.size>1?'Both':questions[0]?.section||'Both',rwRight,rwTotal:rw.length,mathRight,mathTotal:math.length};setStats(old=>{const domains={...old.domains};questions.forEach((q,i)=>{const d=domains[q.domain]||{right:0,total:0};d.total++;if(finalAnswers[i]===q.answer)d.right++;domains[q.domain]=d;});return {...old,attempts:old.attempts+1,correct:old.correct+right,best:Math.max(old.best,Math.round(right/Math.max(1,total)*100)),domains,history:[attempt,...(old.history||[])].slice(0,10)};});setScreen('result');},[answers,questions,storageKey]);
  useEffect(()=>{if(statsState.key===storageKey)localStorage.setItem(storageKey,JSON.stringify(statsState.value));},[statsState,storageKey]);
+ useEffect(()=>{
+  let live=true;setCloudReady(false);
+  api.get('/api/progress').then(({data})=>{
+   if(!live)return;
+   const cloud=data?.progress?.satQuest?.[userId];
+   if(cloud&&typeof cloud==='object'){
+    const local=loadStats(storageKey);
+    const history=[...(cloud.history||[]),...(local.history||[])];
+    const unique=Array.from(new Map(history.filter((a:any)=>a&&Number.isFinite(Number(a.date))).map((a:any)=>[Number(a.date),a])).values()).sort((a:any,b:any)=>b.date-a.date).slice(0,10);
+    const domains={...((cloud.domains)||{})};
+    for(const [key,value] of Object.entries(local.domains||{})){const prior=(domains as any)[key]||{right:0,total:0};(domains as any)[key]={right:Math.max(prior.right||0,(value as any).right||0),total:Math.max(prior.total||0,(value as any).total||0)};}
+    const merged:Stats={...cloud,...local,attempts:Math.max(cloud.attempts||0,local.attempts||0),correct:Math.max(cloud.correct||0,local.correct||0),best:Math.max(cloud.best||0,local.best||0),domains,history:unique,updatedAt:Math.max(cloud.updatedAt||0,local.updatedAt||0)};
+    setStatsState({key:storageKey,value:merged});localStorage.setItem(storageKey,JSON.stringify(merged));
+   }
+   setCloudReady(true);
+  }).catch(()=>{if(live)setCloudReady(true);});
+  return()=>{live=false;};
+ },[storageKey,userId]);
+ useEffect(()=>{
+  if(!cloudReady||statsState.key!==storageKey)return;
+  let live=true;const snapshot=statsState.value;
+  syncQueue.current=syncQueue.current.catch(()=>{}).then(async()=>{
+   const {data}=await api.get('/api/progress');const progress={...(data?.progress||{})};
+   const all={...(progress.satQuest||{}),[userId]:snapshot};
+   await api.post('/api/progress',{progress:{...progress,satQuest:all}});
+  }).catch(()=>{});
+  return()=>{live=false;};
+ },[statsState,cloudReady,storageKey,userId]);
  useEffect(()=>{if(screen!=='quiz'||!timed||showExplain)return;if(seconds<=0){finish();return;}const id=window.setInterval(()=>setSeconds(s=>s-1),1000);return()=>window.clearInterval(id);},[screen,timed,showExplain,seconds,finish]);
  const normalizeSkill=(value:string)=>value.toLowerCase().replace(/[^a-z0-9]/g,'');
  const begin=(s:Section,review=false,focus?:string,duration=600)=>{const normalizedFocus=focus?normalizeSkill(focus):'';let pool=review?BANK.filter(q=>answers.some((a,i)=>a!==null&&a!==questions[i]?.answer&&q.id===questions[i]?.id)):BANK.filter(q=>q.section===s&&(!focus||normalizeSkill(q.skill).includes(normalizedFocus)||normalizeSkill(q.domain).includes(normalizedFocus)||normalizedFocus.includes(normalizeSkill(q.domain))));if(focus&&!pool.length)pool=BANK.filter(q=>q.section===s);const selected=shuffle(pool).slice(0,focus?Math.min(15,pool.length):10);recorded.current=false;setSection(s);setQuestions(selected);setAnswers(Array(selected.length).fill(null));setIndex(0);setChosen(null);setShowExplain(false);setSeconds(duration);setTimed(true);setScreen('quiz');};
