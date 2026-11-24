@@ -1,6 +1,6 @@
 import os, random
 from datetime import date, datetime
-import streamlit as st
+import streamlit as st\nfrom core import score_answers, make_vocab_options, fluency_level_words
 try:
  from supabase import create_client
 except ImportError: create_client=None
@@ -83,7 +83,7 @@ def quiz(label,qs,key):
    st.markdown(f"**{i+1}. {q[0]}**");answers.append(st.radio("Choose",q[1],key=key+str(i),label_visibility="collapsed"))
   submit=st.form_submit_button("Submit practice",type="primary")
  if submit:
-  score=sum(answers[i]==q[1][q[2]] for i,q in enumerate(qs));st.metric("Practice score",f"{score}/{len(qs)}")
+  score=score_answers(answers,qs);st.metric("Practice score",f"{score}/{len(qs)}")
   for i,q in enumerate(qs):st.success(f"{i+1}: Correct") if answers[i]==q[1][q[2]] else st.error(f"{i+1}: "+q[3])
   st.session_state.p[key].append({"score":score,"total":len(qs),"date":datetime.now().isoformat()});persist();log(label,score);st.info("Practice score only; not an official assessment.")
 if page=="Dashboard":
@@ -126,7 +126,7 @@ elif page=="SAT World":
 elif page=="Game Zone":
  st.title("Vocabulary Game")
  if "game" not in st.session_state:st.session_state.game=0
- word,meaning=VOC[st.session_state.game%len(VOC)];opts=[meaning]+[v for w,v in VOC if w!=word][:3];random.Random(st.session_state.game).shuffle(opts)
+ word,meaning=VOC[st.session_state.game%len(VOC)];opts=make_vocab_options(meaning,[v for w,v in VOC],st.session_state.game,4)
  st.header(word);choice=st.radio("Meaning",opts,key="gameans"+str(st.session_state.game))
  if st.button("Check"):
   if choice==meaning:st.success("Correct!");st.session_state.p["mastered"].append(word);st.session_state.game+=1;persist();log("Vocabulary game",1,word);st.rerun()
@@ -139,7 +139,7 @@ elif page=="Library":
    with st.expander(w+" · "+k):st.write(d);st.caption(e)
    if st.button("Master word",key="word"+w):st.session_state.p["mastered"].append(w);persist()
 elif page=="Fluency Studio":
- st.title("ISOMO Fluency Studio");level=st.slider("Level",1,100,1);words=[VOC[(level*2+i)%len(VOC)] for i in range(5)]
+ st.title("ISOMO Fluency Studio");level=st.slider("Level",1,100,1);words=fluency_level_words(VOC,level,5)
  for w,m in words:
   with st.expander(w):st.write(m);st.text_input("Write a sentence",key=f"sent{level}{w}")
  if st.button("Complete level"):st.session_state.p["fluency"][str(level)]={"done":True,"date":datetime.now().isoformat()};persist();log("Fluency level",level);st.success("Level saved. Full non-repeating 2,000-word curriculum remains to be added.")
