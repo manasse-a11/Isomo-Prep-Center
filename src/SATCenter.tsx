@@ -72,10 +72,6 @@ export default function SATCenter({userId,onBack,scores,onSaveScores}:{userId:st
         <span className="sat-card-icon"><Calculator size={27}/></span><span className="sat-card-label">LESSONS · QUIZZES · PRACTICE PAPERS</span>
         <strong>SAT Maths</strong><span>Study all four SAT Maths domains through guided lessons, worked examples, short videos, skill quizzes and official practice PDFs.</span><em>Explore SAT Maths <span>→</span></em>
       </button>
-      <button className="sat-center-card sat-card-violet" onClick={()=>setSection('tests')}>
-        <span className="sat-card-icon"><Library size={27}/></span><span className="sat-card-label">OFFICIAL FULL-LENGTH PRACTICE</span>
-        <strong>3 Full SAT Tests</strong><span>Access released College Board practice tests, official answer explanations and the authentic adaptive testing experience.</span><em>Open full tests <span>→</span></em>
-      </button>
     </div>
     <div className="sat-center-note"><Sparkles size={18}/><p><strong>Make every session count.</strong> Review explanations after each practice set and revisit unfamiliar words before moving to the next challenge.</p></div>
   </main>;
