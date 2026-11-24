@@ -160,8 +160,10 @@ elif page=="Groups":
  if send and topic and message:
   post={"topic":topic,"message":message,"author":user["email"]};st.session_state.posts.insert(0,post)
   if user["id"]!="demo":write("python_community_posts",{"user_id":user["id"],"topic":topic,"message":message})
- for post in st.session_state.posts:
-  with st.container(border=True):st.markdown("**"+post["topic"]+"**");st.write(post["message"]);st.caption(post["author"])
+ stored_posts=read("python_community_posts",100) if user["id"]!="demo" else []
+ shown_posts=st.session_state.posts+stored_posts
+ for post in shown_posts:
+  with st.container(border=True):st.markdown("**"+post.get("topic","") +"**");st.write(post.get("message",""));st.caption(post.get("author",post.get("user_id","Member")))
 elif page=="Progress":
  st.title("Progress report");p=st.session_state.p;cols=st.columns(5);cols[0].metric("DET",len(p["det"]));cols[1].metric("SAT R&W",len(p["sat_rw"]));cols[2].metric("SAT Maths",len(p["sat_math"]));cols[3].metric("Quest",len(p["quest"]));cols[4].metric("Words",len(set(p["mastered"])))
  rows=[]
