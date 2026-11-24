@@ -63,7 +63,7 @@ if not st.session_state.user:
 user=st.session_state.user;role=user["role"]
 with st.sidebar:
  st.markdown("## 📘 ISOMO");st.caption(user["email"]);st.caption(role.title())
- nav=["Dashboard","DET Prep","SAT World","Game Zone","Library","Fluency Studio","Study Coach","Groups","Progress"]
+ nav=["Dashboard","DET Prep","SAT World","Game Zone","Library","Fluency Studio","Study Coach","Groups","Progress","System Check"]
  if role in ["teacher","admin"]:nav+=["Teacher Portal","Teacher DMS"]
  if role=="admin":nav+=["Admin"]
  page=st.radio("Menu",nav)
@@ -258,6 +258,22 @@ elif page=="Teacher DMS":
   stored_tasks=read("python_document_tasks",200) if user["id"]!="demo" else []
   task_rows=st.session_state.tasks+stored_tasks
   if task_rows:st.dataframe(task_rows,use_container_width=True,hide_index=True)
+elif page=="System Check":
+ st.title("Python Edition System Check")
+ st.caption("Diagnostics show whether configuration and the Python-specific database tables are available to your current signed-in account.")
+ checks=[]
+ checks.append({"Service":"Supabase client","Status":"Connected" if db else "Not configured","Details":"Client initialized" if db else "Set SUPABASE_URL and SUPABASE_ANON_KEY"})
+ checks.append({"Service":"Gemini Study Coach","Status":"Configured" if GEMINI and requests else "Unavailable","Details":"Key and requests package detected" if GEMINI and requests else "Set GEMINI_API_KEY and install requests"})
+ checks.append({"Service":"User session","Status":"Authenticated" if user["id"]!="demo" else "Demo only","Details":"Supabase-authenticated" if user["id"]!="demo" else "Preview session is local and is not secure"})
+ if db and user["id"]!="demo":
+  for table in ["python_progress","python_activity","python_community_posts","python_documents","python_document_tasks"]:
+   try:db.table(table).select("*").limit(1).execute();checks.append({"Service":table,"Status":"Accessible","Details":"Query permitted under current RLS"})
+   except Exception as exc:checks.append({"Service":table,"Status":"Unavailable","Details":str(exc)[:180]})
+ else:
+  for table in ["python_progress","python_activity","python_community_posts","python_documents","python_document_tasks"]:
+   checks.append({"Service":table,"Status":"Not tested","Details":"Sign in through Supabase to check table access"})
+ st.dataframe(checks,use_container_width=True,hide_index=True)
+ st.info("A successful table query does not verify every RLS permission or the complete application workflow. Run the dedicated tests and a real learner/teacher account test before public use.")
 elif page=="Admin":
  if role!="admin":st.error("Admin access only.");st.stop()
  st.title("Admin preview");st.info("User approval, archive/restore and purge must be handled by secure backend admin controls; this Python version does not implement privileged actions.")
