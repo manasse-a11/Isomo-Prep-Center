@@ -417,9 +417,14 @@ Deno.serve(async (req: Request) => {
       if (isTeacher) {
         const cohort = String(url.searchParams.get("cohort") || "");
         if (!cohorts.includes(cohort)) return fail("Select one cohort to view its submissions.");
-        const { data, error } = await adminDb.from("isomo_study_submissions").select("*").eq("cohort",cohort).order("submitted_at",{ascending:false}).limit(200);
+        const [{data,error},{data:activeRows,error:activeError}] = await Promise.all([
+          adminDb.from("isomo_study_submissions").select("*").eq("cohort",cohort).order("submitted_at",{ascending:false}).limit(200),
+          adminDb.from("isomo_access_requests").select("user_id").eq("requested_role","student").eq("status","approved").limit(1000)
+        ]);
         if (error) throw error;
-        const submissions = await Promise.all((data || []).map(async (row:any) => {
+        if (activeError) throw activeError;
+        const activeStudentIds = new Set((activeRows || []).map((row:any)=>row.user_id));
+        const submissions = await Promise.all((data || []).filter((row:any)=>activeStudentIds.has(row.student_id)).map(async (row:any) => {
           if (!row.screenshot_path) return {...row,screenshot_url:null};
           const signed = await adminDb.storage.from("study-evidence").createSignedUrl(row.screenshot_path,3600);
           return {...row,screenshot_url:signed.data?.signedUrl || null};
@@ -435,9 +440,12 @@ Deno.serve(async (req: Request) => {
       const id = String(body.id || "");
       const status = String(body.status || "");
       if (!id || !["reviewed","needs_revision"].includes(status)) return fail("Choose a valid submission and review status.");
-      const { data: existing, error: lookupError } = await adminDb.from("isomo_study_submissions").select("id,cohort").eq("id",id).maybeSingle();
+      const { data: existing, error: lookupError } = await adminDb.from("isomo_study_submissions").select("id,cohort,student_id").eq("id",id).maybeSingle();
       if (lookupError) throw lookupError;
       if (!existing || (body.cohort && existing.cohort !== body.cohort)) return fail("Submission not found in the selected cohort.",404);
+      const {data:activeStudent,error:activeError} = await adminDb.from("isomo_access_requests").select("user_id").eq("user_id",existing.student_id).eq("requested_role","student").eq("status","approved").maybeSingle();
+      if (activeError) throw activeError;
+      if (!activeStudent) return fail("This student account is in Trash. Restore it before reviewing submissions.",409);
       const { error } = await adminDb.from("isomo_study_submissions").update({status,teacher_feedback:String(body.teacher_feedback || "").trim().slice(0,1200),reviewed_at:new Date().toISOString(),reviewed_by:user.id}).eq("id",id);
       if (error) throw error;
       return json({saved:true});
@@ -507,7 +515,14 @@ Deno.serve(async (req: Request) => {
       if(ke) throw ke; if(!klass || klass.ownerId!==user.id) return fail("Class report access denied.",403);
       const {data:members,error:me}=await adminDb.from("isomo_members").select("*").eq("classCode",code);
       if(me) throw me;
-      const students=await Promise.all((members||[]).map(async m=>{const {data}=await adminDb.from("isomo_progress").select("progress").eq("id",m.userId).maybeSingle();const vals=Object.values(data?.progress||{}).filter((v:any)=>typeof v==="number") as number[];return {userId:m.userId,name:m.name,average:vals.length?Math.round(vals.reduce((a,b)=>a+b,0)/vals.length):0,mastered:vals.filter(v=>v>=80).length};}));
+      const memberIds=(members||[]).map((m:any)=>m.userId);
+      const {data:activeRows,error:activeError}=memberIds.length
+        ? await adminDb.from("isomo_access_requests").select("user_id").in("user_id",memberIds).eq("requested_role","student").eq("status","approved")
+        : {data:[],error:null};
+      if(activeError) throw activeError;
+      const activeIds=new Set((activeRows||[]).map((row:any)=>row.user_id));
+      const activeMembers=(members||[]).filter((m:any)=>activeIds.has(m.userId));
+      const students=await Promise.all(activeMembers.map(async m=>{const {data}=await adminDb.from("isomo_progress").select("progress").eq("id",m.userId).maybeSingle();const vals=Object.values(data?.progress||{}).filter((v:any)=>typeof v==="number") as number[];return {userId:m.userId,name:m.name,average:vals.length?Math.round(vals.reduce((a,b)=>a+b,0)/vals.length):0,mastered:vals.filter(v=>v>=80).length};}));
       return json({className:klass.className,students});
     }
     if (route === "/api/chat/messages" && req.method === "GET") {
