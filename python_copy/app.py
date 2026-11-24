@@ -61,6 +61,11 @@ if not st.session_state.user:
    except:st.error("Sign-in failed or account not approved.")
  st.stop()
 user=st.session_state.user;role=user["role"]
+if db and user["id"]!="demo":
+ try:
+  db.table("python_progress").upsert({"user_id":user["id"],"progress":st.session_state.p,"cohort":user.get("cohort",""),"updated_at":datetime.now().isoformat()}).execute()
+  db.table("python_activity").update({"cohort":user.get("cohort","")}).eq("user_id",user["id"]).execute()
+ except:pass
 with st.sidebar:
  st.markdown("## 📘 ISOMO");st.caption(user["email"]);st.caption(role.title())
  nav=["Dashboard","DET Prep","SAT World","Game Zone","Library","Fluency Studio","Study Coach","Groups","Progress","System Check"]
