@@ -1,8 +1,8 @@
 # ISOMO Prep Center — Python Edition
 
-Independent Streamlit version on the `python-copy` branch. It does not alter the React/TypeScript production app.
+Independent Streamlit version on `python-copy`; it does not modify the React production app.
 
-## Run locally (Windows)
+## Local setup (Windows)
 ```powershell
 git clone https://github.com/manasse-a11/Isomo-Prep-Center.git
 cd Isomo-Prep-Center
@@ -13,22 +13,30 @@ pip install -r python_copy/requirements.txt
 streamlit run python_copy/app.py
 ```
 
-## Configure
-Create `.streamlit/secrets.toml` locally (never commit keys):
+## Configuration
+Create `.streamlit/secrets.toml` locally (do not commit secrets):
 ```toml
 SUPABASE_URL = "https://YOUR_PROJECT.supabase.co"
 SUPABASE_ANON_KEY = "YOUR_SUPABASE_ANON_KEY"
 GEMINI_API_KEY = "YOUR_GEMINI_API_KEY"
 ```
-Run `python_copy/schema.sql` in the Supabase SQL Editor to create this edition's tables and RLS policies. Auth role comes from trusted `app_metadata`; do not set teacher/admin roles from the public client.
+Apply `python_copy/schema.sql` in Supabase SQL Editor to create the separate Python tables and RLS policies. Roles are read from trusted Auth `app_metadata`; don't grant teacher/admin roles in the client.
 
-Without Supabase, preview mode is session-only; the role selector is **not authentication** and must not be used for public deployment.
+Without Supabase, preview mode is session-only and the role selector is **not authentication**. Do not use demo mode for public deployment.
 
-## Current modules
-Dashboard; DET practice (reading, writing prompts, listening transcription, speaking prompts); SAT Reading & Writing, Maths, SAT Quest; vocabulary Game Zone; Library; Fluency Studio prototype; Gemini Study Coach; community-post prototype; Teacher portal; Teacher DMS register/task tracker; progress summaries.
+## Implemented starter modules
+- Dashboard and learner practice summary
+- DET original sample question bank with randomized practice sets, writing prompts, speech-synthesis listen/type, speaking prompts
+- SAT Reading & Writing and Maths practice question banks; SAT Quest stages
+- Vocabulary game, search library and Fluency Studio level prototype
+- Gemini Study Coach
+- Community post prototype with database persistence
+- Teacher portal, DMS register and task tracker with database persistence
+- Progress history and CSV export
+- Pure scoring, progress helper and vocabulary selection functions with unit tests
 
-## Still missing vs the main application
-This is not feature-equivalent yet. The adaptive 45-minute DET mock, official scoring, full 2,000-word Fluency curriculum, SAT video catalogue and full-length tests, interactive game collection, secure teacher cohort reporting, moderated group chat, file uploads, complete admin account lifecycle, and comprehensive automated tests remain to be implemented and verified. Python edition data is separate and does not synchronize automatically with the main app.
+## Remaining gaps (not feature-equivalent to production)
+Adaptive timed DET mock, official score conversion, 2,000 unique vocabulary curriculum with contextual lessons, comprehensive SAT course/video catalogue and full-length tests, more game types, teacher cohort assignment/report access, robust community moderation/chat, document file upload, full admin approval/archive/restore lifecycle, stronger automated UI/integration tests, and deployment are not yet complete. Supabase schema is committed but **not confirmed applied**.
 
 ## Hosting
-Use a Streamlit-compatible host. The existing Vercel React deployment remains unchanged.
+Run on Streamlit-compatible hosting. The Vercel production React app is unchanged.
