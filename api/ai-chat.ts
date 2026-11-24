@@ -25,6 +25,7 @@ export default async function handler(req: any, res: any) {
   try {
     const identity = await fetch(supabaseUrl.replace(/\/$/, '') + '/auth/v1/user', {
       headers: { apikey: supabaseAnonKey, Authorization: 'Bearer ' + accessToken },
+      signal: AbortSignal.timeout(12_000),
     });
     if (!identity.ok) return reply(res, 401, { error: 'Your session has expired. Please sign in again.' });
     const user = await identity.json();
@@ -36,6 +37,7 @@ export default async function handler(req: any, res: any) {
     }
     const access = await fetch(functionUrl.replace(/\/$/, '') + '/api/access/status', {
       headers: { apikey: supabaseAnonKey, Authorization: 'Bearer ' + accessToken },
+      signal: AbortSignal.timeout(12_000),
     });
     if (!access.ok) {
       return reply(res, 503, { error: 'Study Coach access could not be verified. Please try again later.' });
@@ -108,6 +110,7 @@ export default async function handler(req: any, res: any) {
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'x-goog-api-key': geminiKey },
+          signal: AbortSignal.timeout(22_000),
           body: JSON.stringify({
             systemInstruction: { parts: [{ text: systemInstruction }] },
             contents: history,
@@ -147,6 +150,11 @@ export default async function handler(req: any, res: any) {
     return reply(res, 200, { text: answer, model: activeModel });
   } catch (error: any) {
     console.error('ISOMO AI Coach error:', error?.message || error);
-    return reply(res, 500, { error: 'The AI Coach encountered a temporary error. Please try again.' });
+    const timedOut = error?.name === 'TimeoutError' || error?.name === 'AbortError';
+    return reply(res, timedOut ? 503 : 500, {
+      error: timedOut
+        ? 'Study Coach is taking longer than expected. Your learning progress is safe; please try again shortly.'
+        : 'The AI Coach encountered a temporary error. Please try again.',
+    });
   }
 }
