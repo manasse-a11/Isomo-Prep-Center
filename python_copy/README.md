@@ -31,7 +31,7 @@ Without Supabase, preview mode is session-only and the role selector is **not au
 - Vocabulary game, search library and Fluency Studio level prototype
 - Gemini Study Coach
 - Community post prototype with database persistence
-- Teacher portal, DMS register and task tracker with database persistence
+- Cohort-scoped teacher progress reporting and teacher-only DMS register/task tracker with persistence\n- System Check page for database-table access and Gemini configuration
 - Progress history and CSV export
 - Pure scoring, progress helper and vocabulary selection functions with unit tests
 
