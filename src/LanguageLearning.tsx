@@ -127,7 +127,7 @@ function makeLevels(index:any,language:any,code:Lang):Level[]{
  const translations=new Map<string,{translation:string;romanization:string;machine:boolean}>();
  for(const row of language.rows||[])if(row[0]&&row[1])translations.set(row[0],{translation:String(row[1]),romanization:String(row[2]||''),machine:Boolean(row[3])});
  const rank=new Map(categoryOrder.map((v,i)=>[v,i]));
- const entries:Entry[]=(index.rows||[]).map((row:any):Entry|null=>{const t=translations.get(row[0]);return t?{slug:String(row[0]),english:String(row[1]),pos:String(row[2]||''),category:String(row[3]||'grammar'),...t}:null;}).filter((x:Entry|null):x is Entry=>Boolean(x));
+ const entries:Entry[]=(index.rows||[]).map((row:any):Entry|null=>{const t=translations.get(row[0]);return t?{slug:String(row[0]),english:String(row[1]),pos:String(row[2]||''),category:String(row[3]||'grammar'),...t}:null;}).filter((x:Entry|null):x is Entry=>Boolean(x)&&(code!=='zh-Hans'||Boolean(x.romanization.trim())));
  entries.sort((a:Entry,b:Entry)=>(rank.get(a.category)??999)-(rank.get(b.category)??999));
  const seenTranslations=new Set<string>();
  const uniqueEntries=entries.filter(entry=>{const key=entry.translation.trim().toLocaleLowerCase();if(!key||seenTranslations.has(key))return false;seenTranslations.add(key);return true;});
