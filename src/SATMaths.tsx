@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, BookOpen, CheckCircle2, ExternalLink, PlayCircle, Target } from 'lucide-react';
 import './SATMaths.css';
 import { api } from './lib';
@@ -40,6 +40,7 @@ export default function SATMaths({userId,onBack}:{userId:string;onBack:()=>void}
  const [submitted,setSubmitted]=useState<Record<string,boolean>>(()=>{try{return JSON.parse(localStorage.getItem(storagePrefix+'submitted')||'{}');}catch{return {};}});
  const [cloudReady,setCloudReady]=useState(false);
  const [syncStatus,setSyncStatus]=useState<'syncing'|'saved'|'offline'>('syncing');
+ const syncQueue=useRef<Promise<void>>(Promise.resolve());
  useEffect(()=>{
   let live=true;
   setCloudReady(false);setSyncStatus('syncing');
@@ -62,7 +63,8 @@ export default function SATMaths({userId,onBack}:{userId:string;onBack:()=>void}
   if(!cloudReady)return;
   let live=true;setSyncStatus('syncing');
   const snapshot={lessonDone,answers,submitted};
-  api.get('/api/progress').then(async({data})=>{
+  syncQueue.current=syncQueue.current.catch(()=>{}).then(async()=>{
+   const {data}=await api.get('/api/progress');
    const progress={...(data?.progress||{})};
    const allSatMaths={...(progress.satMaths||{}),[userId]:snapshot};
    await api.post('/api/progress',{progress:{...progress,satMaths:allSatMaths}});
