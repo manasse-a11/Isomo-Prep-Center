@@ -1,6 +1,7 @@
 import os, random
 from datetime import date, datetime
-import streamlit as st\nfrom core import score_answers, make_vocab_options, fluency_level_words
+import streamlit as st
+from core import score_answers, make_vocab_options, fluency_level_words
 try:
  from supabase import create_client
 except ImportError: create_client=None
