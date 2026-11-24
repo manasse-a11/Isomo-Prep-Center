@@ -2435,7 +2435,7 @@ function App() {
               </div>
             </section>
             <section className="program-launchpad" id="program-launchpad">
-              <div className="program-launchpad-heading"><div><div className="eyebrow dark">YOUR LEARNING SPACES</div><h2>Choose where to begin.</h2><p>Open a programme to continue learning. Your full activity and progress are available in the dashboard.</p></div><span className="program-count">LEARN · PRACTISE · CONNECT</span></div>
+              <div className="program-launchpad-heading"><div><div className="eyebrow dark">YOUR LEARNING SPACES</div><h2>Choose where to begin.</h2><p>Open a programme to continue learning.</p></div><span className="program-count">LEARN · PRACTISE · CONNECT</span></div>
               <div className="program-launchpad-grid">
                 <button className="program-launch-card det-program" onClick={()=>go('DET')}><span className="program-launch-icon"><BookOpen size={23}/></span><span className="program-launch-tag">ENGLISH PROFICIENCY</span><strong>DET Preparation</strong><span>Build reading, writing, listening and speaking skills with guided tasks and mock tests.</span><em>Explore DET <ArrowRight size={15}/></em></button>
                 <button className="program-launch-card sat-program" onClick={()=>go('SAT World')}><span className="program-launch-icon"><GraduationCap size={23}/></span><span className="program-launch-tag">COLLEGE READINESS</span><strong>SAT Preparation</strong><span>Prepare for digital SAT Reading & Writing and Math with authentic resources.</span><em>Enter SAT <ArrowRight size={15}/></em></button>
