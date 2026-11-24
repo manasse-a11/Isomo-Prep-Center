@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, BookOpen, CheckCircle2, ExternalLink, PlayCircle, Target } from 'lucide-react';
 import './SATMaths.css';
+import { api } from './lib';
 
 type Question = { prompt:string; choices:string[]; answer:number; explanation:string };
 type Skill = { id:string; domain:string; title:string; level:string; lesson:string[]; example:string; question:Question; video:string };
@@ -37,9 +38,38 @@ export default function SATMaths({userId,onBack}:{userId:string;onBack:()=>void}
  const [lessonDone,setLessonDone]=useState<Record<string,boolean>>(()=>{try{return JSON.parse(localStorage.getItem(storagePrefix+'lessons')||'{}');}catch{return {};}});
  const [answers,setAnswers]=useState<Record<string,number>>(()=>{try{return JSON.parse(localStorage.getItem(storagePrefix+'answers')||'{}');}catch{return {};}});
  const [submitted,setSubmitted]=useState<Record<string,boolean>>(()=>{try{return JSON.parse(localStorage.getItem(storagePrefix+'submitted')||'{}');}catch{return {};}});
- useEffect(()=>{try{localStorage.setItem(storagePrefix+'lessons',JSON.stringify(lessonDone));}catch{/* Storage may be unavailable; lessons still work for this session. */}},[lessonDone]);
- useEffect(()=>{try{localStorage.setItem(storagePrefix+'answers',JSON.stringify(answers));}catch{/* Storage may be unavailable; answers still work for this session. */}},[answers]);
- useEffect(()=>{try{localStorage.setItem(storagePrefix+'submitted',JSON.stringify(submitted));}catch{/* Storage may be unavailable; results still work for this session. */}},[submitted]);
+ const [cloudReady,setCloudReady]=useState(false);
+ const [syncStatus,setSyncStatus]=useState<'syncing'|'saved'|'offline'>('syncing');
+ useEffect(()=>{
+  let live=true;
+  setCloudReady(false);setSyncStatus('syncing');
+  api.get('/api/progress').then(({data})=>{
+   if(!live)return;
+   const cloud=data?.progress?.satMaths?.[userId]||{};
+   const local={lessonDone,answers,submitted};
+   const mergeMap=(a:Record<string,any>={},b:Record<string,any>={})=>({...b,...a});
+   setLessonDone(mergeMap(local.lessonDone,cloud.lessonDone));
+   setAnswers(mergeMap(local.answers,cloud.answers));
+   setSubmitted(mergeMap(local.submitted,cloud.submitted));
+   setCloudReady(true);
+  }).catch(()=>{if(live){setSyncStatus('offline');setCloudReady(true);}});
+  return()=>{live=false;};
+ },[storagePrefix]);
+ useEffect(()=>{try{localStorage.setItem(storagePrefix+'lessons',JSON.stringify(lessonDone));}catch{}},[lessonDone]);
+ useEffect(()=>{try{localStorage.setItem(storagePrefix+'answers',JSON.stringify(answers));}catch{}},[answers]);
+ useEffect(()=>{try{localStorage.setItem(storagePrefix+'submitted',JSON.stringify(submitted));}catch{}},[submitted]);
+ useEffect(()=>{
+  if(!cloudReady)return;
+  let live=true;setSyncStatus('syncing');
+  const snapshot={lessonDone,answers,submitted};
+  api.get('/api/progress').then(async({data})=>{
+   const progress={...(data?.progress||{})};
+   const allSatMaths={...(progress.satMaths||{}),[userId]:snapshot};
+   await api.post('/api/progress',{progress:{...progress,satMaths:allSatMaths}});
+   if(live)setSyncStatus('saved');
+  }).catch(()=>{if(live)setSyncStatus('offline');});
+  return()=>{live=false;};
+ },[lessonDone,answers,submitted,cloudReady,storagePrefix]);
  const current=skills.find(s=>s.id===active);
  const completed=useMemo(()=>Object.values(submitted).filter(Boolean).length,[submitted]);
  const submit=(id:string)=>setSubmitted(p=>({...p,[id]:true}));
