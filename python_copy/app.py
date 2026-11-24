@@ -158,21 +158,59 @@ if page=="Dashboard":
   with st.container(border=True):st.markdown("### "+title);st.write(desc)
 elif page=="DET Prep":
  st.title("DET Skills")
- tabs=st.tabs(["Reading practice","Writing","Listen & type","Speaking","Mixed checkpoint","Mock test"])
+ tabs=st.tabs(["Reading practice","Writing","Listen & type","Speaking","Mixed checkpoint","Adaptive 45-minute mock"])
  with tabs[0]:quiz("DET reading",DET,"det_read")
  with tabs[1]:
   st.write("Prompt: Describe a skill you learned and how you developed it.")
-  text=st.text_area("Your writing",height=220)
-  if st.button("Save writing"):log("DET writing",None,str(len(text.split()))+" words");st.success("Session activity recorded. Review clarity, examples, grammar and flow.")
+  draft=st.text_area("Your writing",height=220)
+  if st.button("Save writing"):log("DET writing",None,str(len(draft.split()))+" words");st.success("Saved as practice activity. It is not automatically scored.")
  with tabs[2]:
   sentence="Learning consistently is more effective than studying only before an examination."
-  if st.button("🔊 Play sample"):st.components.v1.html(f'<button onclick="let u=new SpeechSynthesisUtterance({sentence!r});u.lang="en-US";speechSynthesis.speak(u)">Play audio</button>',height=45)
+  if st.button("Play sample"):st.components.v1.html(f'<button onclick="let u=new SpeechSynthesisUtterance({sentence!r});u.lang="en-US";speechSynthesis.speak(u)">Play audio</button>',height=45)
   typed=st.text_input("Type what you hear")
-  if st.button("Compare"):st.write("Target sentence:",sentence);st.write("Your transcription:",typed);log("DET listening")
+  if st.button("Compare"):st.write("Target:",sentence);st.write("Your transcription:",typed);log("DET listening")
  with tabs[3]:
-  st.write("Prompt: Discuss whether technology improves education.");st.text_area("Plan your answer");st.caption("Try speaking for 60–90 seconds, using a claim, reason and example.")
+  st.write("Prompt: Discuss whether technology improves education.")
+  st.text_area("Plan your response")
+  st.caption("Practise speaking for 60–90 seconds. Speaking is not automatically scored in this Python mock.")
  with tabs[4]:quiz("DET mixed checkpoint",DET,"det_mixed")
- with tabs[5]:st.warning("Full adaptive 45-minute mock and official score conversion are not yet included in Python copy.");st.write("This edition's sample practice is not an official test or score.")
+ with tabs[5]:
+  from det_engine import QUESTION_BANK, start_assessment, next_question, record_answer, finish_assessment, is_expired
+  st.write("45-minute original adaptive practice assessment · up to 30 items")
+  st.warning("Practice indicator only—not an official DET test or score conversion. This multiple-choice prototype does not automatically assess speaking or extended writing.")
+  if "det_mock" not in st.session_state:st.session_state.det_mock=None
+  mock=st.session_state.det_mock
+  if mock and mock.get("status")=="in_progress":
+   remaining=max(0,int((datetime.fromisoformat(mock["deadline"])-datetime.now().astimezone()).total_seconds()))
+   st.metric("Time remaining",f"{remaining//60:02d}:{remaining%60:02d}")
+   st.progress(min(1.0,len(mock["answers"])/20))
+   if is_expired(mock):
+    finish_assessment(mock);st.session_state.det_mock=mock
+    st.session_state.p.setdefault("det_assessments",[]).append(mock);persist();log("DET adaptive mock",mock["result"]["percentage"],"Timed completion");st.rerun()
+   q=next(q for q in QUESTION_BANK if q["id"]==mock["question_ids"][-1])
+   st.caption(f"Question {len(mock['answers'])+1} · {q['skill'].replace('_',' ').title()} · Difficulty {q['level']}/3")
+   st.subheader(q["prompt"])
+   choice=st.radio("Select one answer",q["choices"],key="detmock_choice_"+q["id"])
+   if st.button("Submit answer and continue",type="primary",key="detmock_submit_"+q["id"]):
+    record_answer(mock,q,q["choices"].index(choice))
+    nxt=next_question(mock)
+    if nxt:mock["question_ids"].append(nxt["id"])
+    if len(mock["answers"])>=20 or nxt is None:
+     finish_assessment(mock);st.session_state.p.setdefault("det_assessments",[]).append(mock);persist();log("DET adaptive mock",mock["result"]["percentage"],"Completed")
+    st.session_state.det_mock=mock;st.rerun()
+   st.caption("Results stay hidden until completion. The deadline is enforced on the next interaction.")
+  elif mock and mock.get("status")=="completed":
+   result=mock["result"];st.success("Assessment completed")
+   st.metric("Practice accuracy",f"{result['percentage']}%")
+   st.write(f"Correct: {result['correct']} / {result['answered']}")
+   st.dataframe([{"Skill":k.replace("_"," ").title(),"Correct":v["correct"],"Answered":v["answered"],"Accuracy":f"{v['percentage']}%"} for k,v in result["skill_breakdown"].items()],use_container_width=True,hide_index=True)
+   st.info(result["interpretation"])
+   if st.button("Start a new mock"):st.session_state.det_mock=None;st.rerun()
+  else:
+   st.write("Complete at least 20 items to submit early. Otherwise, the assessment closes at 45 minutes.")
+   if st.button("Start 45-minute assessment",type="primary"):
+    st.session_state.det_mock=start_assessment();st.rerun()
+
 elif page=="SAT World":
  st.title("SAT World")
  a,b,c,d=st.tabs(["Reading & Writing","Maths","SAT Quest","Vocabulary"])
