@@ -161,18 +161,29 @@ elif page=="DET Prep":
  tabs=st.tabs(["Reading practice","Writing","Listen & type","Speaking","Mixed checkpoint","Adaptive 45-minute mock"])
  with tabs[0]:quiz("DET reading",DET,"det_read")
  with tabs[1]:
-  st.write("Prompt: Describe a skill you learned and how you developed it.")
-  draft=st.text_area("Your writing",height=220)
-  if st.button("Save writing"):log("DET writing",None,str(len(draft.split()))+" words");st.success("Saved as practice activity. It is not automatically scored.")
+  writing_prompt="Describe a skill you learned and how you developed it."
+  st.write("Prompt: "+writing_prompt)
+  draft=st.text_area("Your writing",height=220,key="det_writing_draft")
+  if st.button("Submit writing for teacher review",key="det_writing_submit"):
+   if len(draft.strip())<20:st.warning("Write at least 20 characters before submitting.")
+   else:
+    submission={"type":"writing","prompt":writing_prompt,"response":draft.strip(),"word_count":len(draft.split()),"submitted_at":datetime.now().isoformat(),"review_status":"Awaiting teacher review","teacher_feedback":""}
+    st.session_state.p.setdefault("det_submissions",[]).append(submission);persist();log("DET writing submission",None,str(submission["word_count"])+" words");st.success("Writing saved to your progress and made available to your cohort teacher. It is not automatically scored.")
  with tabs[2]:
   sentence="Learning consistently is more effective than studying only before an examination."
   if st.button("Play sample"):st.components.v1.html(f'<button onclick="let u=new SpeechSynthesisUtterance({sentence!r});u.lang="en-US";speechSynthesis.speak(u)">Play audio</button>',height=45)
   typed=st.text_input("Type what you hear")
   if st.button("Compare"):st.write("Target:",sentence);st.write("Your transcription:",typed);log("DET listening")
  with tabs[3]:
-  st.write("Prompt: Discuss whether technology improves education.")
-  st.text_area("Plan your response")
-  st.caption("Practise speaking for 60–90 seconds. Speaking is not automatically scored in this Python mock.")
+  speaking_prompt="Discuss whether technology improves education."
+  st.write("Prompt: "+speaking_prompt)
+  st.caption("Record yourself separately, then paste a transcript or speaking notes below. This prototype does not capture or score audio.")
+  transcript=st.text_area("Speaking transcript / notes",height=160,key="det_speaking_transcript")
+  if st.button("Save speaking evidence for teacher review",key="det_speaking_submit"):
+   if len(transcript.strip())<20:st.warning("Add at least 20 characters of transcript or speaking notes.")
+   else:
+    submission={"type":"speaking","prompt":speaking_prompt,"response":transcript.strip(),"word_count":len(transcript.split()),"submitted_at":datetime.now().isoformat(),"review_status":"Awaiting teacher review","teacher_feedback":""}
+    st.session_state.p.setdefault("det_submissions",[]).append(submission);persist();log("DET speaking evidence",None,str(submission["word_count"])+" words");st.success("Speaking evidence saved to your progress for teacher review. It is not automatically scored.")
  with tabs[4]:quiz("DET mixed checkpoint",DET,"det_mixed")
  with tabs[5]:
   from det_engine import QUESTION_BANK, start_assessment, next_question, record_answer, finish_assessment, is_expired
@@ -284,11 +295,17 @@ elif page=="Progress":
 elif page=="Teacher Portal":
  if role not in ["teacher","admin"]:st.error("Teacher access required.");st.stop()
  st.title("Teacher progress overview");records=read("python_progress",300);activity=read("python_activity",500);st.metric("Learner progress rows",len(records))
- overview=[]
+ overview=[];submissions=[]
  for row in records:
   pr=row.get("progress") or {}
-  overview.append({"Learner ID":str(row.get("user_id",""))[:8],"Cohort":row.get("cohort",""),"DET practices":len(pr.get("det",[])),"SAT R&W":len(pr.get("sat_rw",[])),"SAT Maths":len(pr.get("sat_math",[])),"Quest stages":len(pr.get("quest",[])),"Words mastered":len(set(pr.get("mastered",[])))})
+  overview.append({"Learner ID":str(row.get("user_id",""))[:8],"Cohort":row.get("cohort",""),"DET practices":len(pr.get("det",[])),"DET mocks":len(pr.get("det_assessments",[])),"DET writing/speaking":len(pr.get("det_submissions",[])),"SAT R&W":len(pr.get("sat_rw",[])),"SAT Maths":len(pr.get("sat_math",[])),"Quest stages":len(pr.get("quest",[])),"Words mastered":len(set(pr.get("mastered",[])))})
+  for item in pr.get("det_submissions",[]):
+   submissions.append({"Learner ID":str(row.get("user_id",""))[:8],"Cohort":row.get("cohort",""),**item})
  if overview:st.dataframe(overview,use_container_width=True,hide_index=True)
+ if submissions:
+  st.subheader("DET writing & speaking evidence")
+  st.caption("Read-only teacher view in this release. Feedback entry and review-status updates are not yet enabled.")
+  st.dataframe(submissions,use_container_width=True,hide_index=True)
  if activity:st.dataframe(activity,use_container_width=True,hide_index=True)
  st.caption("Database RLS scopes teachers to their cohort. Names are not exposed in this Python edition yet.")
 elif page=="Teacher DMS":
