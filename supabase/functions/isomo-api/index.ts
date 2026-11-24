@@ -79,7 +79,7 @@ Deno.serve(async (req: Request) => {
       return json({ requests:data || [] });
     }
     if (route === "/api/admin/access-requests" && req.method === "POST") {
-      if (!adminEmail) return fail("Administrator access required.",403);
+      if (!(await hasAdminAccess())) return fail("Administrator access required.",403);
       if (!body.userId || !["approved","rejected","archived","purged"].includes(body.decision)) return fail("A valid user and account decision are required.");
       const { data: target, error: targetError } = await adminDb.from("isomo_access_requests")
         .select("user_id,requested_role,status").eq("user_id",body.userId).maybeSingle();
