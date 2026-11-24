@@ -24,11 +24,6 @@ const skills:Skill[] = [
 
 ];
 type FocusTrack = { id:string; name:string; style:string; videoId:string; description:string };
-const skillVideoIds:Record<string,string> = {
- linear:'BR3gSb8jNpo', systems:'BR3gSb8jNpo', functions:'QHtajcZRDU0',
- quadratics:'NeLsDUFgN4A', ratios:'BR3gSb8jNpo', percent:'l26eRhExPOw',
- geometry:'ghAZGssI1HI', trig:'-pGNBb8M3LQ'
-};
 const focusTracks:FocusTrack[] = [
  {id:'lofi',name:'Soft Lo-fi Study Beats',style:'Lo-fi · mellow beats',videoId:'pe0UjxjNfLY',description:'Gentle instrumental beats for steady study.'},
  {id:'handpan',name:'Handpan & Flute',style:'Handpan · ambient',videoId:'p4mYhEGC7Z4',description:'Slow handpan and flute textures.'},
