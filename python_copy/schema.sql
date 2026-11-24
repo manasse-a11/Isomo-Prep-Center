@@ -3,6 +3,7 @@
 create table if not exists public.python_progress (
   user_id uuid primary key references auth.users(id) on delete cascade,
   progress jsonb not null default '{}'::jsonb,
+  cohort text,
   updated_at timestamptz not null default now()
 );
 create table if not exists public.python_activity (
@@ -11,6 +12,7 @@ create table if not exists public.python_activity (
   activity text not null,
   score integer,
   detail text,
+  cohort text,
   created_at timestamptz not null default now()
 );
 create table if not exists public.python_community_posts (
@@ -63,3 +65,20 @@ grant select,insert,update,delete on public.python_activity to authenticated;
 grant select,insert on public.python_community_posts to authenticated;
 grant select,insert,update,delete on public.python_documents,public.python_document_tasks to authenticated;
 grant usage,select on all sequences in schema public to authenticated;
+-- Cohort-scoped teacher access to student summaries/activity.
+alter table public.python_progress add column if not exists cohort text;
+alter table public.python_activity add column if not exists cohort text;
+drop policy if exists "python progress teacher cohort read" on public.python_progress;
+create policy "python progress teacher cohort read" on public.python_progress for select to authenticated
+using (
+  (auth.jwt()->'app_metadata'->>'role') = 'admin'
+  or ((auth.jwt()->'app_metadata'->>'role') = 'teacher'
+      and cohort = (auth.jwt()->'app_metadata'->>'cohort'))
+);
+drop policy if exists "python activity teacher cohort read" on public.python_activity;
+create policy "python activity teacher cohort read" on public.python_activity for select to authenticated
+using (
+  (auth.jwt()->'app_metadata'->>'role') = 'admin'
+  or ((auth.jwt()->'app_metadata'->>'role') = 'teacher'
+      and cohort = (auth.jwt()->'app_metadata'->>'cohort'))
+);
