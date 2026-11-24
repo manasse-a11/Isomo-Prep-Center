@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, BookOpen, CheckCircle2, ExternalLink, PlayCircle, Target } from 'lucide-react';
 import './SATMaths.css';
 
@@ -39,8 +39,6 @@ const focusTracks:FocusTrack[] = [
 export default function SATMaths({userId,onBack}:{userId:string;onBack:()=>void}) {
  const storagePrefix='isomo_sat_maths_'+userId+'_';
  const [active,setActive]=useState<string|null>(null);
- const [videoQualified,setVideoQualified]=useState(false);
- useEffect(()=>{setVideoQualified(false);},[active]);
  const [lessonDone,setLessonDone]=useState<Record<string,boolean>>(()=>{try{return JSON.parse(localStorage.getItem(storagePrefix+'lessons')||'{}');}catch{return {};}});
  const [answers,setAnswers]=useState<Record<string,number>>(()=>{try{return JSON.parse(localStorage.getItem(storagePrefix+'answers')||'{}');}catch{return {};}});
  const [submitted,setSubmitted]=useState<Record<string,boolean>>(()=>{try{return JSON.parse(localStorage.getItem(storagePrefix+'submitted')||'{}');}catch{return {};}});
@@ -55,52 +53,10 @@ export default function SATMaths({userId,onBack}:{userId:string;onBack:()=>void}
   {!current ? <>
    <header className="sat-maths-hero"><div><span className="sat-maths-eyebrow">COLLEGE READINESS · MATHS</span><h1>Master SAT Maths.</h1><p>Learn the concept first, watch a focused video, then test your understanding with a skill-specific quiz.</p><div className="sat-maths-stats"><span><strong>{skills.length}</strong> skill lessons</span><span><strong>{completed}</strong> quizzes submitted</span><span><strong>4</strong> content domains</span></div></div><div className="sat-maths-hero-icon">∑</div></header>
    {['Algebra','Advanced Math','Problem Solving & Data Analysis','Geometry & Trigonometry'].map(domain=><section className="sat-maths-domain" key={domain}><div className="sat-maths-domain-heading"><h2>{domain}</h2><span>{skills.filter(s=>s.domain===domain).length} skills</span></div><div className="sat-maths-skill-grid">{skills.filter(s=>s.domain===domain).map(skill=><button className="sat-maths-skill" key={skill.id} onClick={()=>setActive(skill.id)}><span className="sat-maths-skill-top"><BookOpen size={17}/>{skill.level}</span><strong>{skill.title}</strong><small>{lessonDone[skill.id]?'Lesson completed · quiz unlocked':'Lesson → worked example → quiz'}</small><em>Open lesson <span>→</span></em></button>)}</div></section>)}
-  </>: <section className="sat-maths-lesson"><div className="sat-maths-lesson-heading"><span className="sat-maths-eyebrow">{current.domain} · {current.level}</span><h1>{current.title}</h1><p>Work through the lesson and example before unlocking the quiz.</p></div><article className="sat-maths-lesson-card"><h2><BookOpen size={19}/> Lesson</h2>{current.lesson.map((p,i)=><p key={i}>{p}</p>)}<div className="sat-maths-example"><strong>SAT-level worked example · original practice</strong><p>{current.example}</p><a className="sat-maths-question-bank" href="https://satsuite.collegeboard.org/practice/student-question-bank/math" target="_blank" rel="noreferrer">Practise genuine released SAT Math questions in the College Board Question Bank ↗</a></div><div className="sat-maths-video-block"><div className="sat-maths-video"><div><PlayCircle size={21}/><span><strong>Watch this skill lesson</strong><small>Play the lesson here without leaving ISOMO.</small></span></div><a href={'https://www.youtube.com/watch?v='+skillVideoIds[current.id]} target="_blank" rel="noreferrer">Open on YouTube <ExternalLink size={14}/></a></div><SATLessonVideo key={current.id} videoId={skillVideoIds[current.id]} onThreeMinutes={()=>setVideoQualified(true)}/></div><button className="sat-maths-complete" disabled={!videoQualified&&!lessonDone[current.id]} onClick={()=>setLessonDone(p=>({...p,[current.id]:true}))}><CheckCircle2 size={17}/>{lessonDone[current.id]?'Lesson completed · quiz unlocked':videoQualified?'Finish lesson and unlock quiz':'Watch at least 3 minutes to unlock completion'}</button></article>
+  </>: <section className="sat-maths-lesson"><div className="sat-maths-lesson-heading"><span className="sat-maths-eyebrow">{current.domain} · {current.level}</span><h1>{current.title}</h1><p>Work through the lesson and example before unlocking the quiz.</p></div><article className="sat-maths-lesson-card"><h2><BookOpen size={19}/> Lesson</h2>{current.lesson.map((p,i)=><p key={i}>{p}</p>)}<div className="sat-maths-example"><strong>SAT-level worked example · original practice</strong><p>{current.example}</p><a className="sat-maths-question-bank" href="https://satsuite.collegeboard.org/practice/student-question-bank/math" target="_blank" rel="noreferrer">Practise genuine released SAT Math questions in the College Board Question Bank ↗</a></div><div className="sat-maths-video-block"><div className="sat-maths-video"><div><PlayCircle size={21}/><span><strong>Optional focused video resource</strong><small>Open a topic-specific YouTube search in a new tab.</small></span></div><a href={current.video} target="_blank" rel="noreferrer">Find a lesson on YouTube <ExternalLink size={14}/></a></div></div><button className="sat-maths-complete" onClick={()=>setLessonDone(p=>({...p,[current.id]:true}))}><CheckCircle2 size={17}/>{lessonDone[current.id]?'Lesson completed · quiz unlocked':'Mark lesson complete and unlock quiz'}</button></article>
     <article className={`sat-maths-quiz ${lessonDone[current.id]?'unlocked':'locked'}`}><h2><Target size={19}/> Skill quiz</h2>{!lessonDone[current.id]?<p>Complete the lesson above to unlock this quiz.</p>:<><p>{current.question.prompt}</p><div className="sat-maths-options">{current.question.choices.map((choice,i)=><button key={choice} className={answers[current.id]===i?'selected':''} onClick={()=>{setAnswers(p=>({...p,[current.id]:i}));setSubmitted(p=>({...p,[current.id]:false}));}}>{String.fromCharCode(65+i)}. {choice}</button>)}</div><button className="sat-maths-submit" disabled={answers[current.id]===undefined} onClick={()=>submit(current.id)}>Check answer</button>{submitted[current.id]&&<div className={`sat-maths-feedback ${answers[current.id]===current.question.answer?'correct':'incorrect'}`}><strong>{answers[current.id]===current.question.answer?'Correct!':'Not quite — review the explanation.'}</strong><p>{current.question.explanation}</p></div>}</>}</article>
    </section>}
  </main>;
 }
 function CalculatorIcon(){return <span className="sat-maths-calculator">∑</span>}
 
-declare global { interface Window { YT?: any; onYouTubeIframeAPIReady?: () => void } }
-function SATLessonVideo({videoId,onThreeMinutes}:{videoId:string;onThreeMinutes:()=>void}){
- const [watched,setWatched]=useState(0);
- const player=useRef<any>(null);
- const notified=useRef(false);
- useEffect(()=>{
-  let disposed=false;
-  let poll:any=null;
-  const stop=()=>{if(poll){clearInterval(poll);poll=null;}};
-  const mount=()=>{
-   if(disposed||!window.YT?.Player)return;
-   player.current=new window.YT.Player('sat-maths-yt-player',{
-    videoId,playerVars:{playsinline:1,rel:0,origin:window.location.origin},
-    events:{
-     onStateChange:(event:any)=>{
-      if(event.data===1){
-       stop();
-       let previous=player.current?.getCurrentTime?.()||0;
-       poll=setInterval(()=>{
-        const now=player.current?.getCurrentTime?.()||0;
-        const delta=now-previous;
-        if(delta>0&&delta<=2.5)setWatched(value=>Math.min(180,value+delta));
-        previous=now;
-       },1000);
-      }else stop();
-     }
-    }
-   });
-  };
-  if(window.YT?.Player)mount();
-  else{
-   let script=document.querySelector('script[src="https://www.youtube.com/iframe_api"]') as HTMLScriptElement|null;
-   if(!script){script=document.createElement('script');script.src='https://www.youtube.com/iframe_api';document.head.appendChild(script);}
-   const previous=window.onYouTubeIframeAPIReady;
-   window.onYouTubeIframeAPIReady=()=>{previous?.();mount();};
-  }
-  return ()=>{disposed=true;stop();try{player.current?.destroy?.();}catch{}player.current=null;};
- },[videoId]);
- useEffect(()=>{if(watched>=180&&!notified.current){notified.current=true;onThreeMinutes();}},[watched,onThreeMinutes]);
- const seconds=Math.floor(watched);
- return <div className="sat-maths-video-progress"><div className="sat-maths-inline-player"><div id="sat-maths-yt-player"/></div><div className="sat-maths-watch-status"><span>{seconds>=180?'3:00 watched · lesson complete':Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')+' / 3:00 watched'}</span><div className="sat-maths-watch-track"><span style={{width:Math.min(100,watched/180*100)+'%'}}/></div><small>Completion counts playback time, not time spent with the page open. Pausing or seeking does not count as watched time.</small></div></div>;
-}
