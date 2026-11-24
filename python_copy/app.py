@@ -128,6 +128,15 @@ SATM=[
  ("If f(x)=2x−1, f(5)?",["8","9","10"],1,"2(5)−1=9.")
 ]
 def quiz(label,qs,key):
+ progress_key="det" if key.startswith("det_") else key
+ fullkey="quiz_bank_"+key
+ setkey="quiz_set_"+key
+ if fullkey not in st.session_state:st.session_state[fullkey]=list(qs)
+ if setkey not in st.session_state:st.session_state[setkey]=random.sample(st.session_state[fullkey],min(10,len(st.session_state[fullkey])))
+ if st.button("New randomized questions",key="reset_"+key):
+  st.session_state[setkey]=random.sample(st.session_state[fullkey],min(10,len(st.session_state[fullkey])))
+  st.rerun()
+ qs=st.session_state[setkey]
  with st.form("quiz_"+key):
   answers=[]
   for i,q in enumerate(qs):
@@ -136,7 +145,7 @@ def quiz(label,qs,key):
  if submit:
   score=score_answers(answers,qs);st.metric("Practice score",f"{score}/{len(qs)}")
   for i,q in enumerate(qs):st.success(f"{i+1}: Correct") if answers[i]==q[1][q[2]] else st.error(f"{i+1}: "+q[3])
-  st.session_state.p[key].append({"score":score,"total":len(qs),"date":datetime.now().isoformat()});persist();log(label,score);st.info("Practice score only; not an official assessment.")
+  st.session_state.p[progress_key].append({"score":score,"total":len(qs),"date":datetime.now().isoformat()});persist();log(label,score);st.info("Practice score only; not an official assessment.")
 if page=="Dashboard":
  st.markdown('<div class="hero"><h1>Welcome to Prep Center</h1><p>Build skills, track progress and stay curious.</p></div>',unsafe_allow_html=True)
  p=st.session_state.p;c=st.columns(4);c[0].metric("Activities",len(st.session_state.activity));c[1].metric("Words mastered",len(set(p["mastered"])));c[2].metric("DET practices",len(p["det"]));c[3].metric("SAT practice",len(p["sat_rw"])+len(p["sat_math"]))
@@ -145,7 +154,7 @@ if page=="Dashboard":
 elif page=="DET Prep":
  st.title("DET Skills")
  tabs=st.tabs(["Reading practice","Writing","Listen & type","Speaking","Mixed checkpoint","Mock test"])
- with tabs[0]:quiz("DET reading",DET[:4],"det")
+ with tabs[0]:quiz("DET reading",DET,"det_read")
  with tabs[1]:
   st.write("Prompt: Describe a skill you learned and how you developed it.")
   text=st.text_area("Your writing",height=220)
@@ -157,7 +166,7 @@ elif page=="DET Prep":
   if st.button("Compare"):st.write("Target sentence:",sentence);st.write("Your transcription:",typed);log("DET listening")
  with tabs[3]:
   st.write("Prompt: Discuss whether technology improves education.");st.text_area("Plan your answer");st.caption("Try speaking for 60–90 seconds, using a claim, reason and example.")
- with tabs[4]:quiz("DET mixed checkpoint",DET,"det")
+ with tabs[4]:quiz("DET mixed checkpoint",DET,"det_mixed")
  with tabs[5]:st.warning("Full adaptive 45-minute mock and official score conversion are not yet included in Python copy.");st.write("This edition's sample practice is not an official test or score.")
 elif page=="SAT World":
  st.title("SAT World")
