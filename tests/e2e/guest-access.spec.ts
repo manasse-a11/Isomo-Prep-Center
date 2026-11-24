@@ -5,7 +5,8 @@ test('guest can open the public learning library', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Welcome to ISOMO Prep Center' })).toBeVisible();
   await page.getByRole('button', { name: /Use without logging in/i }).click();
   await expect(page.getByRole('heading', { name: /Learn with purpose/i })).toBeVisible();
-  await page.getByRole('button', { name: 'Open Library' }).click();
+  await page.getByRole('button', { name: 'Open all sections' }).click();
+  await page.locator('.mobile-full-menu .nav-item').filter({ hasText: /Learning library/i }).click();
   await expect(page.getByRole('heading', { name: 'Bring English into every day.' })).toBeVisible();
 });
 
