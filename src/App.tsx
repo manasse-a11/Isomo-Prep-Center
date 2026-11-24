@@ -1889,9 +1889,7 @@ function App() {
     ) {
       const score =
         active.id === 'read-select'
-          ? checked.includes(0) && checked.includes(2) && checked.includes(4) && checked.length === 3
-            ? 100
-            : Math.max(0, 100 - (3 - checked.filter(i => [0, 2, 4].includes(i)).length) * 25 - checked.filter(i => ![0, 2, 4].includes(i)).length * 35)
+          ? estimateObjective(checked.join(','), { a: [0, 2, 4] })
           : active.id === 'listen-type' || active.id === 'read-complete'
             ? estimateObjective(answer, { expected: active.expected })
             : estimateObjective(answer, { a: active.answer });
