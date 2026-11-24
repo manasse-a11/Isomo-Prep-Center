@@ -181,8 +181,15 @@ elif page=="DET Prep":
   if "det_mock" not in st.session_state:st.session_state.det_mock=None
   mock=st.session_state.det_mock
   if mock and mock.get("status")=="in_progress":
+   @st.fragment(run_every="1s")
+   def _det_mock_clock():
+    left=max(0,int((datetime.fromisoformat(mock["deadline"])-datetime.now().astimezone()).total_seconds()))
+    st.metric("Time remaining",f"{left//60:02d}:{left%60:02d}")
+    if left<=0 and mock.get("status")=="in_progress":
+     finish_assessment(mock);st.session_state.det_mock=mock
+     st.session_state.p.setdefault("det_assessments",[]).append(mock);persist();log("DET adaptive mock",mock["result"]["percentage"],"Timed completion");st.rerun()
+   _det_mock_clock()
    remaining=max(0,int((datetime.fromisoformat(mock["deadline"])-datetime.now().astimezone()).total_seconds()))
-   st.metric("Time remaining",f"{remaining//60:02d}:{remaining%60:02d}")
    st.progress(min(1.0,len(mock["answers"])/20))
    if is_expired(mock):
     finish_assessment(mock);st.session_state.det_mock=mock
