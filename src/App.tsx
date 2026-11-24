@@ -2438,31 +2438,31 @@ function App() {
               <div className="home-story-intro">
                 <div className="eyebrow dark">A CULTURE OF LEARNING</div>
                 <h2>More than a place to prepare. A place to become.</h2>
-                <p>Strong outcomes grow from curiosity, thoughtful effort and the confidence to keep improving. ISOMO brings those habits together in a learning environment shaped by ambition and shared purpose.</p>
+                <p>At ISOMO, we learn with curiosity, treat one another with kindness and take an active role in shaping our shared progress.</p>
               </div>
               <div className="home-principles">
                 <article className="home-principle">
                   <span>01</span>
-                  <h3>Think boldly</h3>
-                  <p>Stay curious, ask meaningful questions and approach unfamiliar ideas with an open mind.</p>
+                  <h3>CURIOUS</h3>
+                  <p>Ask questions, explore new ideas and stay open to learning something every day.</p>
                 </article>
                 <article className="home-principle">
                   <span>02</span>
-                  <h3>Grow through practice</h3>
-                  <p>Make progress through consistency, reflection and the willingness to learn from mistakes.</p>
+                  <h3>KIND</h3>
+                  <p>Show respect, offer encouragement and make space for others to learn and grow.</p>
                 </article>
                 <article className="home-principle">
                   <span>03</span>
-                  <h3>Rise together</h3>
-                  <p>Share ideas, encourage others and recognise that learning is stronger when it is collaborative.</p>
+                  <h3>ENGAGED</h3>
+                  <p>Participate fully, take initiative and contribute positively to our learning community.</p>
                 </article>
               </div>
               <div className="home-signature">
                 <div className="home-signature-mark">I</div>
                 <div>
                   <div className="eyebrow">THE ISOMO SPIRIT</div>
-                  <h3>Ambition with purpose. Progress with people.</h3>
-                  <p>Inspired by the energy of our scholar community and the possibilities created through education.</p>
+                  <h3>CURIOUS. KIND. ENGAGED.</h3>
+                  <p>How we learn, how we treat one another and how we contribute every day.</p>
                 </div>
               </div>
             </section>
