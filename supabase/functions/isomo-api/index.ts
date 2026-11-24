@@ -32,6 +32,13 @@ Deno.serve(async (req: Request) => {
   const now = Date.now();
   const configuredAdminEmail = String(Deno.env.get("ISOMO_ADMIN_EMAIL") || "manasse@icircles.rw").trim().toLowerCase();
   const adminEmail = String(user.email || "").trim().toLowerCase() === configuredAdminEmail;
+  const hasAdminAccess = async () => {
+    if (adminEmail) return true;
+    const { data, error } = await adminDb.from("isomo_access_requests")
+      .select("requested_role,status,reviewed_by").eq("user_id",user.id).maybeSingle();
+    if (error) throw error;
+    return data?.requested_role === "admin" && data?.status === "approved" && !!data?.reviewed_by;
+  };
   const ensureAccess = async () => {
     const roleHint = url.searchParams.get("role");
     const { data: existing, error: lookupError } = await adminDb.from("isomo_access_requests")
@@ -40,12 +47,12 @@ Deno.serve(async (req: Request) => {
     const role = adminEmail ? "admin" : roleHint === "teacher" ? "teacher" : roleHint === "student" ? "student" : existing?.requested_role && existing.requested_role !== "admin" ? existing.requested_role : (user.user_metadata?.requested_role === "teacher" ? "teacher" : "student");
     // Every non-admin account, regardless of email domain or sign-in method, requires explicit administrator approval.
     // Preserve an existing approval or rejection for the same requested role.
-    const status = adminEmail ? "approved" : existing?.requested_role === role && existing?.status === "archived" ? "archived" : existing?.requested_role === role && existing?.status === "approved" && !!existing?.reviewed_by ? "approved" : existing?.requested_role === role && existing?.status === "rejected" ? "rejected" : "pending";
+    const status = role === "admin" ? "approved" : existing?.requested_role === role && existing?.status === "archived" ? "archived" : existing?.requested_role === role && existing?.status === "approved" && !!existing?.reviewed_by ? "approved" : existing?.requested_role === role && existing?.status === "rejected" ? "rejected" : "pending";
     const row = {
       user_id:user.id,email:String(user.email || "").toLowerCase(),requested_role:role,status,
       updated_at:new Date().toISOString(),
       reviewed_at:status === "approved" ? existing?.reviewed_at || new Date().toISOString() : null,
-      reviewed_by:status === "approved" ? existing?.reviewed_by || (adminEmail ? user.id : null) : null
+      reviewed_by:status === "approved" ? existing?.reviewed_by || (role === "admin" ? user.id : null) : null
     };
     const { error } = await adminDb.from("isomo_access_requests").upsert(row,{onConflict:"user_id"});
     if (error) throw error;
@@ -66,7 +73,7 @@ Deno.serve(async (req: Request) => {
       return json({ teachers: emails });
     }
     if (route === "/api/admin/access-requests" && req.method === "GET") {
-      if (!adminEmail) return fail("Administrator access required.",403);
+      if (!(await hasAdminAccess())) return fail("Administrator access required.",403);
       const { data, error } = await adminDb.from("isomo_access_requests").select("user_id,email,requested_role,status,created_at,reviewed_at").order("created_at",{ascending:false});
       if (error) throw error;
       return json({ requests:data || [] });
