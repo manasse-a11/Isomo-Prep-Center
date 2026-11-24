@@ -88,57 +88,39 @@ Deno.serve(async (req: Request) => {
       if (body.decision === "purged") {
         if (target.status !== "archived") return fail("Only students in Trash can be permanently deleted.",409);
         const studentId = String(target.user_id);
-        const { data: ownedProjects, error: projectLookupError } = await adminDb.from("isomo_projects").select("id").eq("owner_id",studentId);
-        if (projectLookupError) throw projectLookupError;
-        const projectIds = (ownedProjects || []).map((p:any)=>p.id);
-        if (projectIds.length) {
-          for (const table of ["isomo_project_tasks","isomo_project_updates","isomo_project_members"]) {
-            const { error } = await adminDb.from(table).delete().in("project_id",projectIds);
+
+        // Storage is outside the Postgres transaction. Remove every object owned by
+        // this account first; if a later step fails, the archived account remains in
+        // Trash and this operation can safely be retried.
+        const ownedObjects:{bucket_id:string,name:string}[] = [];
+        for (let offset = 0; ; offset += 1000) {
+          const { data: objects, error: objectsError } = await adminDb.schema("storage").from("objects")
+            .select("bucket_id,name").or(`owner_id.eq.${studentId},owner.eq.${studentId}`)
+            .range(offset,offset + 999);
+          if (objectsError) throw objectsError;
+          const batch = (objects || []) as {bucket_id:string,name:string}[];
+          ownedObjects.push(...batch);
+          if (batch.length < 1000) break;
+        }
+        const byBucket = new Map<string,string[]>();
+        for (const object of ownedObjects) {
+          if (!object.bucket_id || !object.name) continue;
+          const paths = byBucket.get(object.bucket_id) || [];
+          paths.push(object.name);
+          byBucket.set(object.bucket_id,paths);
+        }
+        for (const [bucket,paths] of byBucket) {
+          for (let i = 0; i < paths.length; i += 100) {
+            const { error } = await adminDb.storage.from(bucket).remove(paths.slice(i,i + 100));
             if (error) throw error;
           }
-          const { error } = await adminDb.from("isomo_projects").delete().in("id",projectIds);
-          if (error) throw error;
         }
-        const { data: ownedClasses, error: classLookupError } = await adminDb.from("isomo_classes").select("code").eq("ownerId",studentId);
-        if (classLookupError) throw classLookupError;
-        const classCodes = (ownedClasses || []).map((c:any)=>c.code);
-        if (classCodes.length) {
-          const { error: memberError } = await adminDb.from("isomo_members").delete().in("classCode",classCodes);
-          if (memberError) throw memberError;
-          const { error: classError } = await adminDb.from("isomo_classes").delete().in("code",classCodes);
-          if (classError) throw classError;
-        }
-        const { data: submissionsToRemove, error: submissionsLookupError } = await adminDb.from("isomo_study_submissions")
-          .select("screenshot_path").eq("student_id",studentId);
-        if (submissionsLookupError) throw submissionsLookupError;
-        const evidencePaths = (submissionsToRemove || []).map((row:any)=>row.screenshot_path).filter((path:any)=>typeof path==="string" && path.startsWith(studentId + "/"));
-        if (evidencePaths.length) {
-          const { error: evidenceError } = await adminDb.storage.from("study-evidence").remove(evidencePaths);
-          if (evidenceError) throw evidenceError;
-        }
-        const deletions:[string,string][] = [
-          ["isomo_activity","userId"],["isomo_assessments","userId"],["isomo_chat_messages","user_id"],
-          ["isomo_language_progress","user_id"],["isomo_members","userId"],["isomo_profiles","id"],
-          ["isomo_progress","id"],["isomo_project_members","user_id"],["isomo_project_tasks","assignee_id"],
-          ["isomo_project_tasks","created_by"],["isomo_project_updates","user_id"],["isomo_study_submissions","student_id"],
-          ["isomo_vocabulary","user_id"],["isomo_journey","id"],["isomo_document_tasks","created_by"],
-          ["isomo_documents","created_by"],["isomo_announcements","created_by"],["isomo_assignments","assignedBy"]
-        ];
-        for (const [table,column] of deletions) {
-          const { error } = await adminDb.from(table).delete().eq(column,studentId);
-          if (error) throw error;
-        }
-        const { error: reviewerError } = await adminDb.from("isomo_study_submissions").update({reviewed_by:null}).eq("reviewed_by",studentId);
-        if (reviewerError) throw reviewerError;
-        const { data: authLookup, error: authLookupError } = await adminDb.auth.admin.getUserById(studentId);
-        if (authLookupError && !String(authLookupError.message || "").toLowerCase().includes("not found")) throw authLookupError;
-        if (authLookup?.user) {
-          const { error: authError } = await adminDb.auth.admin.deleteUser(studentId);
-          if (authError) throw authError;
-        }
-        const { error: requestError } = await adminDb.from("isomo_access_requests").delete().eq("user_id",studentId);
-        if (requestError) throw requestError;
-        return json({ saved:true, permanentlyDeleted:true });
+
+        // All relational cleanup, including auth.users and the Trash row, is one
+        // Postgres transaction. A failure rolls back every database deletion.
+        const { data: purgeResult, error: purgeError } = await adminDb.rpc("purge_archived_student",{p_student_id:studentId});
+        if (purgeError) throw purgeError;
+        return json(purgeResult || {saved:true,permanentlyDeleted:true});
       }
       const { data, error } = await adminDb.from("isomo_access_requests").update({
         status:body.decision,reviewed_at:new Date().toISOString(),reviewed_by:user.id,updated_at:new Date().toISOString()
