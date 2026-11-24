@@ -164,7 +164,10 @@ elif page=="Progress":
  rows=[]
  for key in ["det","sat_rw","sat_math","quest"]:
   rows += [{"Area":key,"Score":x.get("score",x.get("stage","complete")),"Date":x.get("date","")} for x in p[key]]
- if rows:st.dataframe(rows,use_container_width=True,hide_index=True)
+ if rows:
+  st.dataframe(rows,use_container_width=True,hide_index=True)
+  import pandas as pd
+  st.download_button("Download progress CSV",pd.DataFrame(rows).to_csv(index=False),"isomo-practice-progress.csv","text/csv")
  st.caption("Practice records are separate from official assessment results.")
 elif page=="Teacher Portal":
  if role not in ["teacher","admin"]:st.error("Teacher access required.");st.stop()
@@ -178,13 +181,19 @@ elif page=="Teacher DMS":
  with tab1:
   with st.form("doc"):
    title=st.text_input("Title");kind=st.selectbox("Category",["Teaching","Assessment","Policy","Admin","Other"]);owner=st.text_input("Owner");link=st.text_input("File link");review=st.date_input("Review date");notes=st.text_area("Notes");save=st.form_submit_button("Save")
-  if save and title:st.session_state.documents.append({"title":title,"category":kind,"owner":owner,"link":link,"review":review.isoformat(),"notes":notes})
-  if st.session_state.documents:st.dataframe(st.session_state.documents,use_container_width=True)
+  if save and title:
+   rec={"title":title,"category":kind,"owner":owner,"link":link,"review":review.isoformat(),"notes":notes};st.session_state.documents.append(rec)
+   if user["id"]!="demo":write("python_documents",{"created_by":user["id"],"title":title,"category":kind,"owner":owner,"link":link,"review":review.isoformat(),"notes":notes})
+  stored=read("python_documents",200) if user["id"]!="demo" else []
+  shown=st.session_state.documents+stored
+  if shown:st.dataframe(shown,use_container_width=True,hide_index=True)
  with tab2:
   with st.form("task"):
    task=st.text_input("Action");assigned=st.text_input("Assignee");due=st.date_input("Due date");priority=st.selectbox("Priority",["Low","Medium","High"]);add=st.form_submit_button("Add")
   if add and task:\n  rec={"task":task,"assignee":assigned,"due":due.isoformat(),"priority":priority,"status":"Not started"};st.session_state.tasks.append(rec)\n  if user["id"]!="demo":write("python_document_tasks",{"created_by":user["id"],**rec})
-  if st.session_state.tasks:st.dataframe(st.session_state.tasks,use_container_width=True)
+  stored_tasks=read("python_document_tasks",200) if user["id"]!="demo" else []
+  task_rows=st.session_state.tasks+stored_tasks
+  if task_rows:st.dataframe(task_rows,use_container_width=True,hide_index=True)
 elif page=="Admin":
  if role!="admin":st.error("Admin access only.");st.stop()
  st.title("Admin preview");st.info("User approval, archive/restore and purge must be handled by secure backend admin controls; this Python version does not implement privileged actions.")
