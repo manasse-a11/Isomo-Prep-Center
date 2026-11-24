@@ -62,7 +62,7 @@ export default function SATMaths({userId,onBack}:{userId:string;onBack:()=>void}
  useEffect(()=>{
   if(!cloudReady)return;
   let live=true;setSyncStatus('syncing');
-  const snapshot={lessonDone,answers,submitted};
+  const snapshot={lessonDone,answers,submitted,summary};
   syncQueue.current=syncQueue.current.catch(()=>{}).then(async()=>{
    const {data}=await api.get('/api/progress');
    const progress={...(data?.progress||{})};
@@ -74,6 +74,16 @@ export default function SATMaths({userId,onBack}:{userId:string;onBack:()=>void}
  },[lessonDone,answers,submitted,cloudReady,storagePrefix]);
  const current=skills.find(s=>s.id===active);
  const completed=useMemo(()=>Object.values(submitted).filter(Boolean).length,[submitted]);
+ const summary=useMemo(()=>{
+  const attempted=skills.filter(skill=>submitted[skill.id]);
+  const correct=attempted.filter(skill=>answers[skill.id]===skill.question.answer).length;
+  const domains=['Algebra','Advanced Math','Problem Solving & Data Analysis','Geometry & Trigonometry'].map(domain=>{
+   const items=attempted.filter(skill=>skill.domain===domain);
+   const right=items.filter(skill=>answers[skill.id]===skill.question.answer).length;
+   return {domain,attempted:items.length,total:skills.filter(skill=>skill.domain===domain).length,correct:right,accuracy:items.length?Math.round(right/items.length*100):null};
+  });
+  return {totalSkills:skills.length,lessonsCompleted:skills.filter(skill=>lessonDone[skill.id]).length,quizzesSubmitted:attempted.length,quizAccuracy:attempted.length?Math.round(correct/attempted.length*100):null,domains};
+ },[lessonDone,answers,submitted]);
  const submit=(id:string)=>setSubmitted(p=>({...p,[id]:true}));
  return <main className="page sat-maths-page">
   <div className="sat-maths-top"><button className="btn outline" onClick={active?()=>setActive(null):onBack}><ArrowLeft size={16}/> {active?'All SAT Maths skills':'Back to SAT World'}</button><span className="sat-maths-kicker"><CalculatorIcon/> ISOMO ACADEMY · SAT MATHS</span></div>
