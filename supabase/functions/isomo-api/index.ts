@@ -73,10 +73,57 @@ Deno.serve(async (req: Request) => {
     }
     if (route === "/api/admin/access-requests" && req.method === "POST") {
       if (!adminEmail) return fail("Administrator access required.",403);
-      if (!body.userId || !["approved","rejected","archived"].includes(body.decision)) return fail("A valid user and account decision are required.");
+      if (!body.userId || !["approved","rejected","archived","purged"].includes(body.decision)) return fail("A valid user and account decision are required.");
+      const { data: target, error: targetError } = await adminDb.from("isomo_access_requests")
+        .select("user_id,requested_role,status").eq("user_id",body.userId).maybeSingle();
+      if (targetError) throw targetError;
+      if (!target || target.requested_role !== "student" || target.user_id === user.id) return fail("The student account was not found or cannot be changed.",404);
+      if (body.decision === "purged") {
+        if (target.status !== "archived") return fail("Only students in Trash can be permanently deleted.",409);
+        const studentId = String(target.user_id);
+        const { data: ownedProjects, error: projectLookupError } = await adminDb.from("isomo_projects").select("id").eq("owner_id",studentId);
+        if (projectLookupError) throw projectLookupError;
+        const projectIds = (ownedProjects || []).map((p:any)=>p.id);
+        if (projectIds.length) {
+          for (const table of ["isomo_project_tasks","isomo_project_updates","isomo_project_members"]) {
+            const { error } = await adminDb.from(table).delete().in("project_id",projectIds);
+            if (error) throw error;
+          }
+          const { error } = await adminDb.from("isomo_projects").delete().in("id",projectIds);
+          if (error) throw error;
+        }
+        const { data: ownedClasses, error: classLookupError } = await adminDb.from("isomo_classes").select("code").eq("ownerId",studentId);
+        if (classLookupError) throw classLookupError;
+        const classCodes = (ownedClasses || []).map((c:any)=>c.code);
+        if (classCodes.length) {
+          const { error: memberError } = await adminDb.from("isomo_members").delete().in("classCode",classCodes);
+          if (memberError) throw memberError;
+          const { error: classError } = await adminDb.from("isomo_classes").delete().in("code",classCodes);
+          if (classError) throw classError;
+        }
+        const deletions:[string,string][] = [
+          ["isomo_activity","userId"],["isomo_assessments","userId"],["isomo_chat_messages","user_id"],
+          ["isomo_language_progress","user_id"],["isomo_members","userId"],["isomo_profiles","id"],
+          ["isomo_progress","id"],["isomo_project_members","user_id"],["isomo_project_tasks","assignee_id"],
+          ["isomo_project_tasks","created_by"],["isomo_project_updates","user_id"],["isomo_study_submissions","student_id"],
+          ["isomo_vocabulary","user_id"],["isomo_journey","id"],["isomo_document_tasks","created_by"],
+          ["isomo_documents","created_by"],["isomo_announcements","created_by"],["isomo_assignments","assignedBy"]
+        ];
+        for (const [table,column] of deletions) {
+          const { error } = await adminDb.from(table).delete().eq(column,studentId);
+          if (error) throw error;
+        }
+        const { error: reviewerError } = await adminDb.from("isomo_study_submissions").update({reviewed_by:null}).eq("reviewed_by",studentId);
+        if (reviewerError) throw reviewerError;
+        const { error: requestError } = await adminDb.from("isomo_access_requests").delete().eq("user_id",studentId);
+        if (requestError) throw requestError;
+        const { error: authError } = await adminDb.auth.admin.deleteUser(studentId);
+        if (authError) throw authError;
+        return json({ saved:true, permanentlyDeleted:true });
+      }
       const { data, error } = await adminDb.from("isomo_access_requests").update({
         status:body.decision,reviewed_at:new Date().toISOString(),reviewed_by:user.id,updated_at:new Date().toISOString()
-      }).eq("user_id",body.userId).neq("requested_role","admin").select("user_id").maybeSingle();
+      }).eq("user_id",body.userId).select("user_id").maybeSingle();
       if (error) throw error;
       if (!data) return fail("The access request was not found or cannot be changed.",404);
       return json({ saved:true });
