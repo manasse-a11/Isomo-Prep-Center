@@ -337,7 +337,8 @@ Deno.serve(async (req: Request) => {
     }
     if (route === "/api/progress" && req.method === "POST") {
       if (!body.progress || typeof body.progress !== "object" || Array.isArray(body.progress)) return fail("A valid progress record is required.");
-      const { error } = await supabase.from("isomo_progress").upsert({ id:user.id, progress:body.progress, updatedAt:now });
+      if (JSON.stringify(body.progress).length > 900000) return fail("The progress record is too large to save.");
+      const { error } = await supabase.rpc("isomo_save_progress", { p_progress:body.progress });
       if (error) throw error;
       return json({saved:true});
     }
