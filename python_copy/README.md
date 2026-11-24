@@ -40,3 +40,10 @@ Adaptive timed DET mock, official score conversion, 2,000 unique vocabulary curr
 
 ## Hosting
 Run on Streamlit-compatible hosting. The Vercel production React app is unchanged.
+
+
+## DET adaptive practice mock
+- 24 original items across reading, language use, vocabulary and listening comprehension, with internal difficulty levels.
+- A 45-minute session balances skill coverage and adjusts item difficulty using a transparent rolling practice estimate.
+- Results appear only after 20 completed items or time expiry. Reports show raw accuracy and per-skill accuracy.
+- This is not an official DET, validated psychometric assessment, or official score conversion. Speaking and extended writing are not automatically scored.
