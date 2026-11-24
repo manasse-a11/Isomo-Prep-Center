@@ -2434,13 +2434,36 @@ function App() {
                 <IsomoPhotoGallery />
               </div>
             </section>
-            <section className="program-launchpad" id="program-launchpad">
-              <div className="program-launchpad-heading"><div><div className="eyebrow dark">YOUR LEARNING SPACES</div><h2>Choose where to begin.</h2><p>Open a programme to continue learning.</p></div><span className="program-count">LEARN · PRACTISE · CONNECT</span></div>
-              <div className="program-launchpad-grid">
-                <button className="program-launch-card det-program" onClick={()=>go('DET')}><span className="program-launch-icon"><BookOpen size={23}/></span><span className="program-launch-tag">ENGLISH PROFICIENCY</span><strong>DET Preparation</strong><span>Build reading, writing, listening and speaking skills with guided tasks and mock tests.</span><em>Explore DET <ArrowRight size={15}/></em></button>
-                <button className="program-launch-card sat-program" onClick={()=>go('SAT World')}><span className="program-launch-icon"><GraduationCap size={23}/></span><span className="program-launch-tag">COLLEGE READINESS</span><strong>SAT Preparation</strong><span>Prepare for digital SAT Reading & Writing and Math with authentic resources.</span><em>Enter SAT <ArrowRight size={15}/></em></button>
-                <button className="program-launch-card library-program" onClick={()=>go('Learning library')}><span className="program-launch-icon"><Library size={23}/></span><span className="program-launch-tag">KNOWLEDGE & DISCOVERY</span><strong>Learning Library</strong><span>Explore curated lessons, articles, videos and study resources.</span><em>Browse library <ArrowRight size={15}/></em></button>
-                <button className="program-launch-card coach-program" onClick={()=>go('Study Coach')}><span className="program-launch-icon"><Sparkles size={23}/></span><span className="program-launch-tag">PERSONALISED SUPPORT</span><strong>ISOMO Study Coach</strong><span>Ask questions, practise ideas and receive focused learning guidance.</span><em>Open Study Coach <ArrowRight size={15}/></em></button>
+            <section className="home-story" aria-label="The ISOMO learning approach">
+              <div className="home-story-intro">
+                <div className="eyebrow dark">A CULTURE OF LEARNING</div>
+                <h2>More than a place to prepare. A place to become.</h2>
+                <p>Strong outcomes grow from curiosity, thoughtful effort and the confidence to keep improving. ISOMO brings those habits together in a learning environment shaped by ambition and shared purpose.</p>
+              </div>
+              <div className="home-principles">
+                <article className="home-principle">
+                  <span>01</span>
+                  <h3>Think boldly</h3>
+                  <p>Stay curious, ask meaningful questions and approach unfamiliar ideas with an open mind.</p>
+                </article>
+                <article className="home-principle">
+                  <span>02</span>
+                  <h3>Grow through practice</h3>
+                  <p>Make progress through consistency, reflection and the willingness to learn from mistakes.</p>
+                </article>
+                <article className="home-principle">
+                  <span>03</span>
+                  <h3>Rise together</h3>
+                  <p>Share ideas, encourage others and recognise that learning is stronger when it is collaborative.</p>
+                </article>
+              </div>
+              <div className="home-signature">
+                <div className="home-signature-mark">I</div>
+                <div>
+                  <div className="eyebrow">THE ISOMO SPIRIT</div>
+                  <h3>Ambition with purpose. Progress with people.</h3>
+                  <p>Inspired by the energy of our scholar community and the possibilities created through education.</p>
+                </div>
               </div>
             </section>
           </div>
@@ -2687,23 +2710,6 @@ function App() {
           </div>
         )}
         {user && !guestMode && tab === 'Cohort chat' && <CohortChat user={{...user, cohort}} isTeacher={isTeacher} />}
-        {!isTeacher && !guestMode && tab === 'Home' && (
-          <section className="page">
-            <div className="panel teacher-panel">
-              <div className="eyebrow dark">COHORT COMMUNITY</div>
-              <h2>Your cohort’s Google Chat group</h2>
-              <p>Join the optional discussion space for your cohort. Each cohort has its own group so conversations stay within the same cohort.</p>
-              {String(cohort || '').toLowerCase().includes('cohort iv') || String(cohort || '').toLowerCase() === 'cohort 4' ? (
-                <a className="btn primary" href="https://chat.google.com/app/chat/AAQA4knjV9o" target="_blank" rel="noreferrer">Join Cohort IV on Google Chat <ExternalLink size={15}/></a>
-              ) : String(cohort || '').toLowerCase().includes('cohort v') || String(cohort || '').toLowerCase() === 'cohort 5' ? (
-                <a className="btn primary" href="https://chat.google.com/app/chat/AAQAL5tQD2k" target="_blank" rel="noreferrer">Join Cohort V on Google Chat <ExternalLink size={15}/></a>
-              ) : (
-                <p className="score-disclaimer">{cohort ? 'The Google Chat invitation for ' + cohort + ' has not been added yet. Your cohort group will appear here when its link is available.' : 'Select your cohort in your profile to see its group invitation.'}</p>
-              )}
-              <p className="score-disclaimer">Joining is optional. Please use your assigned cohort’s group only.</p>
-            </div>
-          </section>
-        )}
         {!isTeacher && tab === 'Learning library' && (
           <div className="page">
             <div className="page-intro">
