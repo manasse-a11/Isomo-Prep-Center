@@ -1,6 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { buildDocumentPayload, buildTaskPayload, buildTaskProgress, isUuid } from "./dms-validation.mjs";
+import { fetchAllPages } from "./fetchAllPages.mjs";
 const cors = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
@@ -460,18 +461,10 @@ Deno.serve(async (req: Request) => {
       // Supabase's default response cap can silently truncate teacher reports.
       // Fetch in ordered batches until the final partial page so large cohorts
       // and activity histories are not omitted from analytics.
-      const fetchAllRows = async (table:string) => {
-        const pageSize=1000;
-        const all:any[]=[];
-        for(let offset=0;;offset+=pageSize){
-          const {data,error}=await adminDb.from(table).select("*").range(offset,offset+pageSize-1);
-          if(error) throw error;
-          const page=data||[];
-          all.push(...page);
-          if(page.length<pageSize) break;
-        }
-        return all;
-      };
+      const fetchAllRows = (table:string) => fetchAllPages(async (offset,pageSize) => {
+        const {data,error}=await adminDb.from(table).select("*").range(offset,offset+pageSize-1);
+        return {data,error};
+      },1000);
       const rows=await Promise.all(names.map(n=>fetchAllRows(n)));
       const [allProgress,allActivity,allAssessments,classes,allMembers,profiles,accessRows]=rows;
       const activeStudentIds=new Set(accessRows.filter((a:any)=>a.requested_role==="student" && a.status==="approved").map((a:any)=>a.user_id));
