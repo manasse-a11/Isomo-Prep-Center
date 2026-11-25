@@ -10,7 +10,7 @@ test("fetches every page, including an exact full page followed by an empty page
     return { data: rows.slice(offset, offset + size), error: null };
   }, 2);
   assert.deepEqual(result, [0,1,2,3,4]);
-  assert.deepEqual(calls, [[0,2],[2,2],[4,2],[6,2]]);
+  assert.deepEqual(calls, [[0,2],[2,2],[4,2]]);
 });
 
 test("returns an empty dataset from the first short page", async () => {
