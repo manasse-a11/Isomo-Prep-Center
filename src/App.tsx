@@ -1,5 +1,6 @@
 import { Fragment, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { api, auth, supabase } from './lib';
+import { recordCheckpointSkillAttempt, resetCheckpointSkillPhase } from './detCheckpointProgress';
 import IsomoPhotoGallery from './IsomoPhotoGallery';
 const loadTeacherDashboard = () => import('./TeacherDashboard');
 const TeacherDashboard = lazy(loadTeacherDashboard);
@@ -1775,15 +1776,14 @@ function App() {
   };
   const saveSkillScore = (skillId: string, score: number) => {
     const area = skills.find(s => s.id === skillId)?.area || '';
+    const checkpointUpdate = recordCheckpointSkillAttempt(progress, assessmentStage, skillId, skills.map(s => s.id));
     setProgress(p => {
-      const next = { ...p, [skillId]: Math.max(p[skillId] || 0, score), ...(area ? { _last_skill_area: area } : {}) };
+      const next = { ...p, ...checkpointUpdate.progressPatch, [skillId]: Math.max(p[skillId] || 0, score), ...(area ? { _last_skill_area: area } : {}) };
       api.post('/api/progress', { progress: next }).catch(() => setNotice('Your practice score is saved locally, but cloud sync needs another attempt.'));
       return next;
     });
     api.post('/api/activity', { activityType: 'skill_practice', skill: skillId, score }).catch(() => {});
-    const attempted = new Set([...Object.keys(progress).filter(k => skills.some(s => s.id === k)), skillId]);
-    if (assessmentStage === 'skills' && attempted.size >= skills.length) updateJourney('endline');
-    else if (assessmentStage === 'skills' && attempted.size >= Math.ceil(skills.length / 2)) updateJourney('midline');
+    if (checkpointUpdate.nextJourneyStage) updateJourney(checkpointUpdate.nextJourneyStage);
   };
   const lessonForSkill: Record<string, string> = {
     'read-select': 'read-select',
@@ -2106,7 +2106,15 @@ function App() {
     const recommendations = ['Reading','Listening','Writing','Speaking'].map(area=>({area,score:areas[area.toLowerCase() as keyof typeof areas]?.score??0})).sort((a,b)=>a.score-b.score).slice(0,2).map(x=>x.area+': prioritise timed practice and review errors (current ISOMO practice average '+x.score+'/100).');
     api.post('/api/assessment',{stage:assessmentType,overall,reading:report.reading,listening:report.listening,writing:report.writing,speaking:report.speaking,integrated,items:data,recommendations,scoringMethod:report.scoringMethod}).catch(()=>setNotice('The assessment is complete, but its cloud report could not be saved. Please retry sync.'));
     api.post('/api/activity',{activityType:'test_completed',details:assessmentType,score:overall}).catch(()=>{});
-    if(assessmentType==='baseline'||assessmentType==='midline')updateJourney('skills');
+    if(assessmentType==='baseline'||assessmentType==='midline') {
+      const phase = assessmentType === 'baseline' ? 'after-baseline' : 'after-midline';
+      setProgress(p => {
+        const next = resetCheckpointSkillPhase(p, phase);
+        api.post('/api/progress', { progress: next }).catch(() => setNotice('Checkpoint completed, but your skill-attempt tracker could not sync.'));
+        return next;
+      });
+      updateJourney('skills');
+    }
     if(assessmentType==='endline')updateJourney('complete');
     setHistory(h=>[report,...h].slice(0,20)); setTab('Results');
   };
