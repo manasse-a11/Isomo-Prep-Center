@@ -1,6 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { buildDocumentPayload, buildTaskPayload, buildTaskProgress, isUuid } from "./dms-validation.mjs";
+import { fetchAllPages } from "./fetchAllPages.mjs";
 const cors = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
@@ -457,9 +458,15 @@ Deno.serve(async (req: Request) => {
       if (selectedCohort && !cohorts.includes(selectedCohort)) return fail("Select a valid cohort.");
       if (!isAdmin && !selectedCohort) return fail("Select one cohort to view its private learner records.");
       const names=["isomo_progress","isomo_activity","isomo_assessments","isomo_classes","isomo_members","isomo_profiles","isomo_access_requests"];
-      const rows=await Promise.all(names.map(n=>adminDb.from(n).select("*").limit(500)));
-      for(const r of rows) if(r.error) throw r.error;
-      const [allProgress,allActivity,allAssessments,classes,allMembers,profiles,accessRows]=rows.map(r=>r.data||[]);
+      // Supabase's default response cap can silently truncate teacher reports.
+      // Fetch in ordered batches until the final partial page so large cohorts
+      // and activity histories are not omitted from analytics.
+      const fetchAllRows = (table:string) => fetchAllPages(async (offset,pageSize) => {
+        const {data,error}=await adminDb.from(table).select("*").range(offset,offset+pageSize-1);
+        return {data,error};
+      },1000);
+      const rows=await Promise.all(names.map(n=>fetchAllRows(n)));
+      const [allProgress,allActivity,allAssessments,classes,allMembers,profiles,accessRows]=rows;
       const activeStudentIds=new Set(accessRows.filter((a:any)=>a.requested_role==="student" && a.status==="approved").map((a:any)=>a.user_id));
       const cohortMap=new Map(profiles.map(p=>[p.id,p.cohort]));
       const allowedIds=new Set(profiles.filter(p=>activeStudentIds.has(p.id) && (!selectedCohort || p.cohort===selectedCohort)).map(p=>p.id));
