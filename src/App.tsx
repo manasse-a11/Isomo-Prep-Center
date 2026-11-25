@@ -1840,7 +1840,9 @@ function App() {
       return;
     }
     const previousArea = String(progress._last_skill_area || '');
-    if (previousArea && previousArea !== s.area && !progress['_checkpoint_' + previousArea]) {
+    const checkpointPhase = String(progress._det_checkpoint_phase || 'after-baseline');
+    const checkpointKey = '_checkpoint_' + checkpointPhase + '_' + previousArea;
+    if (previousArea && previousArea !== s.area && !progress[checkpointKey]) {
       setPendingSkill(s);
       setCheckpointArea(previousArea);
       return;
@@ -2252,7 +2254,8 @@ function App() {
       <main className="main" data-section={tab}>
         {checkpointArea && <SkillCheckpoint key={user?.userId || 'guest'} userId={user?.userId || 'guest'} area={checkpointArea} onCancel={() => { setCheckpointArea(''); setPendingSkill(null); }} onPass={() => {
           const target = pendingSkill;
-          const next = { ...progress, ['_checkpoint_' + checkpointArea]: true };
+          const checkpointPhase = String(progress._det_checkpoint_phase || 'after-baseline');
+          const next = { ...progress, ['_checkpoint_' + checkpointPhase + '_' + checkpointArea]: true };
           setProgress(next);
           api.post('/api/progress', { progress: next }).catch(() => setNotice('Checkpoint passed, but cloud progress sync needs another attempt.'));
           setCheckpointArea(''); setPendingSkill(null);
