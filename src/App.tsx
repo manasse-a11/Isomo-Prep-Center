@@ -1199,7 +1199,7 @@ function estimateAbilityScore(items:any[]) {
 function downloadPracticePdf(title: string, report: any) {
   const safe = (value: any) => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch] || ch));
   const rows = (report.items || []).map((item: any, index: number) => '<tr><td>'+(index+1)+'</td><td>'+safe(item.type)+'</td><td>'+safe(item.area)+'</td><td>'+safe(item.score)+' / 100</td><td>'+safe(item.difficulty || '—')+'</td></tr>').join('');
-  const skills = ['reading','listening','writing','speaking'].filter(k => report[k] != null).map(k => '<div class="metric"><span>'+k.toUpperCase()+' · ISOMO INDEX</span><b>'+safe(report[k])+' / 160</b></div>').join('');
+  const skills = ['reading','listening','writing','speaking'].filter(k => report[k] != null).map(k => '<div class="metric"><span>'+k.toUpperCase()+' · ISOMO PRACTICE INDEX</span><b>'+safe(report[k])+' / 100</b></div>').join('');
   const practiceScale = String(report.scoringMethod || '').includes('percentage') ? 100 : 160;
   const overall = report.overall != null ? '<div class="overall"><small>ISOMO PRACTICE INDEX · NOT A DET SCORE</small><strong>'+safe(report.overall)+'</strong><span>/ '+practiceScale+'</span></div>' : '<div class="overall"><small>ISOMO SKILL PRACTICE SCORE</small><strong>'+safe(report.score)+'</strong><span>/ 100</span></div>';
   const feedback = [report.feedback, ...(report.strengths || []), ...(report.improvements || [])].filter(Boolean).map(safe).join('<br/>');
