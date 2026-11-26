@@ -2977,7 +2977,7 @@ function App() {
                   <>
                     <div className="overall-score">
                       <strong>{history[0].overall}</strong>
-                      <span>/ 160</span>
+                      <span>/ {String(history[0].scoringMethod || '').includes('percentage') ? 100 : 160}</span>
                       <p>
                         ISOMO practice average · not DET-calibrated ·{' '}
                         {new Date(history[0].date).toLocaleDateString()}
