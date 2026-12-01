@@ -175,7 +175,7 @@ Deno.serve(async (req: Request) => {
           for (const [key,value] of Object.entries(patch)) result[key] = value && typeof value === "object" && !Array.isArray(value) ? merge(result[key],value) : value;
           return result;
         };
-        const merged = merge(record?.progress||{},body.progress);
+        const merged = body.replaceProgress === true ? body.progress : merge(record?.progress||{},body.progress);
         const { error } = await adminDb.from("isomo_progress").upsert({ id:studentId, progress:merged, updatedAt:now });
         if (error) throw error;
       }
