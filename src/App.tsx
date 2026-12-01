@@ -1554,6 +1554,7 @@ function App() {
         if (!mounted || activeAccountIdRef.current !== supabaseUser.id) return;
         window.localStorage.removeItem('isomo_requested_role');
         setAccessStatus(access.status || 'pending');
+        setCohort(access.cohort || '');
         setUser({ ...current, role: access.role || requestedRole || 'student' });
         if (access.status === 'approved') {
           const [{ data }, journey, report, profile, assigned, announcementResult] = await Promise.all([
