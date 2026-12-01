@@ -62,7 +62,16 @@ Deno.serve(async (req: Request) => {
   try {
     if (route === "/api/access/status" && req.method === "GET") {
       const access = await ensureAccess();
-      return json({ status:access.status, role:access.requested_role });
+      const requestedCohort = String(user.user_metadata?.requested_cohort || "").trim();
+      const { data: profile, error: profileError } = await adminDb.from("isomo_profiles").select("cohort").eq("id",user.id).maybeSingle();
+      if (profileError) throw profileError;
+      let cohort = profile?.cohort || null;
+      if (access.status === "pending" && !cohort && cohorts.includes(requestedCohort)) {
+        const { error } = await adminDb.from("isomo_profiles").upsert({ id:user.id, cohort:requestedCohort, updatedAt:now });
+        if (error) throw error;
+        cohort = requestedCohort;
+      }
+      return json({ status:access.status, role:access.requested_role, cohort });
     }
     if (route === "/api/contact/teachers" && req.method === "GET") {
       const access = await ensureAccess();
@@ -77,7 +86,10 @@ Deno.serve(async (req: Request) => {
       if (!(await hasAdminAccess())) return fail("Administrator access required.",403);
       const { data, error } = await adminDb.from("isomo_access_requests").select("user_id,email,requested_role,status,created_at,reviewed_at").order("created_at",{ascending:false});
       if (error) throw error;
-      return json({ requests:data || [] });
+      const { data: profiles, error: profileError } = await adminDb.from("isomo_profiles").select("id,cohort");
+      if (profileError) throw profileError;
+      const cohortMap = new Map((profiles || []).map((p:any) => [p.id,p.cohort]));
+      return json({ requests:(data || []).map((r:any) => ({...r,cohort:cohortMap.get(r.user_id) || null})) });
     }
     if (route === "/api/admin/access-requests" && req.method === "POST") {
       if (!(await hasAdminAccess())) return fail("Administrator access required.",403);
@@ -123,12 +135,23 @@ Deno.serve(async (req: Request) => {
         if (purgeError) throw purgeError;
         return json(purgeResult || {saved:true,permanentlyDeleted:true});
       }
+      if (body.decision === "approved" && body.cohort !== undefined) {
+        if (!cohorts.includes(body.cohort)) return fail("Select a valid cohort before approving this student.");
+        const { error: cohortError } = await adminDb.from("isomo_profiles").upsert({ id:body.userId, cohort:body.cohort, updatedAt:now });
+        if (cohortError) throw cohortError;
+      }
       const { data, error } = await adminDb.from("isomo_access_requests").update({
         status:body.decision,reviewed_at:new Date().toISOString(),reviewed_by:user.id,updated_at:new Date().toISOString()
       }).eq("user_id",body.userId).select("user_id").maybeSingle();
       if (error) throw error;
       if (!data) return fail("The access request was not found or cannot be changed.",404);
       return json({ saved:true });
+    }
+    if (route === "/api/profile" && req.method === "POST") {
+      if (!cohorts.includes(body.cohort)) return fail("Select a valid cohort.");
+      const { error } = await adminDb.from("isomo_profiles").upsert({ id:user.id, cohort:body.cohort, updatedAt:now });
+      if (error) throw error;
+      return json({ saved:true, cohort:body.cohort });
     }
     const access = await ensureAccess();
     if (access.status !== "approved") {
