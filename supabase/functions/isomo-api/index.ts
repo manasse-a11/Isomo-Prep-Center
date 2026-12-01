@@ -153,6 +153,38 @@ Deno.serve(async (req: Request) => {
       if (error) throw error;
       return json({ saved:true, cohort:body.cohort });
     }
+    if (route === "/api/admin/student-data" && (req.method === "GET" || req.method === "POST")) {
+      if (!(await hasAdminAccess())) return fail("Administrator access required.",403);
+      const studentId = String(req.method === "GET" ? url.searchParams.get("userId") || "" : body.userId || "");
+      if (!studentId) return fail("A student account is required.");
+      const { data: target, error: targetError } = await adminDb.from("isomo_access_requests")
+        .select("user_id,email,requested_role,status").eq("user_id",studentId).maybeSingle();
+      if (targetError) throw targetError;
+      if (!target || target.requested_role !== "student" || target.status === "archived" || target.status === "purged") return fail("Student account not found or not editable.",404);
+      const { data: profile, error: profileError } = await adminDb.from("isomo_profiles").select("cohort").eq("id",studentId).maybeSingle();
+      if (profileError) throw profileError;
+      const { data: record, error: recordError } = await adminDb.from("isomo_progress").select("progress").eq("id",studentId).maybeSingle();
+      if (recordError) throw recordError;
+      if (req.method === "GET") return json({ userId:studentId, email:target.email, status:target.status, cohort:profile?.cohort||null, progress:record?.progress||{} });
+      if (body.cohort !== undefined && !cohorts.includes(body.cohort)) return fail("Select a valid cohort.");
+      if (body.progress !== undefined && (!body.progress || typeof body.progress !== "object" || Array.isArray(body.progress) || JSON.stringify(body.progress).length > 900000)) return fail("Provide a valid progress JSON object under 900 KB.");
+      if (body.progress !== undefined) {
+        const merge = (base:any, patch:any):any => {
+          if (!patch || typeof patch !== "object" || Array.isArray(patch)) return patch;
+          const result = base && typeof base === "object" && !Array.isArray(base) ? {...base} : {};
+          for (const [key,value] of Object.entries(patch)) result[key] = value && typeof value === "object" && !Array.isArray(value) ? merge(result[key],value) : value;
+          return result;
+        };
+        const merged = merge(record?.progress||{},body.progress);
+        const { error } = await adminDb.from("isomo_progress").upsert({ id:studentId, progress:merged, updatedAt:now });
+        if (error) throw error;
+      }
+      if (body.cohort !== undefined) {
+        const { error } = await adminDb.from("isomo_profiles").upsert({ id:studentId, cohort:body.cohort, updatedAt:now });
+        if (error) throw error;
+      }
+      return json({ saved:true, cohort:body.cohort ?? profile?.cohort ?? null });
+    }
     const access = await ensureAccess();
     if (access.status !== "approved") {
       return fail(access.status === "rejected" ? "Your access request was not approved. Contact the ISOMO administrator." : "Your account is awaiting approval by the ISOMO administrator.",403);
