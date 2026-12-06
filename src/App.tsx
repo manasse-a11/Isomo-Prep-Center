@@ -166,8 +166,8 @@ const skills: Skill[] = [
     prompt:
       'Urban gardens can improve food security while strengthening neighb___ connections. They also provide spaces where residents can exch___ knowledge and cultivate a shared sense of responsib___.',
     expected: 'neighbourhood exchange responsibility',
-    blankAnswers: ['neighbourhood', 'exchange', 'responsibility'],
-    sample: 'Complete each word separately. Use the surrounding sentence to check meaning, grammar and spelling.',
+    blankAnswers: ['ourhood', 'ange', 'ility'],
+    sample: 'Type only the missing letters in each unfinished word. Use the surrounding sentence to check meaning, grammar and spelling.',
   },
   {
     id: 'interactive-reading',
@@ -966,8 +966,8 @@ const mockItems = [
   {
     type: 'Read and Complete',
     area: 'Reading',
-    q: 'Complete the missing word: Effective communication depends on careful listen___ and thoughtful responses.',
-    expected: 'listening',
+    q: 'Complete the unfinished word: Effective communication depends on careful listen___ and thoughtful responses.',
+    expected: 'ing',
     seconds: 90,
   },
   {
@@ -1004,10 +1004,9 @@ const mockItems = [
   {
     type: 'Fill in the Blanks',
     area: 'Reading',
-    q: 'The speaker offered a ___ explanation that addressed the audience’s concerns.',
-    opts: ['comprehensive', 'comprehend', 'comprehension', 'comprehensively'],
-    a: 0,
-    seconds: 45,
+    q: 'The speaker offered a comprehens___ explanation that addressed the audience’s concerns.',
+    expected: 'ive',
+    seconds: 20,
   },
   {
     type: 'Read, Then Speak',
@@ -2091,7 +2090,7 @@ function App() {
       const score = expected.length ? Math.round((correct / expected.length) * 100) : 0;
       setResult({
         score,
-        feedback: score === 100 ? 'All missing words are correct. You used context and spelling accurately.' : `${correct} of ${expected.length} words correct. Review the complete answers: ${expected.join(' · ')}.`,
+        feedback: score === 100 ? 'All missing letter groups are correct. You used context and spelling accurately.' : `${correct} of ${expected.length} missing letter groups correct. Correct letters, in order: ${expected.join(' · ')}.`,
         strengths: correct ? [`You completed ${correct} blank${correct === 1 ? '' : 's'} accurately.`] : ['You attempted every blank.'],
         improvements: score === 100 ? ['Keep building speed while maintaining accuracy.'] : ['Check the word form, spelling and grammatical fit of each missing word.'],
       });
@@ -2890,7 +2889,7 @@ function App() {
                         spellCheck={false}
                         value={clozeAnswers[index] || ''}
                         onChange={event => setClozeAnswers(current => current.map((value, i) => i === index ? event.target.value : value))}
-                        placeholder="Type the complete word"
+                        placeholder="Type only the missing letters"
                         aria-label={`Missing word ${index + 1}`}
                       />
                     </label>
