@@ -1332,8 +1332,8 @@ function App() {
   const [listeningStage, setListeningStage] = useState(0);
   const [listeningResponses, setListeningResponses] = useState<number[]>([]);
   const [interactiveTurnIndex, setInteractiveTurnIndex] = useState(0);
-  const [interactiveResponses, setInteractiveResponses] = useState<string[]>(Array(4).fill(''));
-  const [interactivePrompts, setInteractivePrompts] = useState<string[]>([interactiveSpeakingPrompt(0), '', '', '']);
+  const [interactiveResponses, setInteractiveResponses] = useState<string[]>(Array(6).fill(''));
+  const [interactivePrompts, setInteractivePrompts] = useState<string[]>([interactiveSpeakingPrompt(0), '', '', '', '', '']);
   const [interactiveEvaluations, setInteractiveEvaluations] = useState<Result[]>([]);
   const [interactiveHistory, setInteractiveHistory] = useState<{prompt:string;transcript:string}[]>([]);
   const [checked, setChecked] = useState<number[]>([]);
@@ -1990,7 +1990,7 @@ function App() {
     });
   };
   const nextInteractiveSpeakingTurn = async () => {
-    if (busy || !active || active.id !== 'interactive-speaking' || (!answer.trim() && !audioUrl)) return;
+    if (busy || !active || active.id !== 'interactive-speaking' || !audioUrl) return;
     const turn = interactiveTurnIndex;
     const response = answer.trim();
     let audioBlob: Blob | undefined;
@@ -2008,7 +2008,7 @@ function App() {
     const nextEvaluations = [...interactiveEvaluations, evaluation];
     const nextHistory = [...interactiveHistory, { prompt, transcript: transcript || '[Audio response could not be transcribed reliably]' }];
     const nextPrompts = interactivePrompts.slice();
-    if (turn < 3) {
+    if (turn < 5) {
       nextPrompts[turn + 1] = interactiveSpeakingFollowUp(turn + 1, evaluation, nextResponses);
     }
     setInteractiveResponses(nextResponses);
@@ -2025,7 +2025,7 @@ function App() {
     setNotice('Your response has been assessed. The next question now follows the ideas you shared.');
   };
   const finishInteractiveSpeaking = async () => {
-    if (busy || !active || active.id !== 'interactive-speaking' || (!answer.trim() && !audioUrl)) return;
+    if (busy || !active || active.id !== 'interactive-speaking' || !audioUrl) return;
     const turn = interactiveTurnIndex;
     const response = answer.trim();
     let audioBlob: Blob | undefined;
@@ -2825,23 +2825,23 @@ function App() {
 
               {active.id === 'interactive-speaking' ? (
                 <div className="interactive-speaking-session">
-                  <div className="listening-stage-indicator">Conversation turn {interactiveTurnIndex + 1} of 4</div>
+                  <div className="listening-stage-indicator">Conversation turn {interactiveTurnIndex + 1} of 6</div>
                   <p className="hint">Respond naturally to each follow-up. Each answer has its own 15-second preparation period and up to 35 seconds to speak. You may record your answer or type it if a microphone is unavailable.</p>
-                  <textarea className="answer-box" value={answer} onChange={event => setAnswer(event.target.value)} placeholder="Type your response here, or record your spoken answer below…" disabled={recording || Boolean(audioUrl)} />
+                  <p className="hint">This is a speaking task. Record your spoken answer; typed text is not accepted as a speaking response.</p>
                   <div className="speaking-session-tools">
                     <div className="speaking-timer-row">
                       <span>{speakingPrepSeconds > 0 ? 'PREPARATION' : recording ? 'RECORDING TIME' : audioUrl ? 'RECORDING COMPLETE' : 'READY TO SPEAK'}</span>
                       <strong>{speakingPrepSeconds > 0 ? '00:' + String(speakingPrepSeconds).padStart(2, '0') : '00:' + String(speakingSeconds).padStart(2, '0')}</strong>
                     </div>
                     <div className="record-tools">
-                      <button className={'btn ' + (recording ? 'danger' : 'outline')} onClick={recording ? stopRecording : startRecording} disabled={Boolean(answer.trim()) || Boolean(audioUrl && !recording)}>
+                      <button className={'btn ' + (recording ? 'danger' : 'outline')} onClick={recording ? stopRecording : startRecording} disabled={Boolean(audioUrl && !recording)}>
                         {recording ? <Pause size={16} /> : <Mic size={16} />}{' '}
                         {recording ? 'Stop recording' : audioUrl ? 'Recording ready' : 'Record this answer'}
                       </button>
                       {audioUrl && <span className="record-ready"><CheckCircle2 size={15} /> Recording ready</span>}
                     </div>
                   </div>
-                  <div className="listening-stage-indicator">{interactiveTurnIndex} of 3 earlier responses completed</div>
+                  <div className="listening-stage-indicator">{interactiveTurnIndex} of 5 earlier responses completed</div>
                 </div>
               ) : active.id === 'fill-blanks' ? (
                 <div className="cloze-answer-list" aria-label="Complete the unfinished word">
@@ -2936,16 +2936,12 @@ function App() {
                 </div>
               ) : (
                 <>
-                  <textarea
+                  {active.area !== 'Speaking' && <textarea
                     className="answer-box"
                     value={answer}
                     onChange={e => setAnswer(e.target.value)}
-                    placeholder={
-                      active.area === 'Writing'
-                        ? 'Write your response here. Develop your ideas and use specific examples.'
-                        : 'Type your spoken response here, or record your answer below.'
-                    }
-                  />
+                    placeholder="Write your response here. Develop your ideas and use specific examples."
+                  />}
                   {active.area === 'Listening' &&
                     ['listen-type', 'interactive-listening'].includes(active.id) && (
                       <div className="listening-audio-tools">
@@ -2996,16 +2992,16 @@ function App() {
               )}
               <button
                 className="btn primary submit-btn"
-                disabled={busy || (active.id === 'interactive-speaking' ? (!answer.trim() && !audioUrl) : active.id === 'fill-blanks' ? !answer.trim() : active.id === 'read-complete' ? clozeAnswers.length === 0 || clozeAnswers.some(value => !value.trim()) : active.id === 'interactive-listening' ? listeningStage < 3 || answer.trim().split(/\\s+/).filter(Boolean).length < 12 : active.area === 'Speaking' ? !hasSpeakingResponse(answer, audioUrl) : !answer.trim() && !checked.length)}
+                disabled={busy || (active.id === 'interactive-speaking' ? !audioUrl : active.id === 'fill-blanks' ? !answer.trim() : active.id === 'read-complete' ? clozeAnswers.length === 0 || clozeAnswers.some(value => !value.trim()) : active.id === 'interactive-listening' ? listeningStage < 3 || answer.trim().split(/\\s+/).filter(Boolean).length < 12 : active.area === 'Speaking' ? !audioUrl : !answer.trim() && !checked.length)}
                 onClick={
                   active.id === 'interactive-speaking'
-                    ? (interactiveTurnIndex < 3 ? nextInteractiveSpeakingTurn : finishInteractiveSpeaking)
+                    ? (interactiveTurnIndex < 5 ? nextInteractiveSpeakingTurn : finishInteractiveSpeaking)
                     : audioUrl && active.area === 'Speaking'
                       ? scoreRecording
                       : submitSkill
                 }
               >
-                {busy ? 'Assessing your responses…' : active.id === 'interactive-speaking' ? (interactiveTurnIndex < 3 ? 'Save response and continue' : 'Finish conversation and assess') : audioUrl && active.area === 'Speaking' ? 'Submit recording for assessment' : 'Submit for score'}{' '}
+                {busy ? 'Assessing your responses…' : active.id === 'interactive-speaking' ? (interactiveTurnIndex < 5 ? 'Save response and continue' : 'Finish conversation and assess') : audioUrl && active.area === 'Speaking' ? 'Submit recording for assessment' : 'Submit for score'}{' '}
                 <ArrowRight size={16} />
               </button>
             </div>
