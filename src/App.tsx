@@ -1834,7 +1834,7 @@ function App() {
     setAnswer('');
     setListenPlays(0);
     setListeningStage(0);
-    setListeningResponses([]);
+    setListeningResponses(s.id === 'interactive-listening' ? Array(3).fill(-1) : []);
     setClozeAnswers(s.id === 'read-complete' ? (s.blankAnswers || []).map(() => '') : []);
     setChecked([]);
     setResult(null);
@@ -2681,6 +2681,7 @@ function App() {
                   {listeningStage < 3 ? (
                     <>
                       <p className="hint">Listen to the conversation, then choose the best answer. You can replay the audio before moving on.</p>
+                      <button className="audio-play" onClick={() => speakText(active.audioPrompt || '', 0.9)}><Volume2 size={17} /> Play conversation audio</button>
                       <div className="option-list">
                         {(active.listeningQuestions?.[listeningStage]?.options || []).map((option, index) => (
                           <button key={option} className={'option ' + (listeningResponses[listeningStage] === index ? 'chosen' : '')} onClick={() => setListeningResponses(current => current.map((value, i) => i === listeningStage ? index : value))}>
@@ -2783,7 +2784,7 @@ function App() {
               )}
               <button
                 className="btn primary submit-btn"
-                disabled={busy || (active.id === 'read-complete' ? clozeAnswers.length === 0 || clozeAnswers.some(value => !value.trim()) : !answer.trim() && !checked.length)}
+                disabled={busy || (active.id === 'read-complete' ? clozeAnswers.length === 0 || clozeAnswers.some(value => !value.trim()) : active.id === 'interactive-listening' ? listeningStage < 3 || answer.trim().split(/\\s+/).filter(Boolean).length < 12 : !answer.trim() && !checked.length)}
                 onClick={
                   audioUrl && active.area === 'Speaking'
                     ? scoreRecording
