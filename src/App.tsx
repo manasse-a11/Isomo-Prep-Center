@@ -296,7 +296,7 @@ const skills: Skill[] = [
 ];
 const speakingTimeLimit = (skillId?: string) => skillId === 'speaking-sample' ? 180 : skillId === 'interactive-speaking' ? 35 : 90;
 const interactiveSpeakingPrompt = (turn: number, responses: string[]) => {
-  const previous = String(responses[turn - 1] || '').trim().replace(/\\s+/g, ' ').slice(0, 90);
+  const previous = String(responses[turn - 1] || '').trim().replace(/\s+/g, ' ').slice(0, 90);
   if (turn === 0) return 'Your class is planning a community project. What problem would you choose to address, and why?';
   if (turn === 1) return previous ? `You mentioned “${previous}”. What is one practical first step your class could take to address this problem?` : 'What is one practical first step your class could take to address the problem you chose?';
   if (turn === 2) return 'Who in your community should be involved, and how would you encourage them to participate?';
@@ -2901,7 +2901,7 @@ function App() {
                         )}
                       </div>
                     )}
-                  {active.area === 'Speaking' && (
+                  {active.area === 'Speaking' && active.id !== 'interactive-speaking' && (
                     <div className="speaking-session-tools">
                       <div className="speaking-timer-row">
                         <span>{speakingPrepSeconds > 0 ? 'PREPARATION' : recording ? 'RECORDING TIME' : audioUrl ? 'RECORDING COMPLETE' : 'READY TO SPEAK'}</span>
