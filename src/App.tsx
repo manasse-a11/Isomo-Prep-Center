@@ -959,7 +959,8 @@ const mockItems = [
   {
     type: 'Interactive Listening',
     area: 'Listening',
-    q: 'A student says the group presentation is too long. The tutor suggests removing repeated examples and keeping the strongest evidence. What should the group do?',
+    q: 'Listen to the conversation and choose the best response.',
+    audio: 'Student: Our group presentation is too long, and we have only one day left to revise it. Tutor: Remove repeated examples and keep the strongest evidence. Student: Should we add another section about the background? Tutor: No, focus on the main findings and make the conclusion clear.',
     opts: [
       'Add more examples.',
       'Remove repetition and prioritise strong evidence.',
@@ -980,6 +981,7 @@ const mockItems = [
     type: 'Interactive Speaking',
     area: 'Speaking',
     q: 'What makes a team work effectively when members disagree?',
+    audio: 'What makes a team work effectively when members disagree?',
     seconds: 120,
     open: true,
   },
@@ -1045,6 +1047,7 @@ const mockItems = [
     type: 'Interactive Speaking',
     area: 'Speaking',
     q: 'How would you persuade classmates to participate in a new school initiative?',
+    audio: 'How would you persuade classmates to participate in a new school initiative?',
     seconds: 120,
     open: true,
   },
@@ -1366,6 +1369,7 @@ function App() {
   const [mockIndex, setMockIndex] = useState(0);
   const [mockAnswer, setMockAnswer] = useState('');
   const [mockSelected, setMockSelected] = useState<number[]>([]);
+  const [mockPromptPlayed, setMockPromptPlayed] = useState(false);
   const [mockSeconds, setMockSeconds] = useState(45 * 60);
   const [mockScores, setMockScores] = useState<any[]>([]);
   const [difficulty, setDifficulty] = useState(2);
@@ -2348,6 +2352,7 @@ function App() {
     setDifficulty(2);
     setMockAnswer('');
     setMockSelected([]);
+    setMockPromptPlayed(false);
     setAudioUrl('');
     setSpeakingPrepSeconds(0);
     setTab('Mock test');
@@ -2360,6 +2365,7 @@ function App() {
   const currentMock = sessionItems[mockIndex];
   const submitMock = async () => {
     if (!currentMock) return;
+    if (currentMock.type === 'Interactive Speaking' && !mockPromptPlayed) { setNotice('Listen to the spoken question before recording your answer.'); return; }
     let score = 0;
     let responseForReport = '';
     let expectedForReport = '';
@@ -2446,6 +2452,7 @@ function App() {
     }
     setMockAnswer('');
     setMockSelected([]);
+    setMockPromptPlayed(false);
     if (mockIndex >= sessionItems.length - 1) {
       setMockScores(updated);
       finishMock(updated);
@@ -3378,26 +3385,27 @@ function App() {
                   <span>{currentMock.area}</span>
                   <span>Difficulty {difficulty}/5</span>
                 </div>
-                <h2>{currentMock.q}</h2>
+                <h2>{currentMock.type === 'Interactive Speaking' ? 'Listen to the question, then record your answer.' : currentMock.q}</h2>
                 {currentMock.imageUrl && <figure className="speaking-photo-figure"><img src={currentMock.imageUrl} alt={currentMock.imageAlt || 'Photograph for this DET-style task'} loading="eager" /><figcaption>Photo: Otuo-Akyampong Boakye · Wikimedia Commons · <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">CC BY-SA 4.0</a></figcaption></figure>}
                 {currentMock.source && (
                   <div className="question-source-note">
                     <span>{currentMock.source}</span>
                   </div>
                 )}
-                {currentMock.audio && (
-                  <button
-                    className="audio-play"
-                    onClick={() => speakText(currentMock.audio)}
-                  >
+                {currentMock.audio && (currentMock.type === 'Interactive Speaking' ? !mockPromptPlayed && (
+                  <button className="audio-play" onClick={() => { speakText(currentMock.audio); setMockPromptPlayed(true); }}>
+                    <Volume2 size={17} /> Play question once
+                  </button>
+                ) : (
+                  <button className="audio-play" onClick={() => speakText(currentMock.audio)}>
                     <Volume2 size={17} /> Play audio
                   </button>
-                )}
+                ))}
                 {currentMock.area === 'Speaking' ? (
                   <div className="speaking-session-tools">
                     <p className="hint">Record your answer. Typed text is not accepted as a speaking response.</p>
                     <div className="record-tools">
-                      <button className={'btn ' + (recording ? 'danger' : 'outline')} onClick={recording ? stopRecording : startRecording} disabled={Boolean(audioUrl && !recording)}>
+                      <button className={'btn ' + (recording ? 'danger' : 'outline')} onClick={recording ? stopRecording : startRecording} disabled={(currentMock.type === 'Interactive Speaking' && !mockPromptPlayed) || Boolean(audioUrl && !recording)}>
                         {recording ? <Pause size={16} /> : <Mic size={16} />}{' '}{recording ? 'Stop recording' : audioUrl ? 'Recording ready' : 'Record spoken answer'}
                       </button>
                       {audioUrl && <><span className="record-ready"><CheckCircle2 size={15} /> Recording ready</span><audio controls preload="metadata" src={audioUrl} aria-label="Play back your mock speaking response" style={{width:'100%',marginTop:10}} /><button className="btn outline" type="button" onClick={() => { URL.revokeObjectURL(audioUrl); setAudioUrl(''); startRecording(); }}>Record again</button></>}
