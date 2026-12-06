@@ -1,3 +1,3 @@
-export function hasSpeakingResponse(answer = '', audioUrl = '') {
-  return Boolean(String(answer || '').trim() || String(audioUrl || '').trim());
+export function hasSpeakingResponse(_answer = '', audioUrl = '') {
+  return Boolean(String(audioUrl || '').trim());
 }
