@@ -1343,6 +1343,9 @@ function App() {
   const [listeningSummarySeconds, setListeningSummarySeconds] = useState(75);
   const [readingStage, setReadingStage] = useState(0);
   const [readingResponses, setReadingResponses] = useState<number[]>(Array(6).fill(-1));
+  const [readSelectIndex, setReadSelectIndex] = useState(0);
+  const [readSelectResponses, setReadSelectResponses] = useState<(boolean | null)[]>(Array(6).fill(null));
+  const [readSelectSeconds, setReadSelectSeconds] = useState(5);
   const [listeningResponses, setListeningResponses] = useState<number[]>([]);
   const [interactiveTurnIndex, setInteractiveTurnIndex] = useState(0);
   const [interactiveResponses, setInteractiveResponses] = useState<string[]>(Array(6).fill(''));
@@ -1376,6 +1379,18 @@ function App() {
     const timer = window.setInterval(() => setSpeakingPrepSeconds(value => Math.max(0, value - 1)), 1000);
     return () => window.clearInterval(timer);
   }, [active?.id, active?.area, speakingPrepSeconds, recording, result]);
+  useEffect(() => {
+    if (active?.id !== 'read-select' || result || readSelectIndex >= (active.options?.length || 0)) return;
+    const timer = window.setInterval(() => setReadSelectSeconds(value => {
+      if (value <= 1) {
+        setReadSelectResponses(current => current.map((response, index) => index === readSelectIndex && response === null ? false : response));
+        setReadSelectIndex(index => Math.min(active.options?.length || 0, index + 1));
+        return 5;
+      }
+      return value - 1;
+    }), 1000);
+    return () => window.clearInterval(timer);
+  }, [active?.id, readSelectIndex, result]);
   useEffect(() => {
     if (active?.id !== 'interactive-listening' || listeningStage >= 8 || listeningSeconds <= 0 || result) return;
     const timer = window.setInterval(() => setListeningSeconds(value => Math.max(0, value - 1)), 1000);
@@ -1907,6 +1922,9 @@ function App() {
     setListeningSummarySeconds(75);
     setReadingStage(0);
     setReadingResponses(s.id === 'interactive-reading' ? Array(6).fill(-1) : []);
+    setReadSelectIndex(0);
+    setReadSelectResponses(s.id === 'read-select' ? Array(6).fill(null) : []);
+    setReadSelectSeconds(5);
     setInteractiveTurnIndex(0);
     setInteractiveResponses(Array(6).fill(''));
     setInteractivePrompts([interactiveSpeakingPrompt(0), '', '', '', '', '']);
@@ -2076,6 +2094,14 @@ function App() {
   };
   const submitSkill = async () => {
     if (!active) return;
+    if (active.id === 'read-select') {
+      const realWords = [0, 2, 4];
+      const correct = readSelectResponses.filter((response, index) => response === realWords.includes(index)).length;
+      const score = Math.round(correct / (active.options?.length || 1) * 100);
+      setResult({ score, feedback: `${correct} of ${active.options?.length || 0} word decisions correct. Decide whether each item is a real English word based on your vocabulary knowledge and spelling recognition.`, strengths: correct ? [`You correctly classified ${correct} word(s).`] : ['You completed the word-recognition set.'], improvements: ['Recall the meaning and spelling of each word rather than guessing from how it looks.', 'Practise distinguishing genuine words from plausible invented forms.'] });
+      saveSkillScore(active.id, score);
+      return;
+    }
     if (active.id === 'interactive-reading') {
       const questions = active.readingQuestions || [];
       const correct = questions.filter((question, index) => readingResponses[index] === question.answer).length;
@@ -2137,7 +2163,6 @@ function App() {
     }
     if (
       [
-        'read-select',
         'fill-blanks',
         'interactive-listening',
         'read-complete',
@@ -2982,23 +3007,18 @@ function App() {
                   {readingStage < 5 && <button className="primary-button" disabled={readingResponses[readingStage] < 0} onClick={() => setReadingStage(stage => stage + 1)}>Continue</button>}
                 </div>
               ) : active.id === 'read-select' ? (
-                <div className="word-grid">
-                  {active.options?.map((o, i) => (
-                    <button
-                      key={o}
-                      className={
-                        'word-option ' + (checked.includes(i) ? 'chosen' : '')
-                      }
-                      onClick={() =>
-                        setChecked(c =>
-                          c.includes(i) ? c.filter(x => x !== i) : [...c, i]
-                        )
-                      }
-                    >
-                      {o}
-                      {checked.includes(i) && <CheckCircle2 size={15} />}
-                    </button>
-                  ))}
+                <div className="read-select-single">
+                  {readSelectIndex < (active.options?.length || 0) ? (
+                    <>
+                      <div className="listening-stage-indicator">Word {readSelectIndex + 1} of {active.options?.length || 0} · {readSelectSeconds}s</div>
+                      <div className="read-select-word">{active.options?.[readSelectIndex]}</div>
+                      <p className="hint">Is this a real English word? Decide within five seconds.</p>
+                      <div className="option-list">
+                        <button className="option" onClick={() => { setReadSelectResponses(current => current.map((response, index) => index === readSelectIndex ? true : response)); setReadSelectIndex(index => Math.min(active.options?.length || 0, index + 1)); setReadSelectSeconds(5); }}>Yes, it is a real word</button>
+                        <button className="option" onClick={() => { setReadSelectResponses(current => current.map((response, index) => index === readSelectIndex ? false : response)); setReadSelectIndex(index => Math.min(active.options?.length || 0, index + 1)); setReadSelectSeconds(5); }}>No, it is not a real word</button>
+                      </div>
+                    </>
+                  ) : <p className="hint">You have classified all words. Submit to see your practice result.</p>}
                 </div>
               ) : active.options ? (
                 <div className="option-list">
@@ -3073,7 +3093,7 @@ function App() {
               )}
               <button
                 className="btn primary submit-btn"
-                disabled={busy || (active.id === 'interactive-speaking' ? !audioUrl : active.id === 'interactive-reading' ? readingStage < 5 || readingResponses[5] < 0 : active.id === 'fill-blanks' ? !answer.trim() : active.id === 'read-complete' ? clozeAnswers.length === 0 || clozeAnswers.some(value => !value.trim()) : active.id === 'interactive-listening' ? listeningStage < 8 || answer.trim().split(/\\s+/).filter(Boolean).length < 10 : active.area === 'Speaking' ? !audioUrl : !answer.trim() && !checked.length)}
+                disabled={busy || (active.id === 'interactive-speaking' ? !audioUrl : active.id === 'read-select' ? readSelectIndex < (active.options?.length || 0) : active.id === 'interactive-reading' ? readingStage < 5 || readingResponses[5] < 0 : active.id === 'fill-blanks' ? !answer.trim() : active.id === 'read-complete' ? clozeAnswers.length === 0 || clozeAnswers.some(value => !value.trim()) : active.id === 'interactive-listening' ? listeningStage < 8 || answer.trim().split(/\\s+/).filter(Boolean).length < 10 : active.area === 'Speaking' ? !audioUrl : !answer.trim() && !checked.length)}
                 onClick={
                   active.id === 'interactive-speaking'
                     ? (interactiveTurnIndex < 5 ? nextInteractiveSpeakingTurn : finishInteractiveSpeaking)
