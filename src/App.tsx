@@ -2160,11 +2160,11 @@ function App() {
     if (active.id === 'fill-blanks') {
       const expected = normalizeObjectiveText(active.expected || '');
       const actual = normalizeObjectiveText(answer);
-      const score = expected && actual === expected ? 100 : 0;
+      const score = expected ? estimateObjective(answer, { expected: active.expected || '' }) : 0;
       setResult({
         score,
-        feedback: score === 100 ? 'Correct. You completed the unfinished word accurately using the sentence context.' : 'The missing letters were not correct. Review the sentence meaning, word form and spelling, then try another item.',
-        strengths: score === 100 ? ['You completed the word accurately.'] : ['You attempted the unfinished word.'],
+        feedback: score === 100 ? 'Correct. You completed the unfinished word accurately using the sentence context.' : score > 0 ? `You earned partial credit (${score}/100). Check the missing letters, spelling and word form in the full sentence.` : 'The missing letters were not correct. Review the sentence meaning, word form and spelling, then try another item.',
+        strengths: score >= 70 ? ['You completed most or all of the missing letters accurately.'] : ['You attempted the unfinished word.'],
         improvements: score === 100 ? ['Keep using the full sentence to confirm word form and meaning.'] : ['Read the whole sentence first, then use its grammar and meaning to identify the missing letters.'],
       });
       saveSkillScore(active.id, score);
@@ -2183,8 +2183,9 @@ function App() {
     }
     if (active.id === 'read-complete') {
       const expected = active.blankAnswers || [];
-      const correct = expected.filter((word, index) => normalizeObjectiveText(clozeAnswers[index] || '') === normalizeObjectiveText(word)).length;
-      const score = expected.length ? Math.round((correct / expected.length) * 100) : 0;
+      const blankScores = expected.map((letters, index) => estimateObjective(clozeAnswers[index] || '', { expected: letters }));
+      const correct = blankScores.filter(value => value === 100).length;
+      const score = blankScores.length ? Math.round(blankScores.reduce((sum, value) => sum + value, 0) / blankScores.length) : 0;
       setResult({
         score,
         feedback: score === 100 ? 'All missing letter groups are correct. You used context and spelling accurately.' : `${correct} of ${expected.length} missing letter groups correct. Correct letters, in order: ${expected.join(' · ')}.`,
