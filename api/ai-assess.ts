@@ -1,4 +1,4 @@
-type AssessmentBody = { kind?: string; prompt?: string; response?: string; audio?: string; mimeType?: string };
+type AssessmentBody = { kind?: string; prompt?: string; response?: string; audio?: string; mimeType?: string; conversationTurn?: number; conversationHistory?: {prompt?:string;transcript?:string}[] };
 const limits = new Map<string,{count:number;resetAt:number}>();
 function reply(res:any,status:number,body:Record<string,unknown>){res.status(status).setHeader('Content-Type','application/json; charset=utf-8').json(body);}
 function cleanArray(value:any){return Array.isArray(value)?value.filter((x:any)=>typeof x==='string').slice(0,4).map((x:any)=>x.slice(0,240)):[];}
@@ -39,6 +39,8 @@ export default async function handler(req:any,res:any){
   const response=String(body.response||'').slice(0,8000);
   const audio=typeof body.audio==='string'?body.audio:'';
   const mimeType=String(body.mimeType||'audio/webm').slice(0,100);
+  const conversationTurn=Number.isInteger(body.conversationTurn)?Number(body.conversationTurn):-1;
+  const conversationHistory=Array.isArray(body.conversationHistory)?body.conversationHistory.slice(0,3).map(item=>({prompt:String(item?.prompt||'').slice(0,500),transcript:String(item?.transcript||'').slice(0,1500)})):[];
   if(!prompt||(!response.trim()&&!audio))return reply(res,400,{error:'A prompt and completed response are required.'});
   if(audio.length>2700000)return reply(res,413,{error:'The recording is too large. Please record a shorter response.'});
   const hasAudio=Boolean(audio);
@@ -60,9 +62,10 @@ export default async function handler(req:any,res:any){
       : 'Typed speaking-response feedback rules: assess only task fulfilment, coherence, vocabulary and grammar visible in the text. Do not infer speaking speed, pauses, fluency, pronunciation or accent from typed text. Task fulfilment means directly answering the prompt with relevant development; coherence means logical sequencing and clear connections; vocabulary means precise, natural range; grammar means sentence variety and control.')
     : 'For writing, evaluate only the writing criteria listed in the rubric.',
    'Feedback must be individualised to this exact response. Give 1–3 strengths and 1–3 improvements. Each improvement must name a concrete next action or short practice drill, not generic advice. Where possible, refer to a brief exact phrase from the learner response (maximum 8 words) and explain how to improve it. Distinguish missing development from language errors. Do not invent quotations or errors. If the response is very short, explain which criteria cannot yet be demonstrated instead of assuming low ability. Keep the tone supportive, direct and age-appropriate.',
-   'Return only valid JSON with this shape: {"criteria":{"criterionName":0},"feedback":"specific evidence-based explanation of the overall performance","strengths":["specific observed strength"],"improvements":["specific action and practice drill"]}. Include every requested criterion exactly once. Ratings must be numeric from 0 to 5. Do not include an overall score; the server calculates it from the fixed weights.'
+   kind==='speaking' && conversationTurn>=0 ? 'This is turn '+(conversationTurn+1)+' of a four-turn spoken conversation. Conversation history (prior prompts and learner transcripts): '+JSON.stringify(conversationHistory)+'. Also return transcript: if audio is supplied, transcribe only words that are clearly audible, preserving the learner\'s wording; if you cannot confidently understand the audio, return an empty string. If the learner typed a response, return that response as transcript. For turns 1–3 (zero-based 0–2), generate followUpQuestion: one concise, natural, open-ended question (maximum 25 words) that directly responds to the learner\'s current answer and continues the same discussion. The progression should explore practical next steps, relevant people/community, and success/challenges without mechanically repeating those exact topics if already addressed. Never invent what the learner said. If the audio is unclear, ask a gentle clarification question. For turn 4 (zero-based 3), set followUpQuestion to an empty string.' : 'For non-conversation assessments, set transcript and followUpQuestion to empty strings.',
+   'Return only valid JSON with this shape: {"criteria":{"criterionName":0},"feedback":"specific evidence-based explanation of the overall performance","strengths":["specific observed strength"],"improvements":["specific action and practice drill"],"transcript":"accurate transcript or typed response","followUpQuestion":"one context-aware next question, or empty string"}. Include every requested criterion exactly once. Ratings must be numeric from 0 to 5. Do not include an overall score; the server calculates it from the fixed weights.'
   ].join('\n\n');
-  const parts:any[]=[{text:'Task prompt:\n'+prompt+'\n\nLearner response:\n'+(response||'The learner supplied an audio recording. Assess the recording directly.')+'\n\nAssess the response using the rubric.'}];
+  const parts:any[]=[{text:'Task prompt:\n'+prompt+'\n\nLearner response:\n'+(response||'The learner supplied an audio recording. Assess the recording directly.')+'\n\nAssess the response using the rubric. Return transcript and followUpQuestion fields as instructed.'}];
   if(audio)parts.push({inlineData:{mimeType,data:audio}});
   const models=[process.env.GEMINI_ASSESS_MODEL||'gemini-3.5-flash-lite',process.env.GEMINI_MODEL||'gemini-3.8-flash'];
   let parsed:any=null,lastStatus=0;
@@ -85,6 +88,6 @@ export default async function handler(req:any,res:any){
   const criteria:Record<string,number>={};
   for(const key of criteriaKeys){const value=Number(parsed.criteria?.[key]);if(!Number.isFinite(value)||value<0||value>5)return reply(res,502,{error:'The assessor returned an incomplete rubric. Your response has not been marked; please retry.'});criteria[key]=Math.round(value*2)/2;}
   const score=weightedScore(criteria,kind,hasAudio);
-  return reply(res,200,{score,criteria,feedback:String(parsed.feedback||'Your response has been assessed using the ISOMO practice rubric.').slice(0,1200),strengths:cleanArray(parsed.strengths),improvements:cleanArray(parsed.improvements),assessmentType:kind,scoringLabel:'ISOMO analytic practice rubric · not an official DET score'});
+  return reply(res,200,{score,criteria,feedback:String(parsed.feedback||'Your response has been assessed using the ISOMO practice rubric.').slice(0,1200),strengths:cleanArray(parsed.strengths),improvements:cleanArray(parsed.improvements),transcript:kind==='speaking'?String(parsed.transcript||'').slice(0,3000):'',followUpQuestion:kind==='speaking'&&conversationTurn>=0?String(parsed.followUpQuestion||'').slice(0,300):'',assessmentType:kind,scoringLabel:'ISOMO analytic practice rubric · not an official DET score'});
  }catch(error:any){console.error('ISOMO response assessment error:',error?.message||error);return reply(res,500,{error:'The response assessor encountered a temporary error. Your answer has not been marked; please retry.'});}
 }
