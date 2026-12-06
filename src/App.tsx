@@ -2242,7 +2242,7 @@ function App() {
   const startRecording = async () => {
     if (active && speakingPrepSeconds > 0) { setNotice('Please use the preparation time to organise your response before recording.'); return; }
     if (recording) return;
-    setSpeakingSeconds(active ? speakingTimeLimit(active.id) : 180);
+    setSpeakingSeconds(active ? speakingTimeLimit(active.id) : currentMock?.type === 'Interactive Speaking' ? 35 : Math.min(Number(currentMock?.seconds) || 180, 180));
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       const recorder = new MediaRecorder(stream);
