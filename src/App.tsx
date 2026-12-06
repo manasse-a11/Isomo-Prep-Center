@@ -1,6 +1,7 @@
 import { Fragment, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { api, auth, supabase } from './lib';
 import { recordCheckpointSkillAttempt, resetCheckpointSkillPhase } from './detCheckpointProgress';
+import { interactiveSpeakingPrompt, buildInteractiveSpeakingSummary } from './interactiveSpeaking.js';
 import IsomoPhotoGallery from './IsomoPhotoGallery';
 const loadTeacherDashboard = () => import('./TeacherDashboard');
 const TeacherDashboard = lazy(loadTeacherDashboard);
@@ -295,13 +296,6 @@ const skills: Skill[] = [
   },
 ];
 const speakingTimeLimit = (skillId?: string) => skillId === 'speaking-sample' ? 180 : skillId === 'interactive-speaking' ? 35 : 90;
-const interactiveSpeakingPrompt = (turn: number, responses: string[]) => {
-  const previous = String(responses[turn - 1] || '').trim().replace(/\s+/g, ' ').slice(0, 90);
-  if (turn === 0) return 'Your class is planning a community project. What problem would you choose to address, and why?';
-  if (turn === 1) return previous ? `You mentioned “${previous}”. What is one practical first step your class could take to address this problem?` : 'What is one practical first step your class could take to address the problem you chose?';
-  if (turn === 2) return 'Who in your community should be involved, and how would you encourage them to participate?';
-  return 'How would you know whether the project had succeeded? Describe one challenge you might face and how you would respond.';
-};
 const resources = [
   {
     name: 'DET Official Handbook',
@@ -1930,10 +1924,13 @@ function App() {
     prompt: string,
     response: string,
     audioBase64?: string,
-    mimeType?: string
+    mimeType?: string,
+    options: { manageBusy?: boolean; publishResult?: boolean } = {}
   ) => {
-    setBusy(true);
-    setResult(null);
+    const manageBusy = options.manageBusy !== false;
+    const publishResult = options.publishResult !== false;
+    if (manageBusy) setBusy(true);
+    if (publishResult) setResult(null);
     try {
       const { data: { session }, error: sessionError } = await supabase.auth.getSession();
       if (sessionError || !session?.access_token) throw new Error('Your sign-in session has expired. Please sign in again.');
@@ -1944,13 +1941,13 @@ function App() {
       });
       const data = await responseResult.json().catch(()=>({}));
       if (!responseResult.ok) throw new Error(data.error || 'The response could not be assessed. Please retry.');
-      setResult(data as Result);
+      if (publishResult) setResult(data as Result);
       return data as Result;
     } catch (e) {
       setNotice('The response could not be assessed because the scoring service is unavailable. Your answer has not been given a mark. Please retry when the connection is restored.');
       return null;
     } finally {
-      setBusy(false);
+      if (manageBusy) setBusy(false);
     }
   };
   const nextInteractiveSpeakingTurn = async () => {
@@ -1974,7 +1971,7 @@ function App() {
     setNotice('Response saved for this practice conversation. Prepare for the next follow-up question.');
   };
   const finishInteractiveSpeaking = async () => {
-    if (!active || active.id !== 'interactive-speaking' || (!answer.trim() && !audioUrl)) return;
+    if (busy || !active || active.id !== 'interactive-speaking' || (!answer.trim() && !audioUrl)) return;
     const responses = interactiveResponses.slice();
     responses[interactiveTurnIndex] = answer.trim();
     const recordings = interactiveAudioBlobs.slice();
@@ -2013,20 +2010,15 @@ function App() {
           return;
         }
       }
-      const evaluation = await assess('speaking', turn.prompt, turn.response || 'Recorded spoken response', base64 || undefined, base64 ? mimeType : undefined);
+      const evaluation = await assess('speaking', turn.prompt, turn.response || 'Recorded spoken response', base64 || undefined, base64 ? mimeType : undefined, { manageBusy: false, publishResult: false });
       if (!evaluation) { setBusy(false); return; }
       evaluations.push(evaluation);
     }
-    const score = Math.round(evaluations.reduce((sum, item) => sum + item.score, 0) / evaluations.length);
-    const criterionNames = Array.from(new Set(evaluations.flatMap(item => Object.keys(item.criteria || {}))));
-    const criteria = Object.fromEntries(criterionNames.map(name => [name, Math.round((evaluations.reduce((sum, item) => sum + Number(item.criteria?.[name] || 0), 0) / evaluations.length) * 10) / 10]));
-    const strengths = Array.from(new Set(evaluations.flatMap(item => item.strengths || []))).slice(0, 4);
-    const improvements = Array.from(new Set(evaluations.flatMap(item => item.improvements || []))).slice(0, 4);
-    setResult({
-      score, criteria, strengths, improvements,
-      feedback: `Four-turn conversation completed. Average practice score: ${score}/100. Individual response scores: ${evaluations.map((item, index) => `Turn ${index + 1}: ${item.score}/100`).join(' · ')}. Each response was assessed separately using the ISOMO speaking rubric; this is practice feedback, not an official DET score.\n\n${evaluations.map((item, index) => `Turn ${index + 1}: ${item.feedback}`).join('\n\n')}`,
-    });
-    saveSkillScore(active.id, score);
+    const summary = buildInteractiveSpeakingSummary(evaluations);
+    setResult(summary);
+    saveSkillScore(active.id, summary.score);
+    if (audioUrl) URL.revokeObjectURL(audioUrl);
+    setAudioUrl('');
     setBusy(false);
   };
   const submitSkill = async () => {
