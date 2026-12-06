@@ -1328,7 +1328,6 @@ function App() {
   const [listeningResponses, setListeningResponses] = useState<number[]>([]);
   const [interactiveTurnIndex, setInteractiveTurnIndex] = useState(0);
   const [interactiveResponses, setInteractiveResponses] = useState<string[]>(Array(4).fill(''));
-  const [interactiveAudioBlobs, setInteractiveAudioBlobs] = useState<Blob[]>([]);
   const [interactivePrompts, setInteractivePrompts] = useState<string[]>([interactiveSpeakingPrompt(0), '', '', '']);
   const [interactiveEvaluations, setInteractiveEvaluations] = useState<Result[]>([]);
   const [interactiveHistory, setInteractiveHistory] = useState<{prompt:string;transcript:string}[]>([]);
@@ -1876,7 +1875,6 @@ function App() {
     setListeningResponses(s.id === 'interactive-listening' ? Array(3).fill(-1) : []);
     setInteractiveTurnIndex(0);
     setInteractiveResponses(Array(4).fill(''));
-    setInteractiveAudioBlobs([]);
     setInteractivePrompts([interactiveSpeakingPrompt(0), '', '', '']);
     setInteractiveEvaluations([]);
     setInteractiveHistory([]);
@@ -2010,7 +2008,6 @@ function App() {
         || interactiveSpeakingPrompt(turn + 1, nextResponses);
     }
     setInteractiveResponses(nextResponses);
-    setInteractiveAudioBlobs(blobs => { const next = blobs.slice(); next[turn] = audioBlob as Blob; return next; });
     setInteractiveEvaluations(nextEvaluations);
     setInteractiveHistory(nextHistory);
     setInteractivePrompts(nextPrompts);
