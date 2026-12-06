@@ -112,6 +112,7 @@ type Skill = {
   options?: string[];
   answer?: number;
   listeningQuestions?: { prompt: string; options: string[]; answer: number; audioPrompt?: string }[];
+  listeningCompleteQuestions?: { prompt: string; answer: string }[];
   readingPassage?: string;
   readingQuestions?: { kind: string; prompt: string; options: string[]; answer: number }[];
 };
@@ -212,17 +213,17 @@ const skills: Skill[] = [
     task: 'Listen to a short scenario and answer the comprehension question.',
     prompt: 'Listen to the short conversation, then choose the response that best captures the lecturer’s advice.',
     audioPrompt: 'Student: I am planning a research project comparing education systems in several countries over the past twenty years. Lecturer: That is an ambitious question, but it may be too broad for one project. Could you focus on one country and a shorter period? Student: That would make the evidence easier to analyse. Lecturer: Exactly. A narrower question will help you make a more precise argument.',
-    options: [
-      'The student should broaden the research question.',
-      'The student should narrow the topic to make it manageable.',
-      'The student should abandon the project.',
-      'The lecturer will complete the research.',
+    listeningCompleteQuestions: [
+      { prompt: 'The lecturer suggests focusing on ___ country.', answer: 'one' },
+      { prompt: 'The lecturer also recommends studying a ___ period.', answer: 'shorter' },
+      { prompt: 'A narrower question can support a more ___ argument.', answer: 'precise' },
     ],
-    answer: 1,
     listeningQuestions: [
-      { prompt: 'What is the lecturer’s main recommendation?', options: ['Compare more countries', 'Narrow the research question', 'Change to a different subject', 'Avoid using evidence'], answer: 1 },
-      { prompt: 'Why does the lecturer recommend narrowing the topic?', options: ['It makes the evidence easier to analyse', 'It removes the need for research', 'It guarantees a higher grade', 'It makes the project longer'], answer: 0 },
-      { prompt: 'What does the student appear to understand by the end?', options: ['The project should be cancelled', 'The lecturer will write the report', 'A focused question supports a precise argument', 'The time period should be expanded'], answer: 2 },
+      { prompt: 'Choose the best response to the question you hear.', audioPrompt: 'Lecturer: What would be the most useful first change to the student’s research plan?', options: ['Compare more countries', 'Focus on one country and a shorter period', 'Remove the evidence section', 'Change to an unrelated subject'], answer: 1 },
+      { prompt: 'Choose the best response to the question you hear.', audioPrompt: 'Student: Why is a narrower research question helpful?', options: ['It makes the evidence easier to analyse', 'It guarantees a higher grade', 'It removes the need for research', 'It makes the project longer'], answer: 0 },
+      { prompt: 'Choose the best response to the question you hear.', audioPrompt: 'Lecturer: Which statement best describes the student’s reaction?', options: ['The student rejects the suggestion', 'The student recognises that a narrower topic is easier to analyse', 'The student wants to add more countries', 'The student asks the lecturer to write the report'], answer: 1 },
+      { prompt: 'Choose the best response to the question you hear.', audioPrompt: 'Student: What should the student do next?', options: ['Choose a focused research question and define the time period', 'Collect every available source without a plan', 'Expand the topic to include more countries', 'Avoid comparing evidence'], answer: 0 },
+      { prompt: 'Choose the best response to the question you hear.', audioPrompt: 'Lecturer: What is the likely benefit of this change?', options: ['A more precise and manageable argument', 'A longer report with fewer sources', 'A project that requires no analysis', 'A conclusion chosen before research'], answer: 0 },
     ],
   },
   {
@@ -1336,6 +1337,10 @@ function App() {
   const [clozeAnswers, setClozeAnswers] = useState<string[]>([]);
   const [listenPlays, setListenPlays] = useState(0);
   const [listeningStage, setListeningStage] = useState(0);
+  const [listeningCompleteAnswers, setListeningCompleteAnswers] = useState<string[]>(Array(3).fill(''));
+  const [listeningPlayed, setListeningPlayed] = useState<boolean[]>(Array(5).fill(false));
+  const [listeningSeconds, setListeningSeconds] = useState(390);
+  const [listeningSummarySeconds, setListeningSummarySeconds] = useState(75);
   const [readingStage, setReadingStage] = useState(0);
   const [readingResponses, setReadingResponses] = useState<number[]>(Array(6).fill(-1));
   const [listeningResponses, setListeningResponses] = useState<number[]>([]);
@@ -1371,6 +1376,16 @@ function App() {
     const timer = window.setInterval(() => setSpeakingPrepSeconds(value => Math.max(0, value - 1)), 1000);
     return () => window.clearInterval(timer);
   }, [active?.id, active?.area, speakingPrepSeconds, recording, result]);
+  useEffect(() => {
+    if (active?.id !== 'interactive-listening' || listeningStage >= 8 || listeningSeconds <= 0 || result) return;
+    const timer = window.setInterval(() => setListeningSeconds(value => Math.max(0, value - 1)), 1000);
+    return () => window.clearInterval(timer);
+  }, [active?.id, listeningStage, listeningSeconds, result]);
+  useEffect(() => {
+    if (active?.id !== 'interactive-listening' || listeningStage < 8 || listeningSummarySeconds <= 0 || result) return;
+    const timer = window.setInterval(() => setListeningSummarySeconds(value => Math.max(0, value - 1)), 1000);
+    return () => window.clearInterval(timer);
+  }, [active?.id, listeningStage, listeningSummarySeconds, result]);
   useEffect(() => {
     if (!recording) return;
     const timer = window.setInterval(() => setSpeakingSeconds(value => {
@@ -1885,7 +1900,11 @@ function App() {
     setSpeakingPrepSeconds(15);
     setSpeakingSeconds(speakingTimeLimit(s.id));
     setListeningStage(0);
-    setListeningResponses(s.id === 'interactive-listening' ? Array(3).fill(-1) : []);
+    setListeningResponses(s.id === 'interactive-listening' ? Array(5).fill(-1) : []);
+    setListeningCompleteAnswers(s.id === 'interactive-listening' ? Array(3).fill('') : []);
+    setListeningPlayed(Array(5).fill(false));
+    setListeningSeconds(390);
+    setListeningSummarySeconds(75);
     setReadingStage(0);
     setReadingResponses(s.id === 'interactive-reading' ? Array(6).fill(-1) : []);
     setInteractiveTurnIndex(0);
@@ -2066,12 +2085,16 @@ function App() {
       return;
     }
     if (active.id === 'interactive-listening') {
-      const questions = active.listeningQuestions || [];
-      const correct = questions.filter((question, index) => listeningResponses[index] === question.answer).length;
-      const objectiveScore = questions.length ? Math.round(correct / questions.length * 100) : 0;
-      const summaryComplete = answer.trim().split(/\\s+/).filter(Boolean).length >= 12;
-      const score = Math.round(objectiveScore * 0.75 + (summaryComplete ? 25 : 0));
-      setResult({ score, feedback: `${correct} of ${questions.length} comprehension questions correct. Your summary contains ${answer.trim().split(/\\s+/).filter(Boolean).length} words. This practice score rewards comprehension and completion; it is not an official DET score.`, strengths: correct ? [`You understood ${correct} key listening detail(s).`] : ['You completed the listening set.'], improvements: ['In your summary, identify the speaker’s main point and the reason supporting it.', 'Practise distinguishing recommendations from supporting details.'] });
+      const completeQuestions = active.listeningCompleteQuestions || [];
+      const responseQuestions = active.listeningQuestions || [];
+      const completeScores = completeQuestions.map((question, index) => estimateObjective(listeningCompleteAnswers[index] || '', { expected: question.answer }));
+      const completeScore = completeScores.length ? Math.round(completeScores.reduce((sum, value) => sum + value, 0) / completeScores.length) : 0;
+      const correctResponses = responseQuestions.filter((question, index) => listeningResponses[index] === question.answer).length;
+      const responseScore = responseQuestions.length ? Math.round(correctResponses / responseQuestions.length * 100) : 0;
+      const summaryEvaluation = await assess('writing', 'Summarise the conversation you heard. Explain the student’s problem, the lecturer’s recommendation and why it is useful.', answer, undefined, undefined, { publishResult: false });
+      if (!summaryEvaluation) return;
+      const score = Math.round(completeScore * 0.25 + responseScore * 0.45 + summaryEvaluation.score * 0.30);
+      setResult({ score, feedback: `Listen and Complete: ${completeScore}/100. Listen and Respond: ${correctResponses} of ${responseQuestions.length} correct. Written conversation summary: ${summaryEvaluation.score}/100. This combined ISOMO practice index reflects listening comprehension and the written summary; it is not an official DET score.`, strengths: [`${correctResponses} of ${responseQuestions.length} spoken-response choices were correct.`, ...(summaryEvaluation.strengths || []).slice(0, 2)], improvements: ['Listen for the speaker’s intention before choosing a response.', 'In the summary, include the problem, recommendation and supporting reason.', ...(summaryEvaluation.improvements || []).slice(0, 2)] });
       saveSkillScore(active.id, score);
       return;
     }
@@ -2911,23 +2934,35 @@ function App() {
                 </div>
               ) : active.id === 'interactive-listening' ? (
                 <div className="interactive-listening-set">
-                  <div className="listening-stage-indicator">{listeningStage < 3 ? `Comprehension ${listeningStage + 1} of 3` : 'Final summary'}</div>
+                  <div className="listening-stage-indicator">
+                    {listeningStage < 3 ? `Listen and Complete · ${listeningStage + 1} of 3 · ${Math.floor(listeningSeconds / 60)}:${String(listeningSeconds % 60).padStart(2, '0')} remaining` : listeningStage < 8 ? `Listen and Respond · ${listeningStage - 2} of 5 · ${Math.floor(listeningSeconds / 60)}:${String(listeningSeconds % 60).padStart(2, '0')} remaining` : `Summarise the Conversation · ${Math.floor(listeningSummarySeconds / 60)}:${String(listeningSummarySeconds % 60).padStart(2, '0')} remaining`}
+                  </div>
+                  <button className="audio-play" onClick={() => speakText(active.audioPrompt || '', 0.9)}><Volume2 size={17} /> Replay scenario audio</button>
                   {listeningStage < 3 ? (
                     <>
-                      <p className="hint">Listen to the conversation, then choose the best answer. You can replay the audio before moving on.</p>
-                      <button className="audio-play" onClick={() => speakText(active.audioPrompt || '', 0.9)}><Volume2 size={17} /> Play conversation audio</button>
+                      <p className="hint">Listen to the scenario and type the missing word or short phrase. The scenario audio may be replayed.</p>
+                      <p><strong>{active.listeningCompleteQuestions?.[listeningStage]?.prompt}</strong></p>
+                      <input className="teacher-input" value={listeningCompleteAnswers[listeningStage] || ''} onChange={event => setListeningCompleteAnswers(current => current.map((value, index) => index === listeningStage ? event.target.value : value))} placeholder="Type the missing word or phrase" />
+                      <button className="primary-button" disabled={!listeningCompleteAnswers[listeningStage]?.trim()} onClick={() => setListeningStage(stage => stage + 1)}>Continue</button>
+                    </>
+                  ) : listeningStage < 8 ? (
+                    <>
+                      <p className="hint">Listen to the short conversation turn. Each response clip can be played once. Choose the most natural and relevant reply.</p>
+                      {!listeningPlayed[listeningStage - 3] && <button className="audio-play" onClick={() => { const index = listeningStage - 3; speakText(active.listeningQuestions?.[index]?.audioPrompt || '', 0.9); setListeningPlayed(current => current.map((value, i) => i === index ? true : value)); }}><Volume2 size={17} /> Play conversation turn once</button>}
+                      {listeningPlayed[listeningStage - 3] && <p className="hint">Audio played. Select your response based on what you heard.</p>}
+                      <p><strong>{active.listeningQuestions?.[listeningStage - 3]?.prompt}</strong></p>
                       <div className="option-list">
-                        {(active.listeningQuestions?.[listeningStage]?.options || []).map((option, index) => (
-                          <button key={option} className={'option ' + (listeningResponses[listeningStage] === index ? 'chosen' : '')} onClick={() => setListeningResponses(current => current.map((value, i) => i === listeningStage ? index : value))}>
+                        {(active.listeningQuestions?.[listeningStage - 3]?.options || []).map((option, index) => (
+                          <button key={option} className={'option ' + (listeningResponses[listeningStage - 3] === index ? 'chosen' : '')} onClick={() => setListeningResponses(current => current.map((value, i) => i === listeningStage - 3 ? index : value))}>
                             <span>{String.fromCharCode(65 + index)}</span>{option}
                           </button>
                         ))}
                       </div>
-                      <button className="primary-button" disabled={listeningResponses[listeningStage] < 0} onClick={() => setListeningStage(stage => stage + 1)}>Continue</button>
+                      <button className="primary-button" disabled={listeningResponses[listeningStage - 3] < 0} onClick={() => setListeningStage(stage => stage + 1)}>Continue</button>
                     </>
                   ) : (
                     <>
-                      <p>Summarise the conversation in your own words. Include the problem, the lecturer’s recommendation and why it helps.</p>
+                      <p>Summarise the conversation in your own words. Include the student’s problem, the lecturer’s recommendation and why it is useful.</p>
                       <textarea className="answer-box" value={answer} onChange={event => setAnswer(event.target.value)} placeholder="Write a concise summary of the conversation..." />
                     </>
                   )}
@@ -3038,7 +3073,7 @@ function App() {
               )}
               <button
                 className="btn primary submit-btn"
-                disabled={busy || (active.id === 'interactive-speaking' ? !audioUrl : active.id === 'interactive-reading' ? readingStage < 5 || readingResponses[5] < 0 : active.id === 'fill-blanks' ? !answer.trim() : active.id === 'read-complete' ? clozeAnswers.length === 0 || clozeAnswers.some(value => !value.trim()) : active.id === 'interactive-listening' ? listeningStage < 3 || answer.trim().split(/\\s+/).filter(Boolean).length < 12 : active.area === 'Speaking' ? !audioUrl : !answer.trim() && !checked.length)}
+                disabled={busy || (active.id === 'interactive-speaking' ? !audioUrl : active.id === 'interactive-reading' ? readingStage < 5 || readingResponses[5] < 0 : active.id === 'fill-blanks' ? !answer.trim() : active.id === 'read-complete' ? clozeAnswers.length === 0 || clozeAnswers.some(value => !value.trim()) : active.id === 'interactive-listening' ? listeningStage < 8 || answer.trim().split(/\\s+/).filter(Boolean).length < 10 : active.area === 'Speaking' ? !audioUrl : !answer.trim() && !checked.length)}
                 onClick={
                   active.id === 'interactive-speaking'
                     ? (interactiveTurnIndex < 5 ? nextInteractiveSpeakingTurn : finishInteractiveSpeaking)
