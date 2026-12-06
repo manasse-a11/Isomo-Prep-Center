@@ -1334,9 +1334,36 @@ function App() {
   const [difficulty, setDifficulty] = useState(2);
   const [mockDone, setMockDone] = useState(false);
   const [recording, setRecording] = useState(false);
+  const [speakingPrepSeconds, setSpeakingPrepSeconds] = useState(15);
+  const [speakingSeconds, setSpeakingSeconds] = useState(90);
   const [media, setMedia] = useState<MediaRecorder | null>(null);
   const [audioUrl, setAudioUrl] = useState('');
   const [notice, setNotice] = useState('');
+  useEffect(() => {
+    if (!active || active.area !== 'Speaking' || result) return;
+    setSpeakingPrepSeconds(15);
+    setSpeakingSeconds(90);
+  }, [active?.id]);
+  useEffect(() => {
+    if (!active || active.area !== 'Speaking' || speakingPrepSeconds <= 0 || recording || result) return;
+    const timer = window.setInterval(() => setSpeakingPrepSeconds(value => Math.max(0, value - 1)), 1000);
+    return () => window.clearInterval(timer);
+  }, [active?.id, active?.area, speakingPrepSeconds, recording, result]);
+  useEffect(() => {
+    if (!recording) return;
+    const timer = window.setInterval(() => setSpeakingSeconds(value => {
+      if (value <= 1) {
+        setMedia(current => {
+          if (current && current.state !== 'inactive') current.stop();
+          return current;
+        });
+        setRecording(false);
+        return 0;
+      }
+      return value - 1;
+    }), 1000);
+    return () => window.clearInterval(timer);
+  }, [recording]);
   const [cameraStream, setCameraStream] = useState<MediaStream | null>(null);
   const [integrityWarning, setIntegrityWarning] = useState('');
   const [warningCount, setWarningCount] = useState(0);
@@ -1833,6 +1860,8 @@ function App() {
     setActive(s);
     setAnswer('');
     setListenPlays(0);
+    setSpeakingPrepSeconds(15);
+    setSpeakingSeconds(90);
     setListeningStage(0);
     setListeningResponses(s.id === 'interactive-listening' ? Array(3).fill(-1) : []);
     setClozeAnswers(s.id === 'read-complete' ? (s.blankAnswers || []).map(() => '') : []);
@@ -1994,6 +2023,9 @@ function App() {
     }
   };
   const startRecording = async () => {
+    if (speakingPrepSeconds > 0) { setNotice('Please use the preparation time to organise your response before recording.'); return; }
+    if (recording) return;
+    setSpeakingSeconds(90);
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       const recorder = new MediaRecorder(stream);
@@ -2760,7 +2792,13 @@ function App() {
                       </div>
                     )}
                   {active.area === 'Speaking' && (
-                    <div className="record-tools">
+                    <div className="speaking-session-tools">
+                      <div className="speaking-timer-row">
+                        <span>{speakingPrepSeconds > 0 ? 'PREPARATION' : recording ? 'RECORDING TIME' : audioUrl ? 'RECORDING COMPLETE' : 'READY TO SPEAK'}</span>
+                        <strong>{speakingPrepSeconds > 0 ? '00:' + String(speakingPrepSeconds).padStart(2, '0') : String(Math.floor(speakingSeconds / 60)).padStart(2, '0') + ':' + String(speakingSeconds % 60).padStart(2, '0')}</strong>
+                      </div>
+                      <p className="hint">You have 15 seconds to plan, followed by up to 90 seconds to speak. Recording starts only when you press the microphone button. You can stop earlier.</p>
+                      <div className="record-tools">
                       <button
                         className={'btn ' + (recording ? 'danger' : 'outline')}
                         onClick={recording ? stopRecording : startRecording}
@@ -2773,6 +2811,7 @@ function App() {
                           <CheckCircle2 size={15} /> Recording ready
                         </span>
                       )}
+                      </div>
                     </div>
                   )}
                 </>
