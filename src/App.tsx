@@ -107,6 +107,7 @@ type Skill = {
   blankAnswers?: string[];
   options?: string[];
   answer?: number;
+  listeningQuestions?: { prompt: string; options: string[]; answer: number }[];
 };
 type Result = {
   score: number;
@@ -209,6 +210,11 @@ const skills: Skill[] = [
       'The lecturer will complete the research.',
     ],
     answer: 1,
+    listeningQuestions: [
+      { prompt: 'What is the lecturer’s main recommendation?', options: ['Compare more countries', 'Narrow the research question', 'Change to a different subject', 'Avoid using evidence'], answer: 1 },
+      { prompt: 'Why does the lecturer recommend narrowing the topic?', options: ['It makes the evidence easier to analyse', 'It removes the need for research', 'It guarantees a higher grade', 'It makes the project longer'], answer: 0 },
+      { prompt: 'What does the student appear to understand by the end?', options: ['The project should be cancelled', 'The lecturer will write the report', 'A focused question supports a precise argument', 'The time period should be expanded'], answer: 2 },
+    ],
   },
   {
     id: 'write-photo',
@@ -1314,6 +1320,8 @@ function App() {
   const [answer, setAnswer] = useState('');
   const [clozeAnswers, setClozeAnswers] = useState<string[]>([]);
   const [listenPlays, setListenPlays] = useState(0);
+  const [listeningStage, setListeningStage] = useState(0);
+  const [listeningResponses, setListeningResponses] = useState<number[]>([]);
   const [checked, setChecked] = useState<number[]>([]);
   const [result, setResult] = useState<Result | null>(null);
   const [busy, setBusy] = useState(false);
@@ -1825,6 +1833,8 @@ function App() {
     setActive(s);
     setAnswer('');
     setListenPlays(0);
+    setListeningStage(0);
+    setListeningResponses([]);
     setClozeAnswers(s.id === 'read-complete' ? (s.blankAnswers || []).map(() => '') : []);
     setChecked([]);
     setResult(null);
@@ -1902,6 +1912,16 @@ function App() {
   };
   const submitSkill = async () => {
     if (!active) return;
+    if (active.id === 'interactive-listening') {
+      const questions = active.listeningQuestions || [];
+      const correct = questions.filter((question, index) => listeningResponses[index] === question.answer).length;
+      const objectiveScore = questions.length ? Math.round(correct / questions.length * 100) : 0;
+      const summaryComplete = answer.trim().split(/\\s+/).filter(Boolean).length >= 12;
+      const score = Math.round(objectiveScore * 0.75 + (summaryComplete ? 25 : 0));
+      setResult({ score, feedback: `${correct} of ${questions.length} comprehension questions correct. Your summary contains ${answer.trim().split(/\\s+/).filter(Boolean).length} words. This practice score rewards comprehension and completion; it is not an official DET score.`, strengths: correct ? [`You understood ${correct} key listening detail(s).`] : ['You completed the listening set.'], improvements: ['In your summary, identify the speaker’s main point and the reason supporting it.', 'Practise distinguishing recommendations from supporting details.'] });
+      saveSkillScore(active.id, score);
+      return;
+    }
     if (active.id === 'listen-type') {
       const dictation = scoreDictation(answer, active.expected || '');
       setResult({
@@ -2654,6 +2674,28 @@ function App() {
                       />
                     </label>
                   ))}
+                </div>
+              ) : active.id === 'interactive-listening' ? (
+                <div className="interactive-listening-set">
+                  <div className="listening-stage-indicator">{listeningStage < 3 ? `Comprehension ${listeningStage + 1} of 3` : 'Final summary'}</div>
+                  {listeningStage < 3 ? (
+                    <>
+                      <p className="hint">Listen to the conversation, then choose the best answer. You can replay the audio before moving on.</p>
+                      <div className="option-list">
+                        {(active.listeningQuestions?.[listeningStage]?.options || []).map((option, index) => (
+                          <button key={option} className={'option ' + (listeningResponses[listeningStage] === index ? 'chosen' : '')} onClick={() => setListeningResponses(current => current.map((value, i) => i === listeningStage ? index : value))}>
+                            <span>{String.fromCharCode(65 + index)}</span>{option}
+                          </button>
+                        ))}
+                      </div>
+                      <button className="primary-button" disabled={listeningResponses[listeningStage] === undefined} onClick={() => setListeningStage(stage => stage + 1)}>Continue</button>
+                    </>
+                  ) : (
+                    <>
+                      <p>Summarise the conversation in your own words. Include the problem, the lecturer’s recommendation and why it helps.</p>
+                      <textarea className="answer-box" value={answer} onChange={event => setAnswer(event.target.value)} placeholder="Write a concise summary of the conversation..." />
+                    </>
+                  )}
                 </div>
               ) : active.id === 'read-select' ? (
                 <div className="word-grid">
