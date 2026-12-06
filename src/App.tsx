@@ -944,8 +944,10 @@ const mockItems = [
   {
     type: 'Write About the Photo',
     area: 'Writing',
-    q: 'Describe a busy outdoor market where vendors arrange fresh produce and customers compare prices.',
-    seconds: 150,
+    q: 'Write a description of the photograph below in one minute. Describe only details you can actually see.',
+    imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/ac/Students_planting_trees.jpg/960px-Students_planting_trees.jpg',
+    imageAlt: 'Students and their teacher planting a young tree together on school grounds.',
+    seconds: 60,
     open: true,
   },
   {
@@ -993,8 +995,10 @@ const mockItems = [
   {
     type: 'Speak About the Photo',
     area: 'Speaking',
-    q: 'Describe a group of learners discussing a map during an outdoor field activity.',
-    seconds: 120,
+    q: 'Describe the people, setting and actions shown in the photograph. Explain what may be happening.',
+    imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/ac/Students_planting_trees.jpg/960px-Students_planting_trees.jpg',
+    imageAlt: 'Students and their teacher planting a young tree together on school grounds.',
+    seconds: 90,
     open: true,
   },
   {
@@ -2142,9 +2146,9 @@ function App() {
     }
   };
   const startRecording = async () => {
-    if (speakingPrepSeconds > 0) { setNotice('Please use the preparation time to organise your response before recording.'); return; }
+    if (active && speakingPrepSeconds > 0) { setNotice('Please use the preparation time to organise your response before recording.'); return; }
     if (recording) return;
-    setSpeakingSeconds(speakingTimeLimit(active?.id));
+    setSpeakingSeconds(active ? speakingTimeLimit(active.id) : 180);
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       const recorder = new MediaRecorder(stream);
@@ -2162,7 +2166,7 @@ function App() {
       setRecording(true);
     } catch {
       setNotice(
-        'Microphone access is unavailable. You can type your spoken response in the answer box instead.'
+        'Microphone access is unavailable. Speaking tasks require an audio recording; allow microphone access and try again.'
       );
     }
   };
@@ -2209,7 +2213,7 @@ function App() {
       }
     } catch {
       setNotice(
-        'Could not process the recording. Please try again or type your response.'
+        'Could not process the recording. Please record your spoken response again.'
       );
       setBusy(false);
     }
@@ -2253,6 +2257,8 @@ function App() {
     setDifficulty(2);
     setMockAnswer('');
     setMockSelected([]);
+    setAudioUrl('');
+    setSpeakingPrepSeconds(0);
     setTab('Mock test');
     if (fullscreenFailed) {
       warningOpenRef.current = true;
@@ -2264,12 +2270,25 @@ function App() {
   const submitMock = async () => {
     if (!currentMock) return;
     let score = 0;
-    if (currentMock.open) {
-      const evaluation = await assess(
-        currentMock.area === 'Writing' ? 'writing' : 'speaking',
-        currentMock.q,
-        mockAnswer
-      );
+    if (currentMock.area === 'Speaking') {
+      if (!audioUrl) { setNotice('Record your spoken response before submitting this speaking question.'); return; }
+      try {
+        const blob = await (await fetch(audioUrl)).blob();
+        if (!blob.size || blob.size > 1900000) { setNotice('The recording is empty or too large. Please record a shorter answer.'); return; }
+        const base64 = await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(String(reader.result).split(',')[1]);
+          reader.onerror = reject;
+          reader.readAsDataURL(blob);
+        });
+        const evaluation = await assess('speaking', currentMock.q, 'Recorded spoken response', base64, blob.type || 'audio/webm');
+        if (!evaluation) return;
+        score = evaluation.score;
+        URL.revokeObjectURL(audioUrl);
+        setAudioUrl('');
+      } catch { setNotice('The speaking recording could not be submitted. Please record it again.'); return; }
+    } else if (currentMock.open) {
+      const evaluation = await assess('writing', currentMock.q, mockAnswer);
       if (!evaluation) return;
       score = evaluation.score;
     } else if (currentMock.type === 'Read and Select')
@@ -3210,6 +3229,7 @@ function App() {
                   <span>Difficulty {difficulty}/5</span>
                 </div>
                 <h2>{currentMock.q}</h2>
+                {currentMock.imageUrl && <figure className="speaking-photo-figure"><img src={currentMock.imageUrl} alt={currentMock.imageAlt || 'Photograph for this DET-style task'} loading="eager" /><figcaption>Photo: Otuo-Akyampong Boakye · Wikimedia Commons · <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">CC BY-SA 4.0</a></figcaption></figure>}
                 {currentMock.source && (
                   <div className="question-source-note">
                     <span>{currentMock.source}</span>
@@ -3223,7 +3243,17 @@ function App() {
                     <Volume2 size={17} /> Play audio
                   </button>
                 )}
-                {currentMock.opts ? (
+                {currentMock.area === 'Speaking' ? (
+                  <div className="speaking-session-tools">
+                    <p className="hint">Record your answer. Typed text is not accepted as a speaking response.</p>
+                    <div className="record-tools">
+                      <button className={'btn ' + (recording ? 'danger' : 'outline')} onClick={recording ? stopRecording : startRecording} disabled={Boolean(audioUrl && !recording)}>
+                        {recording ? <Pause size={16} /> : <Mic size={16} />}{' '}{recording ? 'Stop recording' : audioUrl ? 'Recording ready' : 'Record spoken answer'}
+                      </button>
+                      {audioUrl && <><span className="record-ready"><CheckCircle2 size={15} /> Recording ready</span><audio controls preload="metadata" src={audioUrl} aria-label="Play back your mock speaking response" style={{width:'100%',marginTop:10}} /></>}
+                    </div>
+                  </div>
+                ) : currentMock.opts ? (
                   <div className="option-list">
                     {currentMock.opts.map((o, i) => (
                       <button
@@ -3258,11 +3288,7 @@ function App() {
                     className="answer-box mock-answer"
                     value={mockAnswer}
                     onChange={e => setMockAnswer(e.target.value)}
-                    placeholder={
-                      currentMock.type === 'Listen and Type'
-                        ? 'Type exactly what you hear…'
-                        : 'Develop your response here…'
-                    }
+                    placeholder={currentMock.type === 'Listen and Type' ? 'Type exactly what you hear…' : 'Develop your written response here…'}
                   />
                 )}
                 <div className="mock-footer">
@@ -3273,7 +3299,7 @@ function App() {
                     className="btn primary"
                     onClick={submitMock}
                     disabled={
-                      busy || (!mockAnswer.trim() && !mockSelected.length)
+                      busy || (currentMock.area === 'Speaking' ? !audioUrl : !mockAnswer.trim() && !mockSelected.length)
                     }
                   >
                     {busy ? 'Assessing…' : 'Submit answer'}{' '}
