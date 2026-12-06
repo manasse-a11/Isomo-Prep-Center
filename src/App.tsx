@@ -2,6 +2,7 @@ import { Fragment, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { api, auth, supabase } from './lib';
 import { recordCheckpointSkillAttempt, resetCheckpointSkillPhase } from './detCheckpointProgress';
 import { interactiveSpeakingPrompt, interactiveSpeakingFollowUp, buildInteractiveSpeakingSummary } from './interactiveSpeaking.js';
+import { hasSpeakingResponse } from './speakingRecording.js';
 import IsomoPhotoGallery from './IsomoPhotoGallery';
 const loadTeacherDashboard = () => import('./TeacherDashboard');
 const TeacherDashboard = lazy(loadTeacherDashboard);
@@ -102,6 +103,8 @@ type Skill = {
   time: string;
   task: string;
   prompt: string;
+  imageUrl?: string;
+  imageAlt?: string;
   sample?: string;
   audioPrompt?: string;
   expected?: string;
@@ -249,8 +252,9 @@ const skills: Skill[] = [
     desc: 'Speak fluently and organise a vivid, accurate description.',
     time: '90 sec',
     task: 'Record or type a spoken response.',
-    prompt:
-      'Describe a scene in which volunteers are planting trees beside a school. Explain what is happening and why the activity may matter to the community.',
+    prompt: 'Describe the people, setting and actions you can see. Explain how the activity may benefit the school or community.',
+    imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/ac/Students_planting_trees.jpg/960px-Students_planting_trees.jpg',
+    imageAlt: 'Students and their teacher in Ghana planting a young tree together on school grounds.'
   },
   {
     id: 'read-speak',
@@ -2155,11 +2159,16 @@ function App() {
     }
   };
   const scoreRecording = async () => {
-    if (!audioUrl || !active) return;
+    if (!audioUrl || !active || busy) return;
     setBusy(true);
     setResult(null);
     try {
       const blob = await (await fetch(audioUrl)).blob();
+      if (!blob.size) {
+        setNotice('The recording is empty. Please record your answer again.');
+        setBusy(false);
+        return;
+      }
       if (blob.size > 1900000) {
         setNotice(
           'This recording exceeds the upload size limit. Please record in a quieter space, use a shorter response, and try again.'
@@ -2789,6 +2798,12 @@ function App() {
               <div className="task-label">YOUR TASK</div>
               <h2>{active.task}</h2>
               <div className="prompt-box">{active.id === 'interactive-speaking' ? (interactivePrompts[interactiveTurnIndex] || interactiveSpeakingPrompt(interactiveTurnIndex, interactiveResponses)) : active.prompt}</div>
+              {active.id === 'speak-photo' && active.imageUrl && (
+                <figure className="speaking-photo-figure">
+                  <img src={active.imageUrl} alt={active.imageAlt || 'Photo for the speaking task'} loading="eager" />
+                  <figcaption>Photo: Otuo-Akyampong Boakye · Wikimedia Commons · <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">CC BY-SA 4.0</a></figcaption>
+                </figure>
+              )}
 
               {active.id === 'interactive-speaking' ? (
                 <div className="interactive-speaking-session">
@@ -2944,7 +2959,7 @@ function App() {
               )}
               <button
                 className="btn primary submit-btn"
-                disabled={busy || (active.id === 'interactive-speaking' ? (!answer.trim() && !audioUrl) : active.id === 'read-complete' ? clozeAnswers.length === 0 || clozeAnswers.some(value => !value.trim()) : active.id === 'interactive-listening' ? listeningStage < 3 || answer.trim().split(/\\s+/).filter(Boolean).length < 12 : !answer.trim() && !checked.length)}
+                disabled={busy || (active.id === 'interactive-speaking' ? (!answer.trim() && !audioUrl) : active.id === 'read-complete' ? clozeAnswers.length === 0 || clozeAnswers.some(value => !value.trim()) : active.id === 'interactive-listening' ? listeningStage < 3 || answer.trim().split(/\\s+/).filter(Boolean).length < 12 : active.area === 'Speaking' ? !hasSpeakingResponse(answer, audioUrl) : !answer.trim() && !checked.length)}
                 onClick={
                   active.id === 'interactive-speaking'
                     ? (interactiveTurnIndex < 3 ? nextInteractiveSpeakingTurn : finishInteractiveSpeaking)
@@ -2953,7 +2968,7 @@ function App() {
                       : submitSkill
                 }
               >
-                {busy ? 'Assessing your responses…' : active.id === 'interactive-speaking' ? (interactiveTurnIndex < 3 ? 'Save response and continue' : 'Finish conversation and assess') : 'Submit for score'}{' '}
+                {busy ? 'Assessing your responses…' : active.id === 'interactive-speaking' ? (interactiveTurnIndex < 3 ? 'Save response and continue' : 'Finish conversation and assess') : audioUrl && active.area === 'Speaking' ? 'Submit recording for assessment' : 'Submit for score'}{' '}
                 <ArrowRight size={16} />
               </button>
             </div>
