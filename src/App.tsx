@@ -115,6 +115,7 @@ type Skill = {
   listeningCompleteQuestions?: { prompt: string; answer: string }[];
   readingPassage?: string;
   readingQuestions?: { kind: string; prompt: string; options: string[]; answer: number }[];
+  followUpPrompt?: string;
 };
 type Result = {
   score: number;
@@ -248,6 +249,7 @@ const skills: Skill[] = [
     task: 'Write a developed response to the prompt.',
     prompt:
       'Some people believe universities should prioritise practical skills, while others argue that theoretical knowledge is equally important. Which view do you support? Explain your reasoning with examples.',
+    followUpPrompt: 'Develop your first response further. Give one specific example, address a possible opposing view, and explain whether it changes your position.',
   },
   {
     id: 'speak-photo',
@@ -1343,6 +1345,10 @@ function App() {
   const [listeningSummarySeconds, setListeningSummarySeconds] = useState(75);
   const [readingStage, setReadingStage] = useState(0);
   const [readingResponses, setReadingResponses] = useState<number[]>(Array(6).fill(-1));
+  const [interactiveWritingStage, setInteractiveWritingStage] = useState(0);
+  const [interactiveWritingFirstAnswer, setInteractiveWritingFirstAnswer] = useState('');
+  const [writingSeconds, setWritingSeconds] = useState(300);
+  const [writingFollowUpSeconds, setWritingFollowUpSeconds] = useState(180);
   const [readSelectIndex, setReadSelectIndex] = useState(0);
   const [readSelectResponses, setReadSelectResponses] = useState<(boolean | null)[]>(Array(6).fill(null));
   const [readSelectSeconds, setReadSelectSeconds] = useState(5);
@@ -1379,6 +1385,16 @@ function App() {
     const timer = window.setInterval(() => setSpeakingPrepSeconds(value => Math.max(0, value - 1)), 1000);
     return () => window.clearInterval(timer);
   }, [active?.id, active?.area, speakingPrepSeconds, recording, result]);
+  useEffect(() => {
+    if (active?.id !== 'interactive-writing' || result || interactiveWritingStage !== 0 || writingSeconds <= 0) return;
+    const timer = window.setInterval(() => setWritingSeconds(value => Math.max(0, value - 1)), 1000);
+    return () => window.clearInterval(timer);
+  }, [active?.id, interactiveWritingStage, writingSeconds, result]);
+  useEffect(() => {
+    if (active?.id !== 'interactive-writing' || result || interactiveWritingStage !== 1 || writingFollowUpSeconds <= 0) return;
+    const timer = window.setInterval(() => setWritingFollowUpSeconds(value => Math.max(0, value - 1)), 1000);
+    return () => window.clearInterval(timer);
+  }, [active?.id, interactiveWritingStage, writingFollowUpSeconds, result]);
   useEffect(() => {
     if (active?.id !== 'read-select' || result || readSelectIndex >= (active.options?.length || 0)) return;
     const timer = window.setInterval(() => setReadSelectSeconds(value => {
@@ -1922,6 +1938,10 @@ function App() {
     setListeningSummarySeconds(75);
     setReadingStage(0);
     setReadingResponses(s.id === 'interactive-reading' ? Array(6).fill(-1) : []);
+    setInteractiveWritingStage(0);
+    setInteractiveWritingFirstAnswer('');
+    setWritingSeconds(300);
+    setWritingFollowUpSeconds(180);
     setReadSelectIndex(0);
     setReadSelectResponses(s.id === 'read-select' ? Array(6).fill(null) : []);
     setReadSelectSeconds(5);
@@ -2094,6 +2114,12 @@ function App() {
   };
   const submitSkill = async () => {
     if (!active) return;
+    if (active.id === 'interactive-writing') {
+      const combinedResponse = `First response:\n${interactiveWritingFirstAnswer}\n\nFollow-up response:\n${answer}`;
+      const evaluation = await assess('writing', `${active.prompt}\n\nFollow-up: ${active.followUpPrompt || 'Develop your response further with a specific example.'}`, combinedResponse);
+      if (evaluation) saveSkillScore(active.id, evaluation.score);
+      return;
+    }
     if (active.id === 'read-select') {
       const realWords = [0, 2, 4];
       const correct = readSelectResponses.filter((response, index) => response === realWords.includes(index)).length;
@@ -2992,6 +3018,13 @@ function App() {
                     </>
                   )}
                 </div>
+              ) : active.id === 'interactive-writing' ? (
+                <div className="interactive-writing-set">
+                  <div className="listening-stage-indicator">{interactiveWritingStage === 0 ? `First response · ${Math.floor(writingSeconds / 60)}:${String(writingSeconds % 60).padStart(2, '0')}` : `Follow-up response · ${Math.floor(writingFollowUpSeconds / 60)}:${String(writingFollowUpSeconds % 60).padStart(2, '0')}`}</div>
+                  <p><strong>{interactiveWritingStage === 0 ? active.prompt : active.followUpPrompt}</strong></p>
+                  <textarea className="answer-box" value={answer} onChange={event => setAnswer(event.target.value)} placeholder={interactiveWritingStage === 0 ? 'Write your first response. Support your position with reasons.' : 'Extend your first response with a specific example and a further explanation.'} />
+                  {interactiveWritingStage === 0 ? <button className="primary-button" disabled={!answer.trim()} onClick={() => { setInteractiveWritingFirstAnswer(answer.trim()); setAnswer(''); setInteractiveWritingStage(1); }}>Continue to the follow-up</button> : <p className="hint">Your first response is saved. Submit both parts together for writing feedback.</p>}
+                </div>
               ) : active.id === 'interactive-reading' ? (
                 <div className="interactive-reading-set">
                   <div className="listening-stage-indicator">{readingStage + 1} of 6 · {active.readingQuestions?.[readingStage]?.kind || 'Reading question'}</div>
@@ -3093,7 +3126,7 @@ function App() {
               )}
               <button
                 className="btn primary submit-btn"
-                disabled={busy || (active.id === 'interactive-speaking' ? !audioUrl : active.id === 'read-select' ? readSelectIndex < (active.options?.length || 0) : active.id === 'interactive-reading' ? readingStage < 5 || readingResponses[5] < 0 : active.id === 'fill-blanks' ? !answer.trim() : active.id === 'read-complete' ? clozeAnswers.length === 0 || clozeAnswers.some(value => !value.trim()) : active.id === 'interactive-listening' ? listeningStage < 8 || answer.trim().split(/\\s+/).filter(Boolean).length < 10 : active.area === 'Speaking' ? !audioUrl : !answer.trim() && !checked.length)}
+                disabled={busy || (active.id === 'interactive-speaking' ? !audioUrl : active.id === 'interactive-writing' ? interactiveWritingStage < 1 || !answer.trim() : active.id === 'read-select' ? readSelectIndex < (active.options?.length || 0) : active.id === 'interactive-reading' ? readingStage < 5 || readingResponses[5] < 0 : active.id === 'fill-blanks' ? !answer.trim() : active.id === 'read-complete' ? clozeAnswers.length === 0 || clozeAnswers.some(value => !value.trim()) : active.id === 'interactive-listening' ? listeningStage < 8 || answer.trim().split(/\\s+/).filter(Boolean).length < 10 : active.area === 'Speaking' ? !audioUrl : !answer.trim() && !checked.length)}
                 onClick={
                   active.id === 'interactive-speaking'
                     ? (interactiveTurnIndex < 5 ? nextInteractiveSpeakingTurn : finishInteractiveSpeaking)
@@ -3102,7 +3135,7 @@ function App() {
                       : submitSkill
                 }
               >
-                {busy ? 'Assessing your responses…' : active.id === 'interactive-speaking' ? (interactiveTurnIndex < 5 ? 'Save response and continue' : 'Finish conversation and assess') : audioUrl && active.area === 'Speaking' ? 'Submit recording for assessment' : 'Submit for score'}{' '}
+                {busy ? 'Assessing your responses…' : active.id === 'interactive-speaking' ? (interactiveTurnIndex < 5 ? 'Save response and continue' : 'Finish conversation and assess') : active.id === 'interactive-writing' ? 'Submit both writing responses' : audioUrl && active.area === 'Speaking' ? 'Submit recording for assessment' : 'Submit for score'}{' '}
                 <ArrowRight size={16} />
               </button>
             </div>
