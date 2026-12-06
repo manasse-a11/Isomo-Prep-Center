@@ -326,7 +326,7 @@ const resources = [
   {
     name: 'DET Official Practice Test',
     kind: 'DET · official practice',
-    detail: 'Take the free adaptive practice test and receive an estimated score range.',
+    detail: 'Official free adaptive practice test. It runs on Duolingo’s website; ISOMO cannot import its official score range or results.',
     url: 'https://englishtest.duolingo.com/practice',
   },
   {
