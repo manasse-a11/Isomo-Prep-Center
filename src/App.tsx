@@ -2906,7 +2906,7 @@ function App() {
               {active.id === 'interactive-speaking' ? (
                 <div className="interactive-speaking-session">
                   <div className="listening-stage-indicator">Conversation turn {interactiveTurnIndex + 1} of 6</div>
-                  <p className="hint">Respond naturally to each follow-up. Each answer has its own 15-second preparation period and up to 35 seconds to speak. You may record your answer or type it if a microphone is unavailable.</p>
+                  <p className="hint">Respond naturally to each follow-up. Each answer has its own 15-second preparation period and up to 35 seconds to speak. Record each response; typed text is not accepted as a speaking answer.</p>
                   <p className="hint">This is a speaking task. Record your spoken answer; typed text is not accepted as a speaking response.</p>
                   <div className="speaking-session-tools">
                     <div className="speaking-timer-row">
