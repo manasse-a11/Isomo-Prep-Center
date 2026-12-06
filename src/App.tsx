@@ -1161,6 +1161,21 @@ function normalizeObjectiveText(value: string) {
     .replace(/\s+/g, ' ')
     .trim();
 }
+function scoreDictation(response: string, expected: string) {
+  const actual = normalizeObjectiveText(response).split(' ').filter(Boolean);
+  const target = normalizeObjectiveText(expected).split(' ').filter(Boolean);
+  if (!target.length || !actual.length) return { score: 0, matched: 0, total: target.length };
+  const dp = Array.from({ length: target.length + 1 }, () => Array(actual.length + 1).fill(0));
+  for (let i = 1; i <= target.length; i++) {
+    for (let j = 1; j <= actual.length; j++) {
+      dp[i][j] = target[i - 1] === actual[j - 1]
+        ? dp[i - 1][j - 1] + 1
+        : Math.max(dp[i - 1][j], dp[i][j - 1]);
+    }
+  }
+  const matched = dp[target.length][actual.length];
+  return { score: Math.round((2 * matched / (target.length + actual.length)) * 100), matched, total: target.length };
+}
 
 function estimateObjective(answer: string, item: any) {
   if (item.a instanceof Array) {
@@ -1298,6 +1313,7 @@ function App() {
   useEffect(() => { if (selectedLesson) selectedLessonRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }, [selectedLesson]);
   const [answer, setAnswer] = useState('');
   const [clozeAnswers, setClozeAnswers] = useState<string[]>([]);
+  const [listenPlays, setListenPlays] = useState(0);
   const [checked, setChecked] = useState<number[]>([]);
   const [result, setResult] = useState<Result | null>(null);
   const [busy, setBusy] = useState(false);
@@ -1808,6 +1824,7 @@ function App() {
   const openSkillPractice = (s: Skill) => {
     setActive(s);
     setAnswer('');
+    setListenPlays(0);
     setClozeAnswers(s.id === 'read-complete' ? (s.blankAnswers || []).map(() => '') : []);
     setChecked([]);
     setResult(null);
@@ -1885,6 +1902,17 @@ function App() {
   };
   const submitSkill = async () => {
     if (!active) return;
+    if (active.id === 'listen-type') {
+      const dictation = scoreDictation(answer, active.expected || '');
+      setResult({
+        score: dictation.score,
+        feedback: `${dictation.matched} of ${dictation.total} words matched in the correct order. Compare your response with the transcript: ${active.expected}`,
+        strengths: dictation.matched ? [`You accurately captured ${dictation.matched} words.`] : ['You attempted the dictation.'],
+        improvements: dictation.score === 100 ? ['Maintain accuracy while listening at natural speed.'] : ['Listen for small grammar words, word endings and the exact order of the sentence.'],
+      });
+      saveSkillScore(active.id, dictation.score);
+      return;
+    }
     if (active.id === 'read-complete') {
       const expected = active.blankAnswers || [];
       const correct = expected.filter((word, index) => normalizeObjectiveText(clozeAnswers[index] || '') === normalizeObjectiveText(word)).length;
@@ -2139,13 +2167,27 @@ function App() {
     if(assessmentType==='endline')updateJourney('complete');
     setHistory(h=>[report,...h].slice(0,20)); setTab('Results');
   };
-  const speakText = (text: string) => {
-    if ('speechSynthesis' in window) {
-      speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(text);
-      u.rate = 0.88;
-      speechSynthesis.speak(u);
+  const speakText = (text: string, rate = 0.88) => {
+    if (!('speechSynthesis' in window)) {
+      setNotice('Audio playback is not supported by this browser. Try an up-to-date Chrome browser.');
+      return;
     }
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'en-US';
+    u.rate = rate;
+    const englishVoice = speechSynthesis.getVoices().find(voice => voice.lang.toLowerCase().startsWith('en'));
+    if (englishVoice) u.voice = englishVoice;
+    speechSynthesis.speak(u);
+  };
+  const playListenType = () => {
+    if (listenPlays >= 3 || !active?.audioPrompt) return;
+    if (!('speechSynthesis' in window)) {
+      setNotice('Audio playback is not supported by this browser. Try an up-to-date Chrome browser.');
+      return;
+    }
+    setListenPlays(count => count + 1);
+    speakText(active.audioPrompt, 0.92);
   };
   const navGroups = isTeacher
     ? [{ title: 'TEACHING SPACE', items: [['Teacher dashboard', GraduationCap], ['Cohort chat', MessageCircle], ['Projects', FolderKanban]] as const }]
@@ -2661,12 +2703,18 @@ function App() {
                   />
                   {active.area === 'Listening' &&
                     ['listen-type', 'interactive-listening'].includes(active.id) && (
-                      <button
-                        className="audio-play"
-                        onClick={() => speakText(active.audioPrompt || '')}
-                      >
-                        <Volume2 size={17} /> {active.id === 'interactive-listening' ? 'Play conversation audio' : 'Play audio prompt'}
-                      </button>
+                      <div className="listening-audio-tools">
+                        <button
+                          className="audio-play"
+                          disabled={active.id === 'listen-type' && listenPlays >= 3}
+                          onClick={() => active.id === 'listen-type' ? playListenType() : speakText(active.audioPrompt || '')}
+                        >
+                          <Volume2 size={17} /> {active.id === 'interactive-listening' ? 'Play conversation audio' : listenPlays === 0 ? 'Play sentence' : 'Play again'}
+                        </button>
+                        {active.id === 'listen-type' && (
+                          <span className="hint" aria-live="polite">{listenPlays} of 3 plays used</span>
+                        )}
+                      </div>
                     )}
                   {active.area === 'Speaking' && (
                     <div className="record-tools">
