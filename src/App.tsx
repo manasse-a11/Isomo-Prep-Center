@@ -2410,7 +2410,7 @@ function App() {
         const mistakeKey = 'isomo_mistakes_' + (user?.userId || 'guest');
         const saved = JSON.parse(localStorage.getItem(mistakeKey) || '[]');
         const expected = currentMock.expected || currentMock.audio || currentMock.a || 'Review the relevant skill lesson and retry this question.';
-        const mistake = { id: crypto.randomUUID(), type: currentMock.type, area: currentMock.area, question: currentMock.q, response: currentMock.opts ? mockSelected.map((i:number)=>currentMock.opts[i]).join(', ') : mockAnswer, expected: Array.isArray(expected) ? expected.join(', ') : String(expected), score: Math.round(score), createdAt: new Date().toISOString() };
+        const mistake = { id: crypto.randomUUID(), type: currentMock.type, area: currentMock.area, question: currentMock.q, response: responseForReport, expected: expectedForReport || (Array.isArray(expected) ? expected.join(', ') : String(expected)), score: Math.round(score), createdAt: new Date().toISOString() };
         localStorage.setItem(mistakeKey, JSON.stringify([mistake, ...saved].slice(0,100)));
       } catch { /* Keep the assessment running if local mistake storage is unavailable. */ }
     }
