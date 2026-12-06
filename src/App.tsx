@@ -2062,7 +2062,7 @@ function App() {
       const blob = await (await fetch(audioUrl)).blob();
       if (blob.size > 1900000) {
         setNotice(
-          'This recording is too large to assess. Record a shorter answer (under about 90 seconds).'
+          'This recording exceeds the upload size limit. Please record in a quieter space, use a shorter response, and try again.'
         );
         setBusy(false);
         return;
