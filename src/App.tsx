@@ -1954,7 +1954,7 @@ function App() {
       if (publishResult) setResult(data as Result);
       return data as Result;
     } catch (e) {
-      setNotice('The response could not be assessed because the scoring service is unavailable. Your answer has not been given a mark. Please retry when the connection is restored.');
+      setNotice(e instanceof Error && e.message ? e.message : 'The response could not be assessed. Your answer has not been given a mark. Please retry.');
       return null;
     } finally {
       if (manageBusy) setBusy(false);
@@ -2943,9 +2943,12 @@ function App() {
                         {recording ? 'Stop recording' : 'Record spoken answer'}
                       </button>
                       {audioUrl && (
-                        <span className="record-ready">
-                          <CheckCircle2 size={15} /> Recording ready
-                        </span>
+                        <>
+                          <span className="record-ready">
+                            <CheckCircle2 size={15} /> Recording ready
+                          </span>
+                          <audio controls preload="metadata" src={audioUrl} aria-label="Play back your recorded speaking response" style={{ width: '100%', marginTop: 10 }} />
+                        </>
                       )}
                       </div>
                     </div>
