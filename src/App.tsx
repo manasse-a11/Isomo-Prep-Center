@@ -1356,6 +1356,7 @@ function App() {
   const [interactiveTurnIndex, setInteractiveTurnIndex] = useState(0);
   const [interactiveResponses, setInteractiveResponses] = useState<string[]>(Array(6).fill(''));
   const [interactivePrompts, setInteractivePrompts] = useState<string[]>([interactiveSpeakingPrompt(0), '', '', '', '', '']);
+  const [interactivePromptPlayed, setInteractivePromptPlayed] = useState<boolean[]>(Array(6).fill(false));
   const [interactiveEvaluations, setInteractiveEvaluations] = useState<Result[]>([]);
   const [interactiveHistory, setInteractiveHistory] = useState<{prompt:string;transcript:string}[]>([]);
   const [checked, setChecked] = useState<number[]>([]);
@@ -1377,7 +1378,7 @@ function App() {
   const [notice, setNotice] = useState('');
   useEffect(() => {
     if (!active || active.area !== 'Speaking' || result) return;
-    setSpeakingPrepSeconds(15);
+    setSpeakingPrepSeconds(active?.id === 'interactive-speaking' ? 0 : 15);
     setSpeakingSeconds(speakingTimeLimit(active?.id));
   }, [active?.id]);
   useEffect(() => {
@@ -1928,7 +1929,7 @@ function App() {
     setActive(s);
     setAnswer('');
     setListenPlays(0);
-    setSpeakingPrepSeconds(15);
+    setSpeakingPrepSeconds(s.id === 'interactive-speaking' ? 0 : 15);
     setSpeakingSeconds(speakingTimeLimit(s.id));
     setListeningStage(0);
     setListeningResponses(s.id === 'interactive-listening' ? Array(5).fill(-1) : []);
@@ -1948,6 +1949,7 @@ function App() {
     setInteractiveTurnIndex(0);
     setInteractiveResponses(Array(6).fill(''));
     setInteractivePrompts([interactiveSpeakingPrompt(0), '', '', '', '', '']);
+    setInteractivePromptPlayed(Array(6).fill(false));
     setInteractiveEvaluations([]);
     setInteractiveHistory([]);
     setClozeAnswers(s.id === 'read-complete' ? (s.blankAnswers || []).map(() => '') : []);
@@ -2058,6 +2060,7 @@ function App() {
   };
   const nextInteractiveSpeakingTurn = async () => {
     if (busy || !active || active.id !== 'interactive-speaking' || !audioUrl) return;
+    if (!interactivePromptPlayed[interactiveTurnIndex]) { setNotice('Listen to the question before recording your spoken response.'); return; }
     const turn = interactiveTurnIndex;
     const response = answer.trim();
     let audioBlob: Blob | undefined;
@@ -2085,7 +2088,7 @@ function App() {
     setAnswer('');
     if (audioUrl) URL.revokeObjectURL(audioUrl);
     setAudioUrl('');
-    setSpeakingPrepSeconds(15);
+    setSpeakingPrepSeconds(0);
     setSpeakingSeconds(35);
     setInteractiveTurnIndex(turn + 1);
     setBusy(false);
@@ -2948,7 +2951,7 @@ function App() {
             <div className="practice-card">
               <div className="task-label">YOUR TASK</div>
               <h2>{active.task}</h2>
-              <div className="prompt-box">{active.id === 'interactive-speaking' ? (interactivePrompts[interactiveTurnIndex] || interactiveSpeakingPrompt(interactiveTurnIndex, interactiveResponses)) : active.id === 'interactive-writing' && interactiveWritingStage === 1 ? active.followUpPrompt : active.prompt}</div>
+              <div className="prompt-box">{active.id === 'interactive-speaking' ? `Interactive Speaking · Question ${interactiveTurnIndex + 1} of 6` : active.id === 'interactive-writing' && interactiveWritingStage === 1 ? active.followUpPrompt : active.prompt}</div>
               {(active.id === 'speak-photo' || active.id === 'write-photo') && active.imageUrl && (
                 <figure className="speaking-photo-figure">
                   <img src={active.imageUrl} alt={active.imageAlt || 'Photo for the speaking task'} loading="eager" />
@@ -2959,14 +2962,15 @@ function App() {
               {active.id === 'interactive-speaking' ? (
                 <div className="interactive-speaking-session">
                   <div className="listening-stage-indicator">Conversation turn {interactiveTurnIndex + 1} of 6</div>
-                  <p className="hint">Respond naturally to each follow-up. Each answer has its own 15-second preparation period and up to 35 seconds to speak. Record each response; typed text is not accepted as a speaking answer.</p>
+                  <p className="hint">Listen to each question once, then record your spoken answer. You have up to 35 seconds for each response.</p>
+                  {!interactivePromptPlayed[interactiveTurnIndex] ? <button className="audio-play" onClick={() => { speakText(interactivePrompts[interactiveTurnIndex] || interactiveSpeakingPrompt(interactiveTurnIndex, interactiveResponses), 0.9); setInteractivePromptPlayed(current => current.map((played, index) => index === interactiveTurnIndex ? true : played)); }}><Volume2 size={17} /> Play question once</button> : <p className="hint">Question audio played. Record your answer now.</p>}
                   <div className="speaking-session-tools">
                     <div className="speaking-timer-row">
                       <span>{speakingPrepSeconds > 0 ? 'PREPARATION' : recording ? 'RECORDING TIME' : audioUrl ? 'RECORDING COMPLETE' : 'READY TO SPEAK'}</span>
                       <strong>{speakingPrepSeconds > 0 ? '00:' + String(speakingPrepSeconds).padStart(2, '0') : '00:' + String(speakingSeconds).padStart(2, '0')}</strong>
                     </div>
                     <div className="record-tools">
-                      <button className={'btn ' + (recording ? 'danger' : 'outline')} onClick={recording ? stopRecording : startRecording} disabled={Boolean(audioUrl && !recording)}>
+                      <button className={'btn ' + (recording ? 'danger' : 'outline')} onClick={recording ? stopRecording : startRecording} disabled={!interactivePromptPlayed[interactiveTurnIndex] || Boolean(audioUrl && !recording)}>
                         {recording ? <Pause size={16} /> : <Mic size={16} />}{' '}
                         {recording ? 'Stop recording' : audioUrl ? 'Recording ready' : 'Record this answer'}
                       </button>
