@@ -2,6 +2,7 @@ import { Fragment, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { api, auth, supabase } from './lib';
 import { recordCheckpointSkillAttempt, resetCheckpointSkillPhase } from './detCheckpointProgress';
 import { interactiveSpeakingPrompt, interactiveSpeakingFollowUp, buildInteractiveSpeakingSummary } from './interactiveSpeaking.js';
+import { hasSpeakingResponse } from './speakingRecording.js';
 import IsomoPhotoGallery from './IsomoPhotoGallery';
 const loadTeacherDashboard = () => import('./TeacherDashboard');
 const TeacherDashboard = lazy(loadTeacherDashboard);
@@ -2958,7 +2959,7 @@ function App() {
               )}
               <button
                 className="btn primary submit-btn"
-                disabled={busy || (active.id === 'interactive-speaking' ? (!answer.trim() && !audioUrl) : active.id === 'read-complete' ? clozeAnswers.length === 0 || clozeAnswers.some(value => !value.trim()) : active.id === 'interactive-listening' ? listeningStage < 3 || answer.trim().split(/\\s+/).filter(Boolean).length < 12 : active.area === 'Speaking' ? !answer.trim() && !audioUrl : !answer.trim() && !checked.length)}
+                disabled={busy || (active.id === 'interactive-speaking' ? (!answer.trim() && !audioUrl) : active.id === 'read-complete' ? clozeAnswers.length === 0 || clozeAnswers.some(value => !value.trim()) : active.id === 'interactive-listening' ? listeningStage < 3 || answer.trim().split(/\\s+/).filter(Boolean).length < 12 : active.area === 'Speaking' ? !hasSpeakingResponse(answer, audioUrl) : !answer.trim() && !checked.length)}
                 onClick={
                   active.id === 'interactive-speaking'
                     ? (interactiveTurnIndex < 3 ? nextInteractiveSpeakingTurn : finishInteractiveSpeaking)
