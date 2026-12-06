@@ -1930,10 +1930,13 @@ function App() {
     prompt: string,
     response: string,
     audioBase64?: string,
-    mimeType?: string
+    mimeType?: string,
+    options: { manageBusy?: boolean; publishResult?: boolean } = {}
   ) => {
-    setBusy(true);
-    setResult(null);
+    const manageBusy = options.manageBusy !== false;
+    const publishResult = options.publishResult !== false;
+    if (manageBusy) setBusy(true);
+    if (publishResult) setResult(null);
     try {
       const { data: { session }, error: sessionError } = await supabase.auth.getSession();
       if (sessionError || !session?.access_token) throw new Error('Your sign-in session has expired. Please sign in again.');
@@ -1944,13 +1947,13 @@ function App() {
       });
       const data = await responseResult.json().catch(()=>({}));
       if (!responseResult.ok) throw new Error(data.error || 'The response could not be assessed. Please retry.');
-      setResult(data as Result);
+      if (publishResult) setResult(data as Result);
       return data as Result;
     } catch (e) {
       setNotice('The response could not be assessed because the scoring service is unavailable. Your answer has not been given a mark. Please retry when the connection is restored.');
       return null;
     } finally {
-      setBusy(false);
+      if (manageBusy) setBusy(false);
     }
   };
   const nextInteractiveSpeakingTurn = async () => {
@@ -1974,7 +1977,7 @@ function App() {
     setNotice('Response saved for this practice conversation. Prepare for the next follow-up question.');
   };
   const finishInteractiveSpeaking = async () => {
-    if (!active || active.id !== 'interactive-speaking' || (!answer.trim() && !audioUrl)) return;
+    if (busy || !active || active.id !== 'interactive-speaking' || (!answer.trim() && !audioUrl)) return;
     const responses = interactiveResponses.slice();
     responses[interactiveTurnIndex] = answer.trim();
     const recordings = interactiveAudioBlobs.slice();
@@ -2013,7 +2016,7 @@ function App() {
           return;
         }
       }
-      const evaluation = await assess('speaking', turn.prompt, turn.response || 'Recorded spoken response', base64 || undefined, base64 ? mimeType : undefined);
+      const evaluation = await assess('speaking', turn.prompt, turn.response || 'Recorded spoken response', base64 || undefined, base64 ? mimeType : undefined, { manageBusy: false, publishResult: false });
       if (!evaluation) { setBusy(false); return; }
       evaluations.push(evaluation);
     }
@@ -2027,6 +2030,8 @@ function App() {
       feedback: `Four-turn conversation completed. Average practice score: ${score}/100. Individual response scores: ${evaluations.map((item, index) => `Turn ${index + 1}: ${item.score}/100`).join(' · ')}. Each response was assessed separately using the ISOMO speaking rubric; this is practice feedback, not an official DET score.\n\n${evaluations.map((item, index) => `Turn ${index + 1}: ${item.feedback}`).join('\n\n')}`,
     });
     saveSkillScore(active.id, score);
+    if (audioUrl) URL.revokeObjectURL(audioUrl);
+    setAudioUrl('');
     setBusy(false);
   };
   const submitSkill = async () => {
