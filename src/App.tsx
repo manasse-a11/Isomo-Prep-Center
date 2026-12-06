@@ -134,7 +134,7 @@ const skills: Skill[] = [
     desc: 'Recognise real English words quickly and accurately.',
     time: '5 sec / item',
     task: 'Decide whether each displayed word is a real English word.',
-    prompt: 'Which of these are real English words?',
+    prompt: 'Is this a real English word?',
     options: [
       'abundant',
       'frandic',
