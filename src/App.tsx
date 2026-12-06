@@ -295,6 +295,13 @@ const skills: Skill[] = [
   },
 ];
 const speakingTimeLimit = (skillId?: string) => skillId === 'speaking-sample' ? 180 : skillId === 'interactive-speaking' ? 35 : 90;
+const interactiveSpeakingPrompt = (turn: number, responses: string[]) => {
+  const previous = String(responses[turn - 1] || '').trim().replace(/\\s+/g, ' ').slice(0, 90);
+  if (turn === 0) return 'Your class is planning a community project. What problem would you choose to address, and why?';
+  if (turn === 1) return previous ? `You mentioned “${previous}”. What is one practical first step your class could take to address this problem?` : 'What is one practical first step your class could take to address the problem you chose?';
+  if (turn === 2) return 'Who in your community should be involved, and how would you encourage them to participate?';
+  return 'How would you know whether the project had succeeded? Describe one challenge you might face and how you would respond.';
+};
 const resources = [
   {
     name: 'DET Official Handbook',
@@ -1323,6 +1330,9 @@ function App() {
   const [listenPlays, setListenPlays] = useState(0);
   const [listeningStage, setListeningStage] = useState(0);
   const [listeningResponses, setListeningResponses] = useState<number[]>([]);
+  const [interactiveTurnIndex, setInteractiveTurnIndex] = useState(0);
+  const [interactiveResponses, setInteractiveResponses] = useState<string[]>(Array(4).fill(''));
+  const [interactiveAudioBlobs, setInteractiveAudioBlobs] = useState<Blob[]>([]);
   const [checked, setChecked] = useState<number[]>([]);
   const [result, setResult] = useState<Result | null>(null);
   const [busy, setBusy] = useState(false);
@@ -1865,6 +1875,9 @@ function App() {
     setSpeakingSeconds(speakingTimeLimit(s.id));
     setListeningStage(0);
     setListeningResponses(s.id === 'interactive-listening' ? Array(3).fill(-1) : []);
+    setInteractiveTurnIndex(0);
+    setInteractiveResponses(Array(4).fill(''));
+    setInteractiveAudioBlobs([]);
     setClozeAnswers(s.id === 'read-complete' ? (s.blankAnswers || []).map(() => '') : []);
     setChecked([]);
     setResult(null);
@@ -1939,6 +1952,82 @@ function App() {
     } finally {
       setBusy(false);
     }
+  };
+  const nextInteractiveSpeakingTurn = async () => {
+    if (!active || active.id !== 'interactive-speaking' || (!answer.trim() && !audioUrl)) return;
+    const turn = interactiveTurnIndex;
+    const nextResponses = interactiveResponses.slice();
+    nextResponses[turn] = answer.trim();
+    const nextBlobs = interactiveAudioBlobs.slice();
+    if (audioUrl) {
+      try { nextBlobs[turn] = await (await fetch(audioUrl)).blob(); }
+      catch { setNotice('The current recording could not be prepared. Please record this answer again.'); return; }
+    }
+    setInteractiveResponses(nextResponses);
+    setInteractiveAudioBlobs(nextBlobs);
+    setAnswer('');
+    if (audioUrl) URL.revokeObjectURL(audioUrl);
+    setAudioUrl('');
+    setSpeakingPrepSeconds(15);
+    setSpeakingSeconds(35);
+    setInteractiveTurnIndex(value => Math.min(3, value + 1));
+    setNotice('Response saved for this practice conversation. Prepare for the next follow-up question.');
+  };
+  const finishInteractiveSpeaking = async () => {
+    if (!active || active.id !== 'interactive-speaking' || (!answer.trim() && !audioUrl)) return;
+    const responses = interactiveResponses.slice();
+    responses[interactiveTurnIndex] = answer.trim();
+    const recordings = interactiveAudioBlobs.slice();
+    if (audioUrl) {
+      try { recordings[interactiveTurnIndex] = await (await fetch(audioUrl)).blob(); }
+      catch { setNotice('The final recording could not be prepared. Please record this answer again.'); return; }
+    }
+    const completedTurns = responses.map((response, index) => ({ response, audio: recordings[index], prompt: interactiveSpeakingPrompt(index, responses) }));
+    if (completedTurns.some(turn => !turn.response && !turn.audio)) {
+      setNotice('Complete each of the four conversation responses before submitting.');
+      return;
+    }
+    setBusy(true);
+    setResult(null);
+    const evaluations: Result[] = [];
+    for (const [index, turn] of completedTurns.entries()) {
+      let base64 = '';
+      let mimeType = 'audio/webm';
+      if (turn.audio) {
+        if (turn.audio.size > 1900000) {
+          setBusy(false);
+          setNotice(`Response ${index + 1} recording is too large. Please re-record it more briefly.`);
+          return;
+        }
+        try {
+          base64 = await new Promise<string>((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(String(reader.result).split(',')[1]);
+            reader.onerror = reject;
+            reader.readAsDataURL(turn.audio as Blob);
+          });
+          mimeType = turn.audio.type || mimeType;
+        } catch {
+          setBusy(false);
+          setNotice(`Response ${index + 1} could not be prepared. Please retry.`);
+          return;
+        }
+      }
+      const evaluation = await assess('speaking', turn.prompt, turn.response || 'Recorded spoken response', base64 || undefined, base64 ? mimeType : undefined);
+      if (!evaluation) { setBusy(false); return; }
+      evaluations.push(evaluation);
+    }
+    const score = Math.round(evaluations.reduce((sum, item) => sum + item.score, 0) / evaluations.length);
+    const criterionNames = Array.from(new Set(evaluations.flatMap(item => Object.keys(item.criteria || {}))));
+    const criteria = Object.fromEntries(criterionNames.map(name => [name, Math.round((evaluations.reduce((sum, item) => sum + Number(item.criteria?.[name] || 0), 0) / evaluations.length) * 10) / 10]));
+    const strengths = Array.from(new Set(evaluations.flatMap(item => item.strengths || []))).slice(0, 4);
+    const improvements = Array.from(new Set(evaluations.flatMap(item => item.improvements || []))).slice(0, 4);
+    setResult({
+      score, criteria, strengths, improvements,
+      feedback: `Four-turn conversation completed. Average practice score: ${score}/100. Individual response scores: ${evaluations.map((item, index) => `Turn ${index + 1}: ${item.score}/100`).join(' · ')}. Each response was assessed separately using the ISOMO speaking rubric; this is practice feedback, not an official DET score.\n\n${evaluations.map((item, index) => `Turn ${index + 1}: ${item.feedback}`).join('\n\n')}`,
+    });
+    saveSkillScore(active.id, score);
+    setBusy(false);
   };
   const submitSkill = async () => {
     if (!active) return;
@@ -2688,9 +2777,29 @@ function App() {
             <div className="practice-card">
               <div className="task-label">YOUR TASK</div>
               <h2>{active.task}</h2>
-              <div className="prompt-box">{active.prompt}</div>
+              <div className="prompt-box">{active.id === 'interactive-speaking' ? interactiveSpeakingPrompt(interactiveTurnIndex, interactiveResponses) : active.prompt}</div>
 
-              {active.id === 'read-complete' ? (
+              {active.id === 'interactive-speaking' ? (
+                <div className="interactive-speaking-session">
+                  <div className="listening-stage-indicator">Conversation turn {interactiveTurnIndex + 1} of 4</div>
+                  <p className="hint">Respond naturally to each follow-up. Each answer has its own 15-second preparation period and up to 35 seconds to speak. You may record your answer or type it if a microphone is unavailable.</p>
+                  <textarea className="answer-box" value={answer} onChange={event => setAnswer(event.target.value)} placeholder="Type your response here, or record your spoken answer below…" disabled={recording || Boolean(audioUrl)} />
+                  <div className="speaking-session-tools">
+                    <div className="speaking-timer-row">
+                      <span>{speakingPrepSeconds > 0 ? 'PREPARATION' : recording ? 'RECORDING TIME' : audioUrl ? 'RECORDING COMPLETE' : 'READY TO SPEAK'}</span>
+                      <strong>{speakingPrepSeconds > 0 ? '00:' + String(speakingPrepSeconds).padStart(2, '0') : '00:' + String(speakingSeconds).padStart(2, '0')}</strong>
+                    </div>
+                    <div className="record-tools">
+                      <button className={'btn ' + (recording ? 'danger' : 'outline')} onClick={recording ? stopRecording : startRecording} disabled={Boolean(answer.trim()) || Boolean(audioUrl && !recording)}>
+                        {recording ? <Pause size={16} /> : <Mic size={16} />}{' '}
+                        {recording ? 'Stop recording' : audioUrl ? 'Recording ready' : 'Record this answer'}
+                      </button>
+                      {audioUrl && <span className="record-ready"><CheckCircle2 size={15} /> Recording ready</span>}
+                    </div>
+                  </div>
+                  <div className="listening-stage-indicator">{interactiveTurnIndex} of 3 earlier responses completed</div>
+                </div>
+              ) : active.id === 'read-complete' ? (
                 <div className="cloze-answer-list" aria-label="Missing words">
                   {(active.blankAnswers || []).map((word, index) => (
                     <label className="cloze-answer-item" key={index}>
@@ -2824,14 +2933,16 @@ function App() {
               )}
               <button
                 className="btn primary submit-btn"
-                disabled={busy || (active.id === 'read-complete' ? clozeAnswers.length === 0 || clozeAnswers.some(value => !value.trim()) : active.id === 'interactive-listening' ? listeningStage < 3 || answer.trim().split(/\\s+/).filter(Boolean).length < 12 : !answer.trim() && !checked.length)}
+                disabled={busy || (active.id === 'interactive-speaking' ? (!answer.trim() && !audioUrl) : active.id === 'read-complete' ? clozeAnswers.length === 0 || clozeAnswers.some(value => !value.trim()) : active.id === 'interactive-listening' ? listeningStage < 3 || answer.trim().split(/\\s+/).filter(Boolean).length < 12 : !answer.trim() && !checked.length)}
                 onClick={
-                  audioUrl && active.area === 'Speaking'
-                    ? scoreRecording
-                    : submitSkill
+                  active.id === 'interactive-speaking'
+                    ? (interactiveTurnIndex < 3 ? nextInteractiveSpeakingTurn : finishInteractiveSpeaking)
+                    : audioUrl && active.area === 'Speaking'
+                      ? scoreRecording
+                      : submitSkill
                 }
               >
-                {busy ? 'Assessing your response…' : 'Submit for score'}{' '}
+                {busy ? 'Assessing your responses…' : active.id === 'interactive-speaking' ? (interactiveTurnIndex < 3 ? 'Save response and continue' : 'Finish conversation and assess') : 'Submit for score'}{' '}
                 <ArrowRight size={16} />
               </button>
             </div>
