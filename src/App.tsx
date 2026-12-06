@@ -2159,7 +2159,6 @@ function App() {
     }
     if (active.id === 'fill-blanks') {
       const expected = normalizeObjectiveText(active.expected || '');
-      const actual = normalizeObjectiveText(answer);
       const score = expected ? estimateObjective(answer, { expected: active.expected || '' }) : 0;
       setResult({
         score,
