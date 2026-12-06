@@ -1,7 +1,7 @@
 import { Fragment, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { api, auth, supabase } from './lib';
 import { recordCheckpointSkillAttempt, resetCheckpointSkillPhase } from './detCheckpointProgress';
-import { interactiveSpeakingPrompt, buildInteractiveSpeakingSummary } from './interactiveSpeaking.js';
+import { interactiveSpeakingPrompt, interactiveSpeakingFollowUp, buildInteractiveSpeakingSummary } from './interactiveSpeaking.js';
 import IsomoPhotoGallery from './IsomoPhotoGallery';
 const loadTeacherDashboard = () => import('./TeacherDashboard');
 const TeacherDashboard = lazy(loadTeacherDashboard);
@@ -2004,8 +2004,7 @@ function App() {
     const nextHistory = [...interactiveHistory, { prompt, transcript: transcript || '[Audio response could not be transcribed reliably]' }];
     const nextPrompts = interactivePrompts.slice();
     if (turn < 3) {
-      nextPrompts[turn + 1] = String(evaluation.followUpQuestion || '').trim()
-        || interactiveSpeakingPrompt(turn + 1, nextResponses);
+      nextPrompts[turn + 1] = interactiveSpeakingFollowUp(turn + 1, evaluation, nextResponses);
     }
     setInteractiveResponses(nextResponses);
     setInteractiveEvaluations(nextEvaluations);
