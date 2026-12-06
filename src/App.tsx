@@ -104,6 +104,7 @@ type Skill = {
   sample?: string;
   audioPrompt?: string;
   expected?: string;
+  blankAnswers?: string[];
   options?: string[];
   answer?: number;
 };
@@ -158,7 +159,8 @@ const skills: Skill[] = [
     prompt:
       'Urban gardens can improve food security while strengthening neighb___ connections. They also provide spaces where residents can exch___ knowledge and cultivate a shared sense of responsib___.',
     expected: 'neighbourhood exchange responsibility',
-    sample: 'Identify the grammatical form of each missing word and enter the complete words in order.',
+    blankAnswers: ['neighbourhood', 'exchange', 'responsibility'],
+    sample: 'Complete each word separately. Use the surrounding sentence to check meaning, grammar and spelling.',
   },
   {
     id: 'interactive-reading',
@@ -1295,6 +1297,7 @@ function App() {
   const selectedLessonRef = useRef<HTMLElement | null>(null);
   useEffect(() => { if (selectedLesson) selectedLessonRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }, [selectedLesson]);
   const [answer, setAnswer] = useState('');
+  const [clozeAnswers, setClozeAnswers] = useState<string[]>([]);
   const [checked, setChecked] = useState<number[]>([]);
   const [result, setResult] = useState<Result | null>(null);
   const [busy, setBusy] = useState(false);
@@ -1805,6 +1808,7 @@ function App() {
   const openSkillPractice = (s: Skill) => {
     setActive(s);
     setAnswer('');
+    setClozeAnswers(s.id === 'read-complete' ? (s.blankAnswers || []).map(() => '') : []);
     setChecked([]);
     setResult(null);
     setAudioUrl('');
@@ -1881,6 +1885,19 @@ function App() {
   };
   const submitSkill = async () => {
     if (!active) return;
+    if (active.id === 'read-complete') {
+      const expected = active.blankAnswers || [];
+      const correct = expected.filter((word, index) => normalizeObjectiveText(clozeAnswers[index] || '') === normalizeObjectiveText(word)).length;
+      const score = expected.length ? Math.round((correct / expected.length) * 100) : 0;
+      setResult({
+        score,
+        feedback: score === 100 ? 'All missing words are correct. You used context and spelling accurately.' : `${correct} of ${expected.length} words correct. Review the complete answers: ${expected.join(' · ')}.`,
+        strengths: correct ? [`You completed ${correct} blank${correct === 1 ? '' : 's'} accurately.`] : ['You attempted every blank.'],
+        improvements: score === 100 ? ['Keep building speed while maintaining accuracy.'] : ['Check the word form, spelling and grammatical fit of each missing word.'],
+      });
+      saveSkillScore(active.id, score);
+      return;
+    }
     if (
       [
         'read-select',
@@ -2578,7 +2595,25 @@ function App() {
               <h2>{active.task}</h2>
               <div className="prompt-box">{active.prompt}</div>
 
-              {active.id === 'read-select' ? (
+              {active.id === 'read-complete' ? (
+                <div className="cloze-answer-list" aria-label="Missing words">
+                  {(active.blankAnswers || []).map((word, index) => (
+                    <label className="cloze-answer-item" key={index}>
+                      <span>Missing word {index + 1}</span>
+                      <input
+                        className="teacher-input"
+                        type="text"
+                        autoComplete="off"
+                        spellCheck={false}
+                        value={clozeAnswers[index] || ''}
+                        onChange={event => setClozeAnswers(current => current.map((value, i) => i === index ? event.target.value : value))}
+                        placeholder="Type the complete word"
+                        aria-label={`Missing word ${index + 1}`}
+                      />
+                    </label>
+                  ))}
+                </div>
+              ) : active.id === 'read-select' ? (
                 <div className="word-grid">
                   {active.options?.map((o, i) => (
                     <button
@@ -2658,7 +2693,7 @@ function App() {
               )}
               <button
                 className="btn primary submit-btn"
-                disabled={busy || (!answer.trim() && !checked.length)}
+                disabled={busy || (active.id === 'read-complete' ? clozeAnswers.length === 0 || clozeAnswers.some(value => !value.trim()) : !answer.trim() && !checked.length)}
                 onClick={
                   audioUrl && active.area === 'Speaking'
                     ? scoreRecording
