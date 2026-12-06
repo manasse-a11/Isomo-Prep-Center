@@ -2689,7 +2689,7 @@ function App() {
                           </button>
                         ))}
                       </div>
-                      <button className="primary-button" disabled={listeningResponses[listeningStage] === undefined} onClick={() => setListeningStage(stage => stage + 1)}>Continue</button>
+                      <button className="primary-button" disabled={listeningResponses[listeningStage] < 0} onClick={() => setListeningStage(stage => stage + 1)}>Continue</button>
                     </>
                   ) : (
                     <>
