@@ -1352,6 +1352,7 @@ function App() {
   const [interactiveWritingFirstAnswer, setInteractiveWritingFirstAnswer] = useState('');
   const [interactiveWritingFollowUpPrompt, setInteractiveWritingFollowUpPrompt] = useState('');
   const [writingSeconds, setWritingSeconds] = useState(300);
+  const [interactiveWritingPrepSeconds, setInteractiveWritingPrepSeconds] = useState(30);
   const [writingFollowUpSeconds, setWritingFollowUpSeconds] = useState(180);
   const [readSelectIndex, setReadSelectIndex] = useState(0);
   const [readSelectResponses, setReadSelectResponses] = useState<(boolean | null)[]>(Array(6).fill(null));
@@ -1392,10 +1393,15 @@ function App() {
     return () => window.clearInterval(timer);
   }, [active?.id, active?.area, speakingPrepSeconds, recording, result]);
   useEffect(() => {
-    if (active?.id !== 'interactive-writing' || result || interactiveWritingStage !== 0 || writingSeconds <= 0) return;
+    if (active?.id !== 'interactive-writing' || result || interactiveWritingStage !== 0 || interactiveWritingPrepSeconds <= 0) return;
+    const timer = window.setInterval(() => setInteractiveWritingPrepSeconds(value => Math.max(0, value - 1)), 1000);
+    return () => window.clearInterval(timer);
+  }, [active?.id, interactiveWritingStage, interactiveWritingPrepSeconds, result]);
+  useEffect(() => {
+    if (active?.id !== 'interactive-writing' || result || interactiveWritingStage !== 0 || interactiveWritingPrepSeconds > 0 || writingSeconds <= 0) return;
     const timer = window.setInterval(() => setWritingSeconds(value => Math.max(0, value - 1)), 1000);
     return () => window.clearInterval(timer);
-  }, [active?.id, interactiveWritingStage, writingSeconds, result]);
+  }, [active?.id, interactiveWritingStage, interactiveWritingPrepSeconds, writingSeconds, result]);
   useEffect(() => {
     if (active?.id !== 'interactive-writing' || result || interactiveWritingStage !== 1 || writingFollowUpSeconds <= 0) return;
     const timer = window.setInterval(() => setWritingFollowUpSeconds(value => Math.max(0, value - 1)), 1000);
@@ -1948,6 +1954,7 @@ function App() {
     setInteractiveWritingFirstAnswer('');
     setInteractiveWritingFollowUpPrompt(s.followUpPrompt || 'Develop your first response further with a specific example and explanation.');
     setWritingSeconds(300);
+    setInteractiveWritingPrepSeconds(30);
     setWritingFollowUpSeconds(180);
     setReadSelectIndex(0);
     setReadSelectResponses(s.id === 'read-select' ? Array(6).fill(null) : []);
@@ -2037,7 +2044,7 @@ function App() {
     }
   };
   const advanceInteractiveWriting = async () => {
-    if (!active || active.id !== 'interactive-writing' || !answer.trim() || busy) return;
+    if (!active || active.id !== 'interactive-writing' || interactiveWritingPrepSeconds > 0 || !answer.trim() || busy) return;
     const firstResponse = answer.trim();
     setBusy(true);
     const evaluation = await assess('writing', active.prompt, firstResponse, undefined, undefined, {
@@ -3085,9 +3092,9 @@ function App() {
                 </div>
               ) : active.id === 'interactive-writing' ? (
                 <div className="interactive-writing-set">
-                  <div className="listening-stage-indicator">{interactiveWritingStage === 0 ? `First response · ${Math.floor(writingSeconds / 60)}:${String(writingSeconds % 60).padStart(2, '0')}` : `Follow-up response · ${Math.floor(writingFollowUpSeconds / 60)}:${String(writingFollowUpSeconds % 60).padStart(2, '0')}`}</div>
-                  <textarea className="answer-box" value={answer} onChange={event => setAnswer(event.target.value)} placeholder={interactiveWritingStage === 0 ? 'Write your first response. Support your position with reasons.' : 'Extend your first response with a specific example and a further explanation.'} />
-                  {interactiveWritingStage === 0 ? <button className="primary-button" disabled={!answer.trim() || busy} onClick={advanceInteractiveWriting}>{busy ? 'Preparing your follow-up…' : 'Continue to the follow-up'}</button> : <><div className="reading-passage"><strong>Your first response</strong><p>{interactiveWritingFirstAnswer}</p></div><p className="hint">Your first response remains visible. Submit both written responses together for writing feedback.</p></>}
+                  <div className="listening-stage-indicator">{interactiveWritingStage === 0 ? interactiveWritingPrepSeconds > 0 ? `Read and plan · 00:${String(interactiveWritingPrepSeconds).padStart(2, '0')}` : `First response · ${Math.floor(writingSeconds / 60)}:${String(writingSeconds % 60).padStart(2, '0')}` : `Follow-up response · ${Math.floor(writingFollowUpSeconds / 60)}:${String(writingFollowUpSeconds % 60).padStart(2, '0')}`}</div>
+                  <textarea className="answer-box" value={answer} onChange={event => setAnswer(event.target.value)} disabled={interactiveWritingStage === 0 && interactiveWritingPrepSeconds > 0} placeholder={interactiveWritingStage === 0 ? interactiveWritingPrepSeconds > 0 ? 'Read the prompt and plan your response. Writing begins when preparation ends.' : 'Write your first response. Support your position with reasons.' : 'Extend your first response with a specific example and a further explanation.'} />
+                  {interactiveWritingStage === 0 ? interactiveWritingPrepSeconds > 0 ? <button className="primary-button" onClick={() => setInteractiveWritingPrepSeconds(0)}>Start writing now</button> : <button className="primary-button" disabled={!answer.trim() || busy} onClick={advanceInteractiveWriting}>{busy ? 'Preparing your follow-up…' : 'Continue to the follow-up'}</button> : <><div className="reading-passage"><strong>Your first response</strong><p>{interactiveWritingFirstAnswer}</p></div><p className="hint">Your first response remains visible. Submit both written responses together for writing feedback.</p></>}
                 </div>
               ) : active.id === 'interactive-reading' ? (
                 <div className="interactive-reading-set">
