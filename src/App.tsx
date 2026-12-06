@@ -2296,7 +2296,7 @@ function App() {
       );
       if (evaluation) {
         saveSkillScore(active.id, evaluation.score);
-        setNotice('Your photo description has been assessed and your practice result has been saved to your progress.');
+        setNotice(`Your ${active.title.toLowerCase()} response has been assessed and your practice result has been saved to your progress.`);
       }
     } catch {
       setNotice(
@@ -2327,6 +2327,7 @@ function App() {
     } catch {
       fullscreenFailed = true;
     }
+    setActive(null);
     const stage = requestedStage || (['baseline','midline','endline'].includes(assessmentStage) ? assessmentStage : 'practice');
     setAssessmentType(stage);
     api.post('/api/activity', { activityType: 'test_started', details: stage }).catch(() => {});
@@ -2921,7 +2922,7 @@ function App() {
             <div className="practice-card">
               <div className="task-label">YOUR TASK</div>
               <h2>{active.task}</h2>
-              <div className="prompt-box">{active.id === 'interactive-speaking' ? (interactivePrompts[interactiveTurnIndex] || interactiveSpeakingPrompt(interactiveTurnIndex, interactiveResponses)) : active.prompt}</div>
+              <div className="prompt-box">{active.id === 'interactive-speaking' ? (interactivePrompts[interactiveTurnIndex] || interactiveSpeakingPrompt(interactiveTurnIndex, interactiveResponses)) : active.id === 'interactive-writing' && interactiveWritingStage === 1 ? active.followUpPrompt : active.prompt}</div>
               {(active.id === 'speak-photo' || active.id === 'write-photo') && active.imageUrl && (
                 <figure className="speaking-photo-figure">
                   <img src={active.imageUrl} alt={active.imageAlt || 'Photo for the speaking task'} loading="eager" />
@@ -2933,7 +2934,6 @@ function App() {
                 <div className="interactive-speaking-session">
                   <div className="listening-stage-indicator">Conversation turn {interactiveTurnIndex + 1} of 6</div>
                   <p className="hint">Respond naturally to each follow-up. Each answer has its own 15-second preparation period and up to 35 seconds to speak. Record each response; typed text is not accepted as a speaking answer.</p>
-                  <p className="hint">This is a speaking task. Record your spoken answer; typed text is not accepted as a speaking response.</p>
                   <div className="speaking-session-tools">
                     <div className="speaking-timer-row">
                       <span>{speakingPrepSeconds > 0 ? 'PREPARATION' : recording ? 'RECORDING TIME' : audioUrl ? 'RECORDING COMPLETE' : 'READY TO SPEAK'}</span>
@@ -2944,7 +2944,7 @@ function App() {
                         {recording ? <Pause size={16} /> : <Mic size={16} />}{' '}
                         {recording ? 'Stop recording' : audioUrl ? 'Recording ready' : 'Record this answer'}
                       </button>
-                      {audioUrl && <span className="record-ready"><CheckCircle2 size={15} /> Recording ready</span>}
+                      {audioUrl && <><span className="record-ready"><CheckCircle2 size={15} /> Recording ready</span><button className="btn outline" type="button" onClick={() => { URL.revokeObjectURL(audioUrl); setAudioUrl(''); startRecording(); }}>Record again</button></>}
                     </div>
                   </div>
                   <div className="listening-stage-indicator">{interactiveTurnIndex} of 5 earlier responses completed</div>
@@ -3365,7 +3365,7 @@ function App() {
                       <button className={'btn ' + (recording ? 'danger' : 'outline')} onClick={recording ? stopRecording : startRecording} disabled={Boolean(audioUrl && !recording)}>
                         {recording ? <Pause size={16} /> : <Mic size={16} />}{' '}{recording ? 'Stop recording' : audioUrl ? 'Recording ready' : 'Record spoken answer'}
                       </button>
-                      {audioUrl && <><span className="record-ready"><CheckCircle2 size={15} /> Recording ready</span><audio controls preload="metadata" src={audioUrl} aria-label="Play back your mock speaking response" style={{width:'100%',marginTop:10}} /></>}
+                      {audioUrl && <><span className="record-ready"><CheckCircle2 size={15} /> Recording ready</span><audio controls preload="metadata" src={audioUrl} aria-label="Play back your mock speaking response" style={{width:'100%',marginTop:10}} /><button className="btn outline" type="button" onClick={() => { URL.revokeObjectURL(audioUrl); setAudioUrl(''); startRecording(); }}>Record again</button></>}
                     </div>
                   </div>
                 ) : currentMock.opts ? (
