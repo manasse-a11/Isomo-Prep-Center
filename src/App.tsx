@@ -197,9 +197,9 @@ const skills: Skill[] = [
     title: 'Listen and Type',
     area: 'Listening',
     icon: Headphones,
-    desc: 'Capture spoken English accurately, including small grammatical words.',
+    desc: 'Transcribe short passages of generated spoken English, including small grammatical words.',
     time: '1 min / item',
-    task: 'Listen to the sentence, then type exactly what you hear.',
+    task: 'Listen to the generated voice, then type exactly what you hear.',
     prompt: 'Listen to the complete sentence. Type every word you hear in the same order. The transcript is hidden until you submit.',
     audioPrompt: 'The research findings were presented at an international conference last week.',
     expected: 'The research findings were presented at an international conference last week.',
@@ -209,7 +209,7 @@ const skills: Skill[] = [
     title: 'Interactive Listening',
     area: 'Listening',
     icon: Headphones,
-    desc: 'Follow an academic conversation, respond naturally and summarise.',
+    desc: 'Follow a spoken academic conversation, complete missing details, choose natural replies and summarise.',
     time: '7–8 min / set',
     task: 'Listen to a short scenario and answer the comprehension question.',
     prompt: 'Listen to the short conversation, then choose the response that best captures the lecturer’s advice.',
@@ -2962,7 +2962,7 @@ function App() {
               {active.id === 'interactive-speaking' ? (
                 <div className="interactive-speaking-session">
                   <div className="listening-stage-indicator">Conversation turn {interactiveTurnIndex + 1} of 6</div>
-                  <p className="hint">Listen to each question once, then record your spoken answer. You have up to 35 seconds for each response.</p>
+                  <p className="hint">Listen to each question once, then record your spoken answer. You have up to 35 seconds for each response. Question audio uses a synthetic browser voice.</p>
                   {!interactivePromptPlayed[interactiveTurnIndex] ? <button className="audio-play" onClick={() => { speakText(interactivePrompts[interactiveTurnIndex] || interactiveSpeakingPrompt(interactiveTurnIndex, interactiveResponses), 0.9); setInteractivePromptPlayed(current => current.map((played, index) => index === interactiveTurnIndex ? true : played)); }}><Volume2 size={17} /> Play question once</button> : <p className="hint">Question audio played. Record your answer now.</p>}
                   <div className="speaking-session-tools">
                     <div className="speaking-timer-row">
@@ -3021,14 +3021,14 @@ function App() {
                   <button className="audio-play" onClick={() => speakText(active.audioPrompt || '', 0.9)}><Volume2 size={17} /> Replay scenario audio</button>
                   {listeningStage < 3 ? (
                     <>
-                      <p className="hint">Listen to the scenario and type the missing word or short phrase. The scenario audio may be replayed.</p>
+                      <p className="hint">Listen to the scenario and type the missing word or short phrase. The scenario audio may be replayed. Audio uses a synthetic browser voice, which can vary by device.</p>
                       <p><strong>{active.listeningCompleteQuestions?.[listeningStage]?.prompt}</strong></p>
                       <input className="teacher-input" value={listeningCompleteAnswers[listeningStage] || ''} onChange={event => setListeningCompleteAnswers(current => current.map((value, index) => index === listeningStage ? event.target.value : value))} placeholder="Type the missing word or phrase" />
                       <button className="primary-button" disabled={!listeningCompleteAnswers[listeningStage]?.trim()} onClick={() => setListeningStage(stage => stage + 1)}>Continue</button>
                     </>
                   ) : listeningStage < 8 ? (
                     <>
-                      <p className="hint">Listen to the short conversation turn. Each response clip can be played once. Choose the most natural and relevant reply.</p>
+                      <p className="hint">Listen to the short conversation turn. Each response clip can be played once. Choose the most natural and relevant reply. Audio uses a synthetic browser voice.</p>
                       {!listeningPlayed[listeningStage - 3] && <button className="audio-play" onClick={() => { const index = listeningStage - 3; speakText(active.listeningQuestions?.[index]?.audioPrompt || '', 0.9); setListeningPlayed(current => current.map((value, i) => i === index ? true : value)); }}><Volume2 size={17} /> Play conversation turn once</button>}
                       {listeningPlayed[listeningStage - 3] && <p className="hint">Audio played. Select your response based on what you heard.</p>}
                       <p><strong>{active.listeningQuestions?.[listeningStage - 3]?.prompt}</strong></p>
