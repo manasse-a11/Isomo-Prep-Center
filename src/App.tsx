@@ -2,7 +2,6 @@ import { Fragment, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { api, auth, supabase } from './lib';
 import { recordCheckpointSkillAttempt, resetCheckpointSkillPhase } from './detCheckpointProgress';
 import IsomoPhotoGallery from './IsomoPhotoGallery';
-import IsomoHome from './IsomoHome';
 const loadTeacherDashboard = () => import('./TeacherDashboard');
 const TeacherDashboard = lazy(loadTeacherDashboard);
 const loadStudentGrowthDashboard = () => import('./StudentGrowthDashboard');
@@ -2418,7 +2417,7 @@ function App() {
         {!isTeacher && !guestMode && tab === 'My dashboard' && <StudentGrowthDashboard key={user?.userId || 'guest'} progress={progress} history={history} user={user} onPractice={() => go('DET')} onSAT={() => go('SAT World')} onNavigate={(name:string)=>go(name)} />}
         {!isTeacher && !guestMode && tab === 'Study Coach' && <AIStudyCoach user={user} priorMarks={priorMarks} progress={progress} onPractice={(skill?:string)=>{const s=skills.find(x=>x.area.toLowerCase()===String(skill||'').toLowerCase());if(s)startSkill(s);else go('Skill practice')}} />}
         {!isTeacher && !guestMode && tab === 'Study toolkit' && <LearningToolkit key={user?.userId || 'guest'} user={user} progress={progress} history={history} onPractice={(skill?:string)=>{if(skill){const s=skills.find(x=>x.area.toLowerCase()===skill.toLowerCase());if(s)startSkill(s);else go('Skill practice')}else go('Skill practice')}} />}
-        {!isTeacher && tab === 'Home' && (user && !guestMode ? <IsomoHome user={user} cohort={cohort} progress={progress} history={history} assignedMaterials={assignedMaterials} onNavigate={go} /> : (
+        {!isTeacher && tab === 'Home' && (
           <div className="page isomo-home-page">
             <section className="hero" style={{minHeight:300,marginBottom:26}}>
               <div className="hero-copy">
@@ -2480,7 +2479,7 @@ function App() {
               <div className="home-community-note"><strong>Learning is a shared effort.</strong><span>Every question, contribution and act of encouragement helps build a stronger learning community.</span></div>
             </section>
           </div>
-        ))}
+        )}
         {!isTeacher && !guestMode && tab === 'SAT World' && user && <SATCenter key={user.userId} userId={user.userId} scores={progress._sat_previous_scores || {readingWriting:'',math:''}} onSaveScores={saveSatPreviousScores} onBack={()=>go('Home')}/>}
         {tab === 'Language Learning' && <LanguageLearning key={user?.userId || 'guest'} userId={user?.userId || 'guest'} />}
         {tab === 'Fluency Studio' && <div className="page"><FluencyStudio /></div>}
