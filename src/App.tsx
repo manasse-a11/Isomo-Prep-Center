@@ -3152,6 +3152,7 @@ function App() {
                       <button
                         className={'btn ' + (recording ? 'danger' : 'outline')}
                         onClick={recording ? stopRecording : startRecording}
+                        disabled={(!recording && speakingPrepSeconds > 0) || Boolean(audioUrl && !recording)}
                       >
                         {recording ? <Pause size={16} /> : <Mic size={16} />}{' '}
                         {recording ? 'Stop recording' : 'Record spoken answer'}
