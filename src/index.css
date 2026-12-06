@@ -4204,3 +4204,152 @@ html[data-theme="dark"] .target-popover p { color:#c5dcd9; }
 .teacher-resource-section{margin:0 0 18px}
 @media(max-width:700px){.home-learning-steps{grid-template-columns:1fr}.home-learning-steps article{min-height:0;padding:19px}.home-community-note{align-items:flex-start;flex-direction:column;text-align:left;gap:4px}.student-dashboard-actions{align-items:stretch}.student-dashboard-actions .btn{justify-content:center}.student-dashboard-note{width:100%;margin:2px 0 0}.teacher-section-nav{position:relative;top:auto;flex-wrap:nowrap;overflow-x:auto;white-space:nowrap}.teacher-section-nav a{flex:0 0 auto}}
 @media(prefers-reduced-motion:reduce){.teacher-section-nav a{transition:none}}
+
+
+/* ISOMO Prep Center: unified charcoal, lime and warm-neutral design tokens.
+   Visual-only layer: preserves existing layouts, navigation and behaviour. */
+:root,
+html[data-theme="light"] {
+  --isomo-ink: #2d302d !important;
+  --isomo-deep: #292c29 !important;
+  --isomo-accent: #8bc53f !important;
+  --isomo-accent-soft: #eff6e4 !important;
+  --isomo-teal: #719f42 !important;
+  --isomo-clay: #d5a02b !important;
+  --isomo-gold: #d5a02b !important;
+  --isomo-muted: #737873 !important;
+  --isomo-paper: #f5f5f2 !important;
+  --isomo-surface: #ffffff !important;
+  --isomo-line: #e4e5e1 !important;
+  --isomo-gradient-main: linear-gradient(115deg,#292c29 0%,#343834 100%) !important;
+  --isomo-gradient-soft: linear-gradient(135deg,#f5f5f2 0%,#eff6e4 100%) !important;
+  --isomo-gradient-card: linear-gradient(145deg,#ffffff 0%,#f8f9f6 100%) !important;
+  --isomo-gradient-icon: linear-gradient(145deg,#eff6e4 0%,#f8f3e6 100%) !important;
+  --isomo-illustration: #8bc53f !important;
+  color-scheme: light;
+}
+html[data-theme="dark"] {
+  --isomo-ink: #f0f2ed !important;
+  --isomo-deep: #202420 !important;
+  --isomo-accent: #9bd34e !important;
+  --isomo-accent-soft: #35432a !important;
+  --isomo-teal: #a4d56b !important;
+  --isomo-clay: #e0b34f !important;
+  --isomo-gold: #e0b34f !important;
+  --isomo-muted: #b5bcb3 !important;
+  --isomo-paper: #202420 !important;
+  --isomo-surface: #292e29 !important;
+  --isomo-line: #424a40 !important;
+  --isomo-gradient-main: linear-gradient(115deg,#202420 0%,#30372e 100%) !important;
+  --isomo-gradient-soft: linear-gradient(135deg,#252b25 0%,#30382b 100%) !important;
+  --isomo-gradient-card: linear-gradient(145deg,#2b302b 0%,#252b25 100%) !important;
+  --isomo-gradient-icon: linear-gradient(145deg,#3c4b31 0%,#48402b 100%) !important;
+  --isomo-illustration: #b5e477 !important;
+  color-scheme: dark;
+}
+html, body, #root, .shell {
+  font-family: 'DM Sans', sans-serif !important;
+}
+:is(h1,h2,h3,h4,h5,h6,.brand strong,.mobile-brand,.section-heading,.page-intro,.panel h3,.stat-value,.goal-number) {
+  font-family: 'Manrope','DM Sans',sans-serif !important;
+}
+button, input, textarea, select, option, table, label {
+  font-family: 'DM Sans',sans-serif !important;
+}
+html[data-theme="light"] body,
+html[data-theme="light"] .shell,
+html[data-theme="light"] .main {
+  background: #f5f5f2 !important;
+  color: #2d302d !important;
+}
+html[data-theme="light"] .topbar {
+  background: #fff !important;
+  border-color: #e4e5e1 !important;
+  color: #2d302d !important;
+}
+html[data-theme="light"] .sidebar,
+html[data-theme="light"] .mobile-full-menu {
+  background: #292c29 !important;
+  color: #f7f8f4 !important;
+  border-color: #424740 !important;
+}
+html[data-theme="light"] .sidebar :is(.brand,.brand strong,.brand span,.side-label,.nav-item,.side-link),
+html[data-theme="light"] .mobile-full-menu :is(.side-label,.nav-item,.mobile-menu-user,.mobile-menu-user strong,.mobile-menu-settings) {
+  color: #eef1e9 !important;
+}
+html[data-theme="light"] :is(.nav-item.selected,.mobile-full-menu .nav-item.selected) {
+  background: #eff6e4 !important;
+  color: #292c29 !important;
+}
+html[data-theme="light"] :is(.nav-item.selected svg,.mobile-full-menu .nav-item.selected svg) {
+  color: #659b2f !important;
+}
+html[data-theme="light"] :is(.hero,.library-feature,.home-signature,.isomo-home-signature) {
+  background: #2d302d !important;
+}
+html[data-theme="light"] :is(.btn.primary,.submit-btn,.primary-button,.account-button.primary) {
+  background: #8bc53f !important;
+  border-color: #8bc53f !important;
+  color: #20251d !important;
+}
+html[data-theme="light"] :is(.btn.primary:hover,.submit-btn:hover,.primary-button:hover) {
+  background: #9bd34e !important;
+}
+html[data-theme="light"] :is(a,.text-button,.back-link,.resource-open) {
+  color: #628f37;
+}
+html[data-theme="light"] :is(.panel,.stat-card,.skill-card,.practice-card,.result-card,.resource-card,.mock-intro,.mock-live,.entry-card,.lesson-pathway,.teacher-panel,.project-card,.dashboard-card) {
+  border-color: #e4e5e1 !important;
+}
+html[data-theme="light"] :is(.skill-row,.option,.word-option,.answer-box,.teacher-input,input,textarea,select) {
+  border-color: #e0e2dc !important;
+}
+html[data-theme="light"] :is(.skill-icon.reading,.skill-icon.listening,.stat-icon.teal,.practice-icon,.audio-play,.lesson-steps span,.prompt-box,.focus-panel,.note-box,.home-community-note) {
+  background: #eff6e4 !important;
+  color: #587c36 !important;
+}
+html[data-theme="light"] :is(.mini-track span,.mock-progress span,.result-track span,.skill-progress span,.progress-fill,.progress-bar>span) {
+  background: #8bc53f !important;
+}
+html[data-theme="light"] :is(.goal-number,.goal-icon,.streak svg,.hero h1 em,.hero .eyebrow,.hero-foot svg) {
+  color: #a7d65b !important;
+}
+html[data-theme="light"] :is(.goal-card,.sidebar-bottom .goal-card) {
+  background: #353a34 !important;
+  border-color: #4b5148 !important;
+}
+html[data-theme="dark"] body,
+html[data-theme="dark"] .shell,
+html[data-theme="dark"] .main {
+  background: #202420 !important;
+  color: #f0f2ed !important;
+}
+html[data-theme="dark"] :is(.topbar,.panel,.stat-card,.skill-card,.practice-card,.result-card,.resource-card,.mock-intro,.mock-live,.entry-card,.lesson-pathway,.teacher-panel,.project-card,.dashboard-card,.skill-row,.option,.word-option,.answer-box,input,textarea,select) {
+  background-color: #292e29 !important;
+  border-color: #424a40 !important;
+  color: #f0f2ed !important;
+}
+html[data-theme="dark"] :is(.sidebar,.mobile-full-menu,.hero,.library-feature,.home-signature) {
+  background: #171b17 !important;
+}
+html[data-theme="dark"] :is(h1,h2,h3,h4,h5,h6,strong,b,label,.stat-value,.panel h3,.section-heading h2,.page-intro h1) {
+  color: #f3f5ef !important;
+}
+html[data-theme="dark"] :is(p,small,.stat-label,.stat-note,.page-intro p,.muted,.hint) {
+  color: #b8c0b5 !important;
+}
+html[data-theme="dark"] :is(.btn.primary,.submit-btn,.primary-button) {
+  background: #9bd34e !important;
+  border-color: #9bd34e !important;
+  color: #20251d !important;
+}
+html[data-theme="dark"] :is(.mini-track span,.mock-progress span,.result-track span,.skill-progress span,.progress-fill,.progress-bar>span) {
+  background: #9bd34e !important;
+}
+html[data-theme="dark"] :is(a,.text-button,.back-link,.resource-open) {
+  color: #b5df7a !important;
+}
+html[data-theme="dark"] :is(.focus-panel,.note-box,.prompt-box,.home-community-note,.skill-icon.reading,.skill-icon.listening,.stat-icon.teal,.practice-icon) {
+  background: #35432a !important;
+  color: #d9efb7 !important;
+}
