@@ -4579,3 +4579,32 @@ html[data-theme="dark"] .mobile-full-menu :is(button,.mobile-menu-settings) {
   border-color: #424a40 !important;
   color: #f0f2ed !important;
 }
+
+
+/* Speaking task photo */
+.speaking-photo-figure {
+  margin: 18px 0 22px;
+  overflow: hidden;
+  border: 1px solid #dbe5e2;
+  border-radius: 16px;
+  background: #f4f7f5;
+}
+.speaking-photo-figure img {
+  display: block;
+  width: 100%;
+  max-height: 460px;
+  aspect-ratio: 4 / 3;
+  object-fit: contain;
+  background: #e8efeb;
+}
+.speaking-photo-figure figcaption {
+  padding: 9px 12px;
+  color: #64766f;
+  font-size: 11px;
+  line-height: 1.5;
+}
+.speaking-photo-figure a { color: #245c4c; text-decoration: underline; }
+@media (max-width: 640px) {
+  .speaking-photo-figure { margin: 14px 0 18px; border-radius: 12px; }
+  .speaking-photo-figure img { max-height: 360px; }
+}
