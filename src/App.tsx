@@ -308,6 +308,7 @@ const skills: Skill[] = [
   },
 ];
 const speakingTimeLimit = (skillId?: string) => skillId === 'speaking-sample' ? 180 : skillId === 'interactive-speaking' ? 35 : 90;
+const speakingPrepTimeLimit = (skillId?: string) => skillId === 'interactive-speaking' ? 0 : skillId === 'speaking-sample' ? 30 : ['speak-photo', 'read-speak'].includes(skillId || '') ? 20 : 15;
 const resources = [
   {
     name: 'DET Official Handbook',
@@ -1381,7 +1382,7 @@ function App() {
   const [notice, setNotice] = useState('');
   useEffect(() => {
     if (!active || active.area !== 'Speaking' || result) return;
-    setSpeakingPrepSeconds(active?.id === 'interactive-speaking' ? 0 : 15);
+    setSpeakingPrepSeconds(speakingPrepTimeLimit(active?.id));
     setSpeakingSeconds(speakingTimeLimit(active?.id));
   }, [active?.id]);
   useEffect(() => {
@@ -1932,7 +1933,7 @@ function App() {
     setActive(s);
     setAnswer('');
     setListenPlays(0);
-    setSpeakingPrepSeconds(s.id === 'interactive-speaking' ? 0 : 15);
+    setSpeakingPrepSeconds(speakingPrepTimeLimit(s.id));
     setSpeakingSeconds(speakingTimeLimit(s.id));
     setListeningStage(0);
     setListeningResponses(s.id === 'interactive-listening' ? Array(5).fill(-1) : []);
@@ -2272,6 +2273,9 @@ function App() {
   };
   const scoreRecording = async () => {
     if (!audioUrl || !active || busy) return;
+    const elapsed = speakingTimeLimit(active.id) - speakingSeconds;
+    if (active.id === 'speak-photo' && elapsed < 30) { setNotice(`Speak for at least 30 seconds about the photo. Your recording is ${elapsed} seconds; please continue or record again.`); return; }
+    if (active.id === 'speaking-sample' && elapsed < 60) { setNotice(`The Speaking Sample should last at least one minute. Your recording is ${elapsed} seconds; please continue or record again.`); return; }
     setBusy(true);
     setResult(null);
     try {
@@ -2373,6 +2377,10 @@ function App() {
     let criteriaForReport: Record<string, number> | undefined;
     if (currentMock.area === 'Speaking') {
       if (!audioUrl) { setNotice('Record your spoken response before submitting this speaking question.'); return; }
+      const mockDuration = currentMock.type === 'Interactive Speaking' ? 35 : Math.min(Number(currentMock.seconds) || 180, 180);
+      const elapsed = mockDuration - speakingSeconds;
+      if (currentMock.type === 'Speak About the Photo' && elapsed < 30) { setNotice(`Speak for at least 30 seconds about the photo. Your recording is ${elapsed} seconds.`); return; }
+      if (currentMock.type === 'Speaking Sample' && elapsed < 60) { setNotice(`The Speaking Sample should last at least one minute. Your recording is ${elapsed} seconds.`); return; }
       try {
         const blob = await (await fetch(audioUrl)).blob();
         if (!blob.size || blob.size > 1900000) { setNotice('The recording is empty or too large. Please record a shorter answer.'); return; }
