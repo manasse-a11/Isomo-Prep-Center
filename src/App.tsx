@@ -1350,6 +1350,7 @@ function App() {
   const [readingResponses, setReadingResponses] = useState<number[]>(Array(6).fill(-1));
   const [interactiveWritingStage, setInteractiveWritingStage] = useState(0);
   const [interactiveWritingFirstAnswer, setInteractiveWritingFirstAnswer] = useState('');
+  const [interactiveWritingFollowUpPrompt, setInteractiveWritingFollowUpPrompt] = useState('');
   const [writingSeconds, setWritingSeconds] = useState(300);
   const [writingFollowUpSeconds, setWritingFollowUpSeconds] = useState(180);
   const [readSelectIndex, setReadSelectIndex] = useState(0);
@@ -1945,6 +1946,7 @@ function App() {
     setReadingResponses(s.id === 'interactive-reading' ? Array(6).fill(-1) : []);
     setInteractiveWritingStage(0);
     setInteractiveWritingFirstAnswer('');
+    setInteractiveWritingFollowUpPrompt(s.followUpPrompt || 'Develop your first response further with a specific example and explanation.');
     setWritingSeconds(300);
     setWritingFollowUpSeconds(180);
     setReadSelectIndex(0);
@@ -2009,7 +2011,7 @@ function App() {
     response: string,
     audioBase64?: string,
     mimeType?: string,
-    options: { manageBusy?: boolean; publishResult?: boolean; conversationTurn?: number; conversationHistory?: {prompt:string;transcript:string}[] } = {}
+    options: { manageBusy?: boolean; publishResult?: boolean; conversationTurn?: number; conversationHistory?: {prompt:string;transcript:string}[]; generateFollowUp?: boolean } = {}
   ) => {
     const manageBusy = options.manageBusy !== false;
     const publishResult = options.publishResult !== false;
@@ -2021,7 +2023,7 @@ function App() {
       const responseResult = await fetch('/api/ai-assess', {
         method:'POST',
         headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.access_token},
-        body:JSON.stringify({kind,prompt,response,audio:audioBase64,mimeType,conversationTurn:options.conversationTurn,conversationHistory:options.conversationHistory}),
+        body:JSON.stringify({kind,prompt,response,audio:audioBase64,mimeType,conversationTurn:options.conversationTurn,conversationHistory:options.conversationHistory,generateFollowUp:options.generateFollowUp}),
       });
       const data = await responseResult.json().catch(()=>({}));
       if (!responseResult.ok) throw new Error(data.error || 'The response could not be assessed. Please retry.');
@@ -2033,6 +2035,24 @@ function App() {
     } finally {
       if (manageBusy) setBusy(false);
     }
+  };
+  const advanceInteractiveWriting = async () => {
+    if (!active || active.id !== 'interactive-writing' || !answer.trim() || busy) return;
+    const firstResponse = answer.trim();
+    setBusy(true);
+    const evaluation = await assess('writing', active.prompt, firstResponse, undefined, undefined, {
+      manageBusy: false,
+      publishResult: false,
+      generateFollowUp: true,
+    });
+    setBusy(false);
+    if (!evaluation) return;
+    const generated = String(evaluation.followUpQuestion || '').trim();
+    setInteractiveWritingFirstAnswer(firstResponse);
+    setInteractiveWritingFollowUpPrompt(generated || active.followUpPrompt || 'Give a specific example that supports your position. Explain why it is important.');
+    setAnswer('');
+    setInteractiveWritingStage(1);
+    setNotice('Your follow-up prompt has been generated from your first written response.');
   };
   const assessInteractiveTurn = async (turn:number, prompt:string, response:string, audioBlob?:Blob) => {
     if (audioBlob && audioBlob.size > 1900000) {
@@ -2123,7 +2143,7 @@ function App() {
     if (!active) return;
     if (active.id === 'interactive-writing') {
       const combinedResponse = `First response:\n${interactiveWritingFirstAnswer}\n\nFollow-up response:\n${answer}`;
-      const evaluation = await assess('writing', `${active.prompt}\n\nFollow-up: ${active.followUpPrompt || 'Develop your response further with a specific example.'}`, combinedResponse);
+      const evaluation = await assess('writing', `${active.prompt}\n\nFollow-up: ${interactiveWritingFollowUpPrompt || active.followUpPrompt || 'Develop your response further with a specific example.'}`, combinedResponse);
       if (evaluation) saveSkillScore(active.id, evaluation.score);
       return;
     }
@@ -2966,7 +2986,7 @@ function App() {
             <div className="practice-card">
               <div className="task-label">YOUR TASK</div>
               <h2>{active.task}</h2>
-              <div className="prompt-box">{active.id === 'interactive-speaking' ? `Interactive Speaking · Question ${interactiveTurnIndex + 1} of 6` : active.id === 'interactive-writing' && interactiveWritingStage === 1 ? active.followUpPrompt : active.prompt}</div>
+              <div className="prompt-box">{active.id === 'interactive-speaking' ? `Interactive Speaking · Question ${interactiveTurnIndex + 1} of 6` : active.id === 'interactive-writing' && interactiveWritingStage === 1 ? interactiveWritingFollowUpPrompt : active.prompt}</div>
               {(active.id === 'speak-photo' || active.id === 'write-photo') && active.imageUrl && (
                 <figure className="speaking-photo-figure">
                   <img src={active.imageUrl} alt={active.imageAlt || 'Photo for the speaking task'} loading="eager" />
@@ -3067,7 +3087,7 @@ function App() {
                 <div className="interactive-writing-set">
                   <div className="listening-stage-indicator">{interactiveWritingStage === 0 ? `First response · ${Math.floor(writingSeconds / 60)}:${String(writingSeconds % 60).padStart(2, '0')}` : `Follow-up response · ${Math.floor(writingFollowUpSeconds / 60)}:${String(writingFollowUpSeconds % 60).padStart(2, '0')}`}</div>
                   <textarea className="answer-box" value={answer} onChange={event => setAnswer(event.target.value)} placeholder={interactiveWritingStage === 0 ? 'Write your first response. Support your position with reasons.' : 'Extend your first response with a specific example and a further explanation.'} />
-                  {interactiveWritingStage === 0 ? <button className="primary-button" disabled={!answer.trim()} onClick={() => { setInteractiveWritingFirstAnswer(answer.trim()); setAnswer(''); setInteractiveWritingStage(1); }}>Continue to the follow-up</button> : <p className="hint">Your first response is saved. Submit both parts together for writing feedback.</p>}
+                  {interactiveWritingStage === 0 ? <button className="primary-button" disabled={!answer.trim() || busy} onClick={advanceInteractiveWriting}>{busy ? 'Preparing your follow-up…' : 'Continue to the follow-up'}</button> : <><div className="reading-passage"><strong>Your first response</strong><p>{interactiveWritingFirstAnswer}</p></div><p className="hint">Your first response remains visible. Submit both written responses together for writing feedback.</p></>}
                 </div>
               ) : active.id === 'interactive-reading' ? (
                 <div className="interactive-reading-set">
