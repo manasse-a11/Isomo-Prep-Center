@@ -30,3 +30,9 @@ export function buildInteractiveSpeakingSummary(evaluations) {
     feedback: `Four-turn conversation completed. Average practice score: ${score}/100. Individual response scores: ${evaluations.map((item, index) => `Turn ${index + 1}: ${item.score}/100`).join(' · ')}. Each response was assessed separately using the ISOMO speaking rubric; this is practice feedback, not an official DET score.\n\n${evaluations.map((item, index) => `Turn ${index + 1}: ${item.feedback}`).join('\n\n')}`,
   };
 }
+
+export function interactiveSpeakingFollowUp(nextTurn, evaluation, responses = []) {
+  if (!Number.isInteger(nextTurn) || nextTurn < 1 || nextTurn > 3) return '';
+  const generated = String(evaluation?.followUpQuestion || '').trim();
+  return generated ? generated.slice(0, 300) : interactiveSpeakingPrompt(nextTurn, responses);
+}

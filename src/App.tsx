@@ -1,7 +1,7 @@
 import { Fragment, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { api, auth, supabase } from './lib';
 import { recordCheckpointSkillAttempt, resetCheckpointSkillPhase } from './detCheckpointProgress';
-import { interactiveSpeakingPrompt, buildInteractiveSpeakingSummary } from './interactiveSpeaking.js';
+import { interactiveSpeakingPrompt, interactiveSpeakingFollowUp, buildInteractiveSpeakingSummary } from './interactiveSpeaking.js';
 import IsomoPhotoGallery from './IsomoPhotoGallery';
 const loadTeacherDashboard = () => import('./TeacherDashboard');
 const TeacherDashboard = lazy(loadTeacherDashboard);
@@ -116,6 +116,8 @@ type Result = {
   strengths?: string[];
   improvements?: string[];
   criteria?: Record<string, number>;
+  transcript?: string;
+  followUpQuestion?: string;
 };
 const skills: Skill[] = [
   {
@@ -1326,7 +1328,9 @@ function App() {
   const [listeningResponses, setListeningResponses] = useState<number[]>([]);
   const [interactiveTurnIndex, setInteractiveTurnIndex] = useState(0);
   const [interactiveResponses, setInteractiveResponses] = useState<string[]>(Array(4).fill(''));
-  const [interactiveAudioBlobs, setInteractiveAudioBlobs] = useState<Blob[]>([]);
+  const [interactivePrompts, setInteractivePrompts] = useState<string[]>([interactiveSpeakingPrompt(0), '', '', '']);
+  const [interactiveEvaluations, setInteractiveEvaluations] = useState<Result[]>([]);
+  const [interactiveHistory, setInteractiveHistory] = useState<{prompt:string;transcript:string}[]>([]);
   const [checked, setChecked] = useState<number[]>([]);
   const [result, setResult] = useState<Result | null>(null);
   const [busy, setBusy] = useState(false);
@@ -1871,7 +1875,9 @@ function App() {
     setListeningResponses(s.id === 'interactive-listening' ? Array(3).fill(-1) : []);
     setInteractiveTurnIndex(0);
     setInteractiveResponses(Array(4).fill(''));
-    setInteractiveAudioBlobs([]);
+    setInteractivePrompts([interactiveSpeakingPrompt(0), '', '', '']);
+    setInteractiveEvaluations([]);
+    setInteractiveHistory([]);
     setClozeAnswers(s.id === 'read-complete' ? (s.blankAnswers || []).map(() => '') : []);
     setChecked([]);
     setResult(null);
@@ -1925,7 +1931,7 @@ function App() {
     response: string,
     audioBase64?: string,
     mimeType?: string,
-    options: { manageBusy?: boolean; publishResult?: boolean } = {}
+    options: { manageBusy?: boolean; publishResult?: boolean; conversationTurn?: number; conversationHistory?: {prompt:string;transcript:string}[] } = {}
   ) => {
     const manageBusy = options.manageBusy !== false;
     const publishResult = options.publishResult !== false;
@@ -1937,7 +1943,7 @@ function App() {
       const responseResult = await fetch('/api/ai-assess', {
         method:'POST',
         headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.access_token},
-        body:JSON.stringify({kind,prompt,response,audio:audioBase64,mimeType}),
+        body:JSON.stringify({kind,prompt,response,audio:audioBase64,mimeType,conversationTurn:options.conversationTurn,conversationHistory:options.conversationHistory}),
       });
       const data = await responseResult.json().catch(()=>({}));
       if (!responseResult.ok) throw new Error(data.error || 'The response could not be assessed. Please retry.');
@@ -1950,71 +1956,84 @@ function App() {
       if (manageBusy) setBusy(false);
     }
   };
+  const assessInteractiveTurn = async (turn:number, prompt:string, response:string, audioBlob?:Blob) => {
+    if (audioBlob && audioBlob.size > 1900000) {
+      setNotice(`Response ${turn + 1} recording is too large. Please re-record it more briefly.`);
+      return null;
+    }
+    let base64 = '';
+    let mimeType = 'audio/webm';
+    if (audioBlob) {
+      try {
+        base64 = await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(String(reader.result).split(',')[1]);
+          reader.onerror = reject;
+          reader.readAsDataURL(audioBlob);
+        });
+        mimeType = audioBlob.type || mimeType;
+      } catch {
+        setNotice(`Response ${turn + 1} could not be prepared. Please retry.`);
+        return null;
+      }
+    }
+    return assess('speaking', prompt, response || 'Recorded spoken response', base64 || undefined, base64 ? mimeType : undefined, {
+      manageBusy: false,
+      publishResult: false,
+      conversationTurn: turn,
+      conversationHistory: interactiveHistory,
+    });
+  };
   const nextInteractiveSpeakingTurn = async () => {
-    if (!active || active.id !== 'interactive-speaking' || (!answer.trim() && !audioUrl)) return;
+    if (busy || !active || active.id !== 'interactive-speaking' || (!answer.trim() && !audioUrl)) return;
     const turn = interactiveTurnIndex;
-    const nextResponses = interactiveResponses.slice();
-    nextResponses[turn] = answer.trim();
-    const nextBlobs = interactiveAudioBlobs.slice();
+    const response = answer.trim();
+    let audioBlob: Blob | undefined;
     if (audioUrl) {
-      try { nextBlobs[turn] = await (await fetch(audioUrl)).blob(); }
+      try { audioBlob = await (await fetch(audioUrl)).blob(); }
       catch { setNotice('The current recording could not be prepared. Please record this answer again.'); return; }
     }
+    const prompt = interactivePrompts[turn] || interactiveSpeakingPrompt(turn, interactiveResponses);
+    setBusy(true);
+    const evaluation = await assessInteractiveTurn(turn, prompt, response, audioBlob);
+    if (!evaluation) { setBusy(false); return; }
+    const transcript = String(evaluation.transcript || response || '').trim();
+    const nextResponses = interactiveResponses.slice();
+    nextResponses[turn] = transcript || response;
+    const nextEvaluations = [...interactiveEvaluations, evaluation];
+    const nextHistory = [...interactiveHistory, { prompt, transcript: transcript || '[Audio response could not be transcribed reliably]' }];
+    const nextPrompts = interactivePrompts.slice();
+    if (turn < 3) {
+      nextPrompts[turn + 1] = interactiveSpeakingFollowUp(turn + 1, evaluation, nextResponses);
+    }
     setInteractiveResponses(nextResponses);
-    setInteractiveAudioBlobs(nextBlobs);
+    setInteractiveEvaluations(nextEvaluations);
+    setInteractiveHistory(nextHistory);
+    setInteractivePrompts(nextPrompts);
     setAnswer('');
     if (audioUrl) URL.revokeObjectURL(audioUrl);
     setAudioUrl('');
     setSpeakingPrepSeconds(15);
     setSpeakingSeconds(35);
-    setInteractiveTurnIndex(value => Math.min(3, value + 1));
-    setNotice('Response saved for this practice conversation. Prepare for the next follow-up question.');
+    setInteractiveTurnIndex(turn + 1);
+    setBusy(false);
+    setNotice('Your response has been assessed. The next question now follows the ideas you shared.');
   };
   const finishInteractiveSpeaking = async () => {
     if (busy || !active || active.id !== 'interactive-speaking' || (!answer.trim() && !audioUrl)) return;
-    const responses = interactiveResponses.slice();
-    responses[interactiveTurnIndex] = answer.trim();
-    const recordings = interactiveAudioBlobs.slice();
+    const turn = interactiveTurnIndex;
+    const response = answer.trim();
+    let audioBlob: Blob | undefined;
     if (audioUrl) {
-      try { recordings[interactiveTurnIndex] = await (await fetch(audioUrl)).blob(); }
+      try { audioBlob = await (await fetch(audioUrl)).blob(); }
       catch { setNotice('The final recording could not be prepared. Please record this answer again.'); return; }
-    }
-    const completedTurns = responses.map((response, index) => ({ response, audio: recordings[index], prompt: interactiveSpeakingPrompt(index, responses) }));
-    if (completedTurns.some(turn => !turn.response && !turn.audio)) {
-      setNotice('Complete each of the four conversation responses before submitting.');
-      return;
     }
     setBusy(true);
     setResult(null);
-    const evaluations: Result[] = [];
-    for (const [index, turn] of completedTurns.entries()) {
-      let base64 = '';
-      let mimeType = 'audio/webm';
-      if (turn.audio) {
-        if (turn.audio.size > 1900000) {
-          setBusy(false);
-          setNotice(`Response ${index + 1} recording is too large. Please re-record it more briefly.`);
-          return;
-        }
-        try {
-          base64 = await new Promise<string>((resolve, reject) => {
-            const reader = new FileReader();
-            reader.onload = () => resolve(String(reader.result).split(',')[1]);
-            reader.onerror = reject;
-            reader.readAsDataURL(turn.audio as Blob);
-          });
-          mimeType = turn.audio.type || mimeType;
-        } catch {
-          setBusy(false);
-          setNotice(`Response ${index + 1} could not be prepared. Please retry.`);
-          return;
-        }
-      }
-      const evaluation = await assess('speaking', turn.prompt, turn.response || 'Recorded spoken response', base64 || undefined, base64 ? mimeType : undefined, { manageBusy: false, publishResult: false });
-      if (!evaluation) { setBusy(false); return; }
-      evaluations.push(evaluation);
-    }
-    const summary = buildInteractiveSpeakingSummary(evaluations);
+    const prompt = interactivePrompts[turn] || interactiveSpeakingPrompt(turn, interactiveResponses);
+    const evaluation = await assessInteractiveTurn(turn, prompt, response, audioBlob);
+    if (!evaluation) { setBusy(false); return; }
+    const summary = buildInteractiveSpeakingSummary([...interactiveEvaluations, evaluation]);
     setResult(summary);
     saveSkillScore(active.id, summary.score);
     if (audioUrl) URL.revokeObjectURL(audioUrl);
@@ -2769,7 +2788,7 @@ function App() {
             <div className="practice-card">
               <div className="task-label">YOUR TASK</div>
               <h2>{active.task}</h2>
-              <div className="prompt-box">{active.id === 'interactive-speaking' ? interactiveSpeakingPrompt(interactiveTurnIndex, interactiveResponses) : active.prompt}</div>
+              <div className="prompt-box">{active.id === 'interactive-speaking' ? (interactivePrompts[interactiveTurnIndex] || interactiveSpeakingPrompt(interactiveTurnIndex, interactiveResponses)) : active.prompt}</div>
 
               {active.id === 'interactive-speaking' ? (
                 <div className="interactive-speaking-session">
