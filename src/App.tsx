@@ -3047,7 +3047,6 @@ function App() {
               ) : active.id === 'interactive-writing' ? (
                 <div className="interactive-writing-set">
                   <div className="listening-stage-indicator">{interactiveWritingStage === 0 ? `First response · ${Math.floor(writingSeconds / 60)}:${String(writingSeconds % 60).padStart(2, '0')}` : `Follow-up response · ${Math.floor(writingFollowUpSeconds / 60)}:${String(writingFollowUpSeconds % 60).padStart(2, '0')}`}</div>
-                  <p><strong>{interactiveWritingStage === 0 ? active.prompt : active.followUpPrompt}</strong></p>
                   <textarea className="answer-box" value={answer} onChange={event => setAnswer(event.target.value)} placeholder={interactiveWritingStage === 0 ? 'Write your first response. Support your position with reasons.' : 'Extend your first response with a specific example and a further explanation.'} />
                   {interactiveWritingStage === 0 ? <button className="primary-button" disabled={!answer.trim()} onClick={() => { setInteractiveWritingFirstAnswer(answer.trim()); setAnswer(''); setInteractiveWritingStage(1); }}>Continue to the follow-up</button> : <p className="hint">Your first response is saved. Submit both parts together for writing feedback.</p>}
                 </div>
