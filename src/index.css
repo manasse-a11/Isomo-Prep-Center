@@ -4353,3 +4353,229 @@ html[data-theme="dark"] :is(.focus-panel,.note-box,.prompt-box,.home-community-n
   background: #35432a !important;
   color: #d9efb7 !important;
 }
+
+
+/* ISOMO global visual system — screenshot-aligned, layout and behaviour unchanged. */
+:root,
+html[data-theme="light"] {
+  --isomo-ink: #2d302d !important;
+  --isomo-deep: #292c29 !important;
+  --isomo-accent: #8bc53f !important;
+  --isomo-accent-soft: #eff6e4 !important;
+  --isomo-teal: #719f42 !important;
+  --isomo-clay: #d5a02b !important;
+  --isomo-gold: #d5a02b !important;
+  --isomo-muted: #737873 !important;
+  --isomo-paper: #f5f5f2 !important;
+  --isomo-surface: #ffffff !important;
+  --isomo-line: #e4e5e1 !important;
+  --app-bg: #f5f5f2 !important;
+  --app-surface: #ffffff !important;
+  --app-surface-raised: #ffffff !important;
+  --app-text: #2d302d !important;
+  --app-muted: #737873 !important;
+  --app-border: #e4e5e1 !important;
+  --app-teal: #719f42 !important;
+  --app-teal-soft: #eff6e4 !important;
+  --app-gold: #d5a02b !important;
+  --app-gold-soft: #fbf3df !important;
+  --app-blue: #548ca4 !important;
+  --app-green: #719f42 !important;
+  --ink: #2d302d !important;
+  --text: #2d302d !important;
+  --muted: #737873 !important;
+  --surface: #ffffff !important;
+  --panel: #ffffff !important;
+  --card: #ffffff !important;
+  --line: #e4e5e1 !important;
+  --border: #e4e5e1 !important;
+  --teal: #719f42 !important;
+  --primary: #8bc53f !important;
+  --gold: #d5a02b !important;
+  color-scheme: light;
+}
+html[data-theme="dark"] {
+  --isomo-ink: #f0f2ed !important;
+  --isomo-deep: #202420 !important;
+  --isomo-accent: #9bd34e !important;
+  --isomo-accent-soft: #35432a !important;
+  --isomo-teal: #a4d56b !important;
+  --isomo-clay: #e0b34f !important;
+  --isomo-gold: #e0b34f !important;
+  --isomo-muted: #b5bcb3 !important;
+  --isomo-paper: #202420 !important;
+  --isomo-surface: #292e29 !important;
+  --isomo-line: #424a40 !important;
+  --app-bg: #202420 !important;
+  --app-surface: #292e29 !important;
+  --app-surface-raised: #30372f !important;
+  --app-text: #f0f2ed !important;
+  --app-muted: #b5bcb3 !important;
+  --app-border: #424a40 !important;
+  --app-teal: #a4d56b !important;
+  --app-teal-soft: #35432a !important;
+  --app-gold: #e0b34f !important;
+  --app-gold-soft: #493d24 !important;
+  --app-blue: #91b9ca !important;
+  --app-green: #a4d56b !important;
+  --ink: #f0f2ed !important;
+  --text: #f0f2ed !important;
+  --muted: #b5bcb3 !important;
+  --surface: #292e29 !important;
+  --panel: #292e29 !important;
+  --card: #292e29 !important;
+  --line: #424a40 !important;
+  --border: #424a40 !important;
+  --teal: #a4d56b !important;
+  --primary: #9bd34e !important;
+  --gold: #e0b34f !important;
+  color-scheme: dark;
+}
+
+/* Consistent typography, including components with older local font declarations. */
+html, body, #root, .shell, .main, button, input, textarea, select, option,
+table, label, p, li, small, summary, .nav-item, .side-link {
+  font-family: 'DM Sans', sans-serif !important;
+}
+h1, h2, h3, h4, h5, h6,
+:is(.brand strong,.mobile-brand,.section-heading,.page-intro,.panel h3,
+.stat-value,.goal-number,.practice-head,.area-heading,.hero h1) {
+  font-family: 'Manrope', 'DM Sans', sans-serif !important;
+}
+
+/* Light mode follows the supplied reference: white navigation, warm-grey canvas,
+   charcoal feature panels and lime-green primary actions. */
+html[data-theme="light"] body,
+html[data-theme="light"] .shell,
+html[data-theme="light"] .main {
+  background: #f5f5f2 !important;
+  color: #2d302d !important;
+}
+html[data-theme="light"] .topbar {
+  background: #ffffff !important;
+  color: #2d302d !important;
+  border-color: #e4e5e1 !important;
+}
+html[data-theme="light"] .sidebar,
+html[data-theme="light"] .mobile-full-menu {
+  background: #ffffff !important;
+  color: #2d302d !important;
+  border-color: #e4e5e1 !important;
+}
+html[data-theme="light"] :is(.sidebar .brand,.sidebar .brand strong,.sidebar .brand span,
+.sidebar .side-label,.sidebar .nav-item,.sidebar .side-link,
+.mobile-full-menu .side-label,.mobile-full-menu .nav-item,
+.mobile-menu-user,.mobile-menu-user strong,.mobile-menu-settings,
+.mobile-full-menu-head,.mobile-menu-account>button) {
+  color: #343934 !important;
+}
+html[data-theme="light"] :is(.nav-item.selected,.mobile-full-menu .nav-item.selected) {
+  background: #eff6e4 !important;
+  color: #292c29 !important;
+  border-left-color: #8bc53f !important;
+}
+html[data-theme="light"] :is(.nav-item.selected svg,.mobile-full-menu .nav-item.selected svg) {
+  color: #659b2f !important;
+}
+html[data-theme="light"] :is(.mobile-full-menu-head,.mobile-menu-account) {
+  border-color: #e4e5e1 !important;
+}
+html[data-theme="light"] .mobile-full-menu :is(button,.mobile-menu-settings) {
+  border-color: #dfe4da !important;
+  color: #343934 !important;
+  background: #ffffff !important;
+}
+html[data-theme="light"] :is(.hero,.library-feature,.home-signature,.isomo-home-signature,
+.mock-live,.mock-intro,.det-mock-banner,.test-intro-banner) {
+  background: #2d302d !important;
+  color: #ffffff !important;
+}
+html[data-theme="light"] :is(.btn.primary,.submit-btn,.primary-button,.account-button.primary) {
+  background: #8bc53f !important;
+  border-color: #8bc53f !important;
+  color: #20251d !important;
+}
+html[data-theme="light"] :is(.panel,.stat-card,.skill-card,.practice-card,.result-card,
+.resource-card,.resource-strip,.entry-card,.lesson-pathway,.teacher-panel,
+.project-card,.dashboard-card,.ai-study-profile,.adaptive-marks-panel,.adaptive-plan-panel) {
+  background-color: #ffffff;
+  border-color: #e4e5e1 !important;
+  color: #2d302d;
+}
+html[data-theme="light"] :is(.skill-row,.option,.word-option,.answer-box,.teacher-input,
+input,textarea,select,.ai-chat-compose) {
+  background-color: #ffffff;
+  border-color: #e0e2dc !important;
+  color: #2d302d;
+}
+html[data-theme="light"] :is(.skill-icon.reading,.skill-icon.listening,.stat-icon.teal,
+.practice-icon,.audio-play,.lesson-steps span,.prompt-box,.focus-panel,.note-box,
+.home-community-note,.ai-chat-avatar) {
+  background: #eff6e4 !important;
+  color: #587c36 !important;
+}
+html[data-theme="light"] :is(.mini-track span,.mock-progress span,.result-track span,
+.skill-progress span,.progress-fill,.progress-bar>span) {
+  background: #8bc53f !important;
+}
+
+/* Dark mode uses charcoal surfaces and soft lime accents without white cards. */
+html[data-theme="dark"] body,
+html[data-theme="dark"] .shell,
+html[data-theme="dark"] .main {
+  background: #202420 !important;
+  color: #f0f2ed !important;
+}
+html[data-theme="dark"] :is(.topbar,.panel,.stat-card,.skill-card,.practice-card,
+.result-card,.resource-card,.resource-strip,.entry-card,.lesson-pathway,
+.teacher-panel,.project-card,.dashboard-card,.skill-row,.option,.word-option,
+.answer-box,.teacher-input,input,textarea,select,.ai-study-profile,
+.adaptive-marks-panel,.adaptive-plan-panel) {
+  background-color: #292e29 !important;
+  border-color: #424a40 !important;
+  color: #f0f2ed !important;
+}
+html[data-theme="dark"] :is(.sidebar,.mobile-full-menu) {
+  background: #202420 !important;
+  color: #f0f2ed !important;
+  border-color: #424a40 !important;
+}
+html[data-theme="dark"] :is(.sidebar .brand,.sidebar .brand strong,.sidebar .brand span,
+.sidebar .side-label,.sidebar .nav-item,.sidebar .side-link,
+.mobile-full-menu .side-label,.mobile-full-menu .nav-item,
+.mobile-menu-user,.mobile-menu-user strong,.mobile-menu-settings,
+.mobile-full-menu-head,.mobile-menu-account>button,h1,h2,h3,h4,h5,h6,strong,b,label) {
+  color: #f0f2ed !important;
+}
+html[data-theme="dark"] :is(.nav-item.selected,.mobile-full-menu .nav-item.selected) {
+  background: #35432a !important;
+  color: #e9f4dc !important;
+}
+html[data-theme="dark"] :is(.hero,.library-feature,.home-signature,.isomo-home-signature,
+.mock-live,.mock-intro,.det-mock-banner,.test-intro-banner) {
+  background: #171b17 !important;
+  color: #f0f2ed !important;
+}
+html[data-theme="dark"] :is(p,small,.stat-label,.stat-note,.page-intro p,.muted,.hint,
+.skill-meta span,.resource-kind,.task-label) {
+  color: #b5bcb3 !important;
+}
+html[data-theme="dark"] :is(.btn.primary,.submit-btn,.primary-button) {
+  background: #9bd34e !important;
+  border-color: #9bd34e !important;
+  color: #20251d !important;
+}
+html[data-theme="dark"] :is(.mini-track span,.mock-progress span,.result-track span,
+.skill-progress span,.progress-fill,.progress-bar>span) {
+  background: #9bd34e !important;
+}
+html[data-theme="dark"] :is(.focus-panel,.note-box,.prompt-box,.home-community-note,
+.skill-icon.reading,.skill-icon.listening,.stat-icon.teal,.practice-icon) {
+  background: #35432a !important;
+  color: #d9efb7 !important;
+}
+html[data-theme="dark"] .mobile-full-menu :is(button,.mobile-menu-settings) {
+  background: #292e29 !important;
+  border-color: #424a40 !important;
+  color: #f0f2ed !important;
+}
