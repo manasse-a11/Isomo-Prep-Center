@@ -151,9 +151,9 @@ const skills: Skill[] = [
     time: '20 sec / item',
     task: 'Complete the sentence with the best word.',
     prompt:
-      'Although the proposal was initially ___, the team revised it after receiving feedback.',
-    options: ['flawed', 'flaw', 'flawing', 'flawlessly'],
-    answer: 0,
+      'The proposal was initia___ accepted after the committee reviewed the evidence.',
+    expected: 'lly',
+    sample: 'Type only the missing letters to complete the unfinished word. Read the whole sentence for context.',
   },
   {
     id: 'read-complete',
@@ -230,8 +230,9 @@ const skills: Skill[] = [
     desc: 'Describe visible details precisely and develop a coherent response.',
     time: '1 min',
     task: 'Write a detailed description based only on the scene.',
-    prompt:
-      'Imagine a photograph showing three university students collaborating around a laptop in a bright library. One student is taking notes while another points to a chart on the screen.',
+    prompt: 'Write a description of the photograph below in one minute. Describe only details you can actually see.',
+    imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/ac/Students_planting_trees.jpg/960px-Students_planting_trees.jpg',
+    imageAlt: 'Students and their teacher planting a young tree together on school grounds.',
   },
   {
     id: 'interactive-writing',
@@ -2056,6 +2057,19 @@ function App() {
       saveSkillScore(active.id, score);
       return;
     }
+    if (active.id === 'fill-blanks') {
+      const expected = normalizeObjectiveText(active.expected || '');
+      const actual = normalizeObjectiveText(answer);
+      const score = expected && actual === expected ? 100 : 0;
+      setResult({
+        score,
+        feedback: score === 100 ? 'Correct. You completed the unfinished word accurately using the sentence context.' : 'The missing letters were not correct. Review the sentence meaning, word form and spelling, then try another item.',
+        strengths: score === 100 ? ['You completed the word accurately.'] : ['You attempted the unfinished word.'],
+        improvements: score === 100 ? ['Keep using the full sentence to confirm word form and meaning.'] : ['Read the whole sentence first, then use its grammar and meaning to identify the missing letters.'],
+      });
+      saveSkillScore(active.id, score);
+      return;
+    }
     if (active.id === 'listen-type') {
       const dictation = scoreDictation(answer, active.expected || '');
       setResult({
@@ -2802,7 +2816,7 @@ function App() {
               <div className="task-label">YOUR TASK</div>
               <h2>{active.task}</h2>
               <div className="prompt-box">{active.id === 'interactive-speaking' ? (interactivePrompts[interactiveTurnIndex] || interactiveSpeakingPrompt(interactiveTurnIndex, interactiveResponses)) : active.prompt}</div>
-              {active.id === 'speak-photo' && active.imageUrl && (
+              {(active.id === 'speak-photo' || active.id === 'write-photo') && active.imageUrl && (
                 <figure className="speaking-photo-figure">
                   <img src={active.imageUrl} alt={active.imageAlt || 'Photo for the speaking task'} loading="eager" />
                   <figcaption>Photo: Otuo-Akyampong Boakye · Wikimedia Commons · <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">CC BY-SA 4.0</a></figcaption>
@@ -2828,6 +2842,22 @@ function App() {
                     </div>
                   </div>
                   <div className="listening-stage-indicator">{interactiveTurnIndex} of 3 earlier responses completed</div>
+                </div>
+              ) : active.id === 'fill-blanks' ? (
+                <div className="cloze-answer-list" aria-label="Complete the unfinished word">
+                  <label className="cloze-answer-item">
+                    <span>Missing letters</span>
+                    <input
+                      className="teacher-input"
+                      type="text"
+                      autoComplete="off"
+                      spellCheck={false}
+                      value={answer}
+                      onChange={event => setAnswer(event.target.value)}
+                      placeholder="Type only the missing letters"
+                      aria-label="Missing letters"
+                    />
+                  </label>
                 </div>
               ) : active.id === 'read-complete' ? (
                 <div className="cloze-answer-list" aria-label="Missing words">
@@ -2959,14 +2989,14 @@ function App() {
                   )}
                 </>
               )}
-              {active.id === 'read-complete' && (
+              {(active.id === 'read-complete' || active.id === 'fill-blanks') && (
                 <p className="hint">
                   {active.sample || 'Identify the grammatical form and meaning of each missing word.'}
                 </p>
               )}
               <button
                 className="btn primary submit-btn"
-                disabled={busy || (active.id === 'interactive-speaking' ? (!answer.trim() && !audioUrl) : active.id === 'read-complete' ? clozeAnswers.length === 0 || clozeAnswers.some(value => !value.trim()) : active.id === 'interactive-listening' ? listeningStage < 3 || answer.trim().split(/\\s+/).filter(Boolean).length < 12 : active.area === 'Speaking' ? !hasSpeakingResponse(answer, audioUrl) : !answer.trim() && !checked.length)}
+                disabled={busy || (active.id === 'interactive-speaking' ? (!answer.trim() && !audioUrl) : active.id === 'fill-blanks' ? !answer.trim() : active.id === 'read-complete' ? clozeAnswers.length === 0 || clozeAnswers.some(value => !value.trim()) : active.id === 'interactive-listening' ? listeningStage < 3 || answer.trim().split(/\\s+/).filter(Boolean).length < 12 : active.area === 'Speaking' ? !hasSpeakingResponse(answer, audioUrl) : !answer.trim() && !checked.length)}
                 onClick={
                   active.id === 'interactive-speaking'
                     ? (interactiveTurnIndex < 3 ? nextInteractiveSpeakingTurn : finishInteractiveSpeaking)
@@ -3289,7 +3319,7 @@ function App() {
                   <>
                     <div className="overall-score">
                       <strong>{history[0].overall}</strong>
-                      <span>/ 160</span>
+                      <span>/ {String(history[0].scoringMethod || '').includes('percentage') ? 100 : 160}</span>
                       <p>
                         ISOMO practice average · not DET-calibrated ·{' '}
                         {new Date(history[0].date).toLocaleDateString()}
