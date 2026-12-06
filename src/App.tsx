@@ -294,6 +294,7 @@ const skills: Skill[] = [
       'Talk about a person who has positively influenced your education. What did you learn from this person, and how have you applied it?',
   },
 ];
+const speakingTimeLimit = (skillId?: string) => skillId === 'speaking-sample' ? 180 : skillId === 'interactive-speaking' ? 35 : 90;
 const resources = [
   {
     name: 'DET Official Handbook',
@@ -1342,7 +1343,7 @@ function App() {
   useEffect(() => {
     if (!active || active.area !== 'Speaking' || result) return;
     setSpeakingPrepSeconds(15);
-    setSpeakingSeconds(90);
+    setSpeakingSeconds(speakingTimeLimit(active?.id));
   }, [active?.id]);
   useEffect(() => {
     if (!active || active.area !== 'Speaking' || speakingPrepSeconds <= 0 || recording || result) return;
@@ -1861,7 +1862,7 @@ function App() {
     setAnswer('');
     setListenPlays(0);
     setSpeakingPrepSeconds(15);
-    setSpeakingSeconds(90);
+    setSpeakingSeconds(speakingTimeLimit(s.id));
     setListeningStage(0);
     setListeningResponses(s.id === 'interactive-listening' ? Array(3).fill(-1) : []);
     setClozeAnswers(s.id === 'read-complete' ? (s.blankAnswers || []).map(() => '') : []);
@@ -2025,7 +2026,7 @@ function App() {
   const startRecording = async () => {
     if (speakingPrepSeconds > 0) { setNotice('Please use the preparation time to organise your response before recording.'); return; }
     if (recording) return;
-    setSpeakingSeconds(90);
+    setSpeakingSeconds(speakingTimeLimit(active?.id));
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       const recorder = new MediaRecorder(stream);
@@ -2797,7 +2798,7 @@ function App() {
                         <span>{speakingPrepSeconds > 0 ? 'PREPARATION' : recording ? 'RECORDING TIME' : audioUrl ? 'RECORDING COMPLETE' : 'READY TO SPEAK'}</span>
                         <strong>{speakingPrepSeconds > 0 ? '00:' + String(speakingPrepSeconds).padStart(2, '0') : String(Math.floor(speakingSeconds / 60)).padStart(2, '0') + ':' + String(speakingSeconds % 60).padStart(2, '0')}</strong>
                       </div>
-                      <p className="hint">You have 15 seconds to plan, followed by up to 90 seconds to speak. Recording starts only when you press the microphone button. You can stop earlier.</p>
+                      <p className="hint">{`You have 15 seconds to plan, followed by up to ${speakingTimeLimit(active.id)} seconds to speak. Recording starts only when you press the microphone button. You can stop earlier.`}</p>
                       <div className="record-tools">
                       <button
                         className={'btn ' + (recording ? 'danger' : 'outline')}
