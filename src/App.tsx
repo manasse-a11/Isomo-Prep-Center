@@ -309,6 +309,7 @@ const skills: Skill[] = [
 ];
 const speakingTimeLimit = (skillId?: string) => skillId === 'speaking-sample' ? 180 : skillId === 'interactive-speaking' ? 35 : 90;
 const speakingPrepTimeLimit = (skillId?: string) => skillId === 'interactive-speaking' ? 0 : skillId === 'speaking-sample' ? 30 : ['speak-photo', 'read-speak'].includes(skillId || '') ? 20 : 15;
+const skillTimeLimit = (skillId?: string) => ({ 'fill-blanks': 20, 'read-complete': 180, 'listen-type': 60, 'interactive-reading': 480, 'write-photo': 60, 'writing-sample': 300 } as Record<string, number>)[skillId || ''] || 0;
 const resources = [
   {
     name: 'DET Official Handbook',
@@ -1357,6 +1358,7 @@ function App() {
   const [readSelectIndex, setReadSelectIndex] = useState(0);
   const [readSelectResponses, setReadSelectResponses] = useState<(boolean | null)[]>(Array(6).fill(null));
   const [readSelectSeconds, setReadSelectSeconds] = useState(5);
+  const [taskSeconds, setTaskSeconds] = useState(0);
   const [listeningResponses, setListeningResponses] = useState<number[]>([]);
   const [interactiveTurnIndex, setInteractiveTurnIndex] = useState(0);
   const [interactiveResponses, setInteractiveResponses] = useState<string[]>(Array(6).fill(''));
@@ -1392,6 +1394,11 @@ function App() {
     const timer = window.setInterval(() => setSpeakingPrepSeconds(value => Math.max(0, value - 1)), 1000);
     return () => window.clearInterval(timer);
   }, [active?.id, active?.area, speakingPrepSeconds, recording, result]);
+  useEffect(() => {
+    if (!active || result || taskSeconds <= 0 || !skillTimeLimit(active.id)) return;
+    const timer = window.setInterval(() => setTaskSeconds(value => Math.max(0, value - 1)), 1000);
+    return () => window.clearInterval(timer);
+  }, [active?.id, taskSeconds, result]);
   useEffect(() => {
     if (active?.id !== 'interactive-writing' || result || interactiveWritingStage !== 0 || interactiveWritingPrepSeconds <= 0) return;
     const timer = window.setInterval(() => setInteractiveWritingPrepSeconds(value => Math.max(0, value - 1)), 1000);
@@ -1959,6 +1966,7 @@ function App() {
     setReadSelectIndex(0);
     setReadSelectResponses(s.id === 'read-select' ? Array(6).fill(null) : []);
     setReadSelectSeconds(5);
+    setTaskSeconds(skillTimeLimit(s.id));
     setInteractiveTurnIndex(0);
     setInteractiveResponses(Array(6).fill(''));
     setInteractivePrompts([interactiveSpeakingPrompt(0), '', '', '', '', '']);
@@ -2993,6 +3001,8 @@ function App() {
             <div className="practice-card">
               <div className="task-label">YOUR TASK</div>
               <h2>{active.task}</h2>
+              {taskSeconds > 0 && <div className="listening-stage-indicator">Time remaining · {Math.floor(taskSeconds / 60)}:{String(taskSeconds % 60).padStart(2, '0')}</div>}
+              {taskSeconds === 0 && skillTimeLimit(active.id) > 0 && <p className="hint">Time is up. Submit the response you completed within the task time.</p>}
               <div className="prompt-box">{active.id === 'interactive-speaking' ? `Interactive Speaking · Question ${interactiveTurnIndex + 1} of 6` : active.id === 'interactive-writing' && interactiveWritingStage === 1 ? interactiveWritingFollowUpPrompt : active.prompt}</div>
               {(active.id === 'speak-photo' || active.id === 'write-photo') && active.imageUrl && (
                 <figure className="speaking-photo-figure">
