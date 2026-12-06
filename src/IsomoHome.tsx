@@ -43,7 +43,7 @@ export default function IsomoHome({
           <p>Your learning journey is built one thoughtful practice session at a time. Choose where you want to make progress today.</p>
           <div className="ih-welcome-actions">
             <button type="button" className="ih-button ih-button-primary" onClick={() => onNavigate('DET')}>Continue learning <span aria-hidden="true">→</span></button>
-            <button type="button" className="ih-button ih-button-quiet" onClick={() => onNavigate('Results')}>View progress</button>
+            <button type="button" className="ih-button ih-button-quiet" onClick={() => onNavigate('My dashboard')}>View progress</button>
           </div>
         </div>
         <div className="ih-welcome-mark" aria-hidden="true"><span>I</span><small>CURIOUS<br/>KIND<br/>ENGAGED</small></div>
