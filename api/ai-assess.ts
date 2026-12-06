@@ -84,7 +84,20 @@ export default async function handler(req:any,res:any){
    if(parsed)break;
    lastStatus=502;
   }
-  if(!parsed)return reply(res,503,{error:lastStatus===429?'The assessor is busy. Please retry in a moment.':'The response could not be assessed reliably. Your answer has not been marked; please retry.'});
+  if(!parsed){
+   const message=lastStatus===429
+    ? 'The assessor is busy. Please retry in a moment.'
+    : lastStatus===404
+     ? 'The configured Gemini assessment model was not found. Please check GEMINI_ASSESS_MODEL and GEMINI_MODEL in the main app deployment settings.'
+     : lastStatus===400
+      ? 'Gemini rejected the assessment request. Check the configured model and audio format, then retry.'
+      : lastStatus===401||lastStatus===403
+       ? 'Gemini rejected the assessment credentials. Please check the GEMINI_API_KEY in the main app deployment settings.'
+       : lastStatus===408||lastStatus===500||lastStatus===502||lastStatus===503||lastStatus===504
+        ? 'Gemini is temporarily unavailable. Your answer has not been marked; please retry shortly.'
+        : 'The response could not be assessed reliably. Your answer has not been marked; please retry.';
+   return reply(res,503,{error:message});
+  }
   const criteria:Record<string,number>={};
   for(const key of criteriaKeys){const value=Number(parsed.criteria?.[key]);if(!Number.isFinite(value)||value<0||value>5)return reply(res,502,{error:'The assessor returned an incomplete rubric. Your response has not been marked; please retry.'});criteria[key]=Math.round(value*2)/2;}
   const score=weightedScore(criteria,kind,hasAudio);
