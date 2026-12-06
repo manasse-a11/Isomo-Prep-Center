@@ -187,7 +187,7 @@ const skills: Skill[] = [
       { kind: 'Complete the Sentences', prompt: 'Many modern libraries provide services that go beyond', options: ['selling digital devices', 'lending books', 'replacing schools', 'charging for internet access'], answer: 1 },
       { kind: 'Complete the Sentences', prompt: 'Internet access and quiet study spaces are especially valuable for households that', options: ['already own several computers', 'have limited access to digital tools', 'prefer not to study', 'live near universities'], answer: 1 },
       { kind: 'Complete the Passage', prompt: 'The workshops mentioned in the passage help residents', options: ['develop practical digital skills', 'avoid using technology', 'replace library staff', 'publish academic journals'], answer: 0 },
-      { kind: 'Highlight the Answer', prompt: 'Which sentence explains why libraries remain relevant?', options: ['Community libraries are changing their role.', 'Some libraries also host workshops that help residents develop practical digital skills.', 'By adapting to local needs, libraries remain relevant while supporting lifelong learning.', 'Their continued value depends on understanding the communities they serve and responding to changing educational needs.'], answer: 2 },
+      { kind: 'Highlight the Answer', prompt: 'Select the sentence that explains how libraries remain relevant.', options: ['Community libraries are changing their role.', 'In addition to lending books, many now provide internet access, language classes and quiet study spaces.', 'These services are especially valuable in areas where households have limited access to digital tools.', 'Some libraries also host workshops that help residents develop practical digital skills.', 'By adapting to local needs, libraries remain relevant while supporting lifelong learning.', 'Their continued value depends on understanding the communities they serve and responding to changing educational needs.'], answer: 4 },
       { kind: 'Identify the Idea', prompt: 'What is the main idea of the passage?', options: ['Libraries are no longer useful in a digital society.', 'Libraries are adapting their services to meet changing community needs.', 'Libraries should focus only on lending books.', 'Digital workshops are more important than all other services.'], answer: 1 },
       { kind: 'Title the Passage', prompt: 'Choose the best title for the passage.', options: ['Why Libraries Are Disappearing', 'The Changing Role of Community Libraries', 'How to Build a Computer', 'The History of Printed Books'], answer: 1 },
     ],
@@ -3057,15 +3057,21 @@ function App() {
               ) : active.id === 'interactive-reading' ? (
                 <div className="interactive-reading-set">
                   <div className="listening-stage-indicator">{readingStage + 1} of 6 · {active.readingQuestions?.[readingStage]?.kind || 'Reading question'}</div>
-                  <div className="reading-passage"><p>{active.readingPassage}</p></div>
+                  {readingStage === 3 ? (
+                    <div className="reading-highlight-passage" aria-label="Select a sentence from the passage">
+                      {(active.readingQuestions?.[readingStage]?.options || []).map((sentence, index) => (
+                        <button key={sentence} className={'highlight-sentence ' + (readingResponses[readingStage] === index ? 'chosen' : '')} onClick={() => setReadingResponses(current => current.map((value, i) => i === readingStage ? index : value))}>{sentence}</button>
+                      ))}
+                    </div>
+                  ) : <div className="reading-passage"><p>{active.readingPassage}</p></div>}
                   <p><strong>{active.readingQuestions?.[readingStage]?.prompt}</strong></p>
-                  <div className="option-list">
+                  {readingStage !== 3 && <div className="option-list">
                     {(active.readingQuestions?.[readingStage]?.options || []).map((option, index) => (
                       <button key={option} className={'option ' + (readingResponses[readingStage] === index ? 'chosen' : '')} onClick={() => setReadingResponses(current => current.map((value, i) => i === readingStage ? index : value))}>
                         <span>{String.fromCharCode(65 + index)}</span>{option}
                       </button>
                     ))}
-                  </div>
+                  </div>}
                   {readingStage < 5 && <button className="primary-button" disabled={readingResponses[readingStage] < 0} onClick={() => setReadingStage(stage => stage + 1)}>Continue</button>}
                 </div>
               ) : active.id === 'read-select' ? (
