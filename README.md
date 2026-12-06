@@ -1,4 +1,4 @@
-# ISOMO — Free Learning & Assessment Platform
+# ISOMO : Free Learning & Assessment Platform
 
 ISOMO is a free education platform for learners, teachers and institutions. It brings together English proficiency preparation, SAT preparation, classroom workflows, independent projects and learning progress tools in one application.
 
