@@ -2182,13 +2182,17 @@ function App() {
         r.onerror = reject;
         r.readAsDataURL(blob);
       });
-      await assess(
+      const evaluation = await assess(
         'speaking',
         active.prompt,
         'Recorded spoken response',
         base64,
-        blob.type
+        blob.type || 'audio/webm'
       );
+      if (evaluation) {
+        saveSkillScore(active.id, evaluation.score);
+        setNotice('Your photo description has been assessed and your practice result has been saved to your progress.');
+      }
     } catch {
       setNotice(
         'Could not process the recording. Please try again or type your response.'
