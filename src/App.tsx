@@ -111,7 +111,9 @@ type Skill = {
   blankAnswers?: string[];
   options?: string[];
   answer?: number;
-  listeningQuestions?: { prompt: string; options: string[]; answer: number }[];
+  listeningQuestions?: { prompt: string; options: string[]; answer: number; audioPrompt?: string }[];
+  readingPassage?: string;
+  readingQuestions?: { kind: string; prompt: string; options: string[]; answer: number }[];
 };
 type Result = {
   score: number;
@@ -177,15 +179,16 @@ const skills: Skill[] = [
     desc: 'Understand passages, locate evidence and infer the main idea.',
     time: '7–8 min / set',
     task: 'Read, interpret and select the best answer.',
-    prompt:
-      'Community libraries are changing their role. In addition to lending books, many now provide internet access, language classes and quiet study spaces. These services are especially valuable in areas where households have limited access to digital tools. By adapting to local needs, libraries remain relevant while supporting lifelong learning.',
-    options: [
-      'Libraries are becoming less useful because people use the internet.',
-      'Libraries are expanding services to meet educational and digital needs.',
-      'Libraries should stop lending printed books.',
-      'Language classes are the only important library service.',
+    prompt: 'Read the passage and complete all six questions. Each question tests a different reading-comprehension skill.',
+    readingPassage: 'Community libraries are changing their role. In addition to lending books, many now provide internet access, language classes and quiet study spaces. These services are especially valuable in areas where households have limited access to digital tools. Some libraries also host workshops that help residents develop practical digital skills. By adapting to local needs, libraries remain relevant while supporting lifelong learning. Their continued value depends on understanding the communities they serve and responding to changing educational needs.',
+    readingQuestions: [
+      { kind: 'Complete the Sentences', prompt: 'Many modern libraries provide services that go beyond', options: ['selling digital devices', 'lending books', 'replacing schools', 'charging for internet access'], answer: 1 },
+      { kind: 'Complete the Sentences', prompt: 'Internet access and quiet study spaces are especially valuable for households that', options: ['already own several computers', 'have limited access to digital tools', 'prefer not to study', 'live near universities'], answer: 1 },
+      { kind: 'Complete the Passage', prompt: 'The workshops mentioned in the passage help residents', options: ['develop practical digital skills', 'avoid using technology', 'replace library staff', 'publish academic journals'], answer: 0 },
+      { kind: 'Highlight the Answer', prompt: 'Which sentence explains why libraries remain relevant?', options: ['Community libraries are changing their role.', 'Some libraries also host workshops that help residents develop practical digital skills.', 'By adapting to local needs, libraries remain relevant while supporting lifelong learning.', 'Their continued value depends on understanding the communities they serve and responding to changing educational needs.'], answer: 2 },
+      { kind: 'Identify the Idea', prompt: 'What is the main idea of the passage?', options: ['Libraries are no longer useful in a digital society.', 'Libraries are adapting their services to meet changing community needs.', 'Libraries should focus only on lending books.', 'Digital workshops are more important than all other services.'], answer: 1 },
+      { kind: 'Title the Passage', prompt: 'Choose the best title for the passage.', options: ['Why Libraries Are Disappearing', 'The Changing Role of Community Libraries', 'How to Build a Computer', 'The History of Printed Books'], answer: 1 },
     ],
-    answer: 1,
   },
   {
     id: 'listen-type',
@@ -1333,6 +1336,8 @@ function App() {
   const [clozeAnswers, setClozeAnswers] = useState<string[]>([]);
   const [listenPlays, setListenPlays] = useState(0);
   const [listeningStage, setListeningStage] = useState(0);
+  const [readingStage, setReadingStage] = useState(0);
+  const [readingResponses, setReadingResponses] = useState<number[]>(Array(6).fill(-1));
   const [listeningResponses, setListeningResponses] = useState<number[]>([]);
   const [interactiveTurnIndex, setInteractiveTurnIndex] = useState(0);
   const [interactiveResponses, setInteractiveResponses] = useState<string[]>(Array(6).fill(''));
@@ -1881,9 +1886,11 @@ function App() {
     setSpeakingSeconds(speakingTimeLimit(s.id));
     setListeningStage(0);
     setListeningResponses(s.id === 'interactive-listening' ? Array(3).fill(-1) : []);
+    setReadingStage(0);
+    setReadingResponses(s.id === 'interactive-reading' ? Array(6).fill(-1) : []);
     setInteractiveTurnIndex(0);
-    setInteractiveResponses(Array(4).fill(''));
-    setInteractivePrompts([interactiveSpeakingPrompt(0), '', '', '']);
+    setInteractiveResponses(Array(6).fill(''));
+    setInteractivePrompts([interactiveSpeakingPrompt(0), '', '', '', '', '']);
     setInteractiveEvaluations([]);
     setInteractiveHistory([]);
     setClozeAnswers(s.id === 'read-complete' ? (s.blankAnswers || []).map(() => '') : []);
@@ -2050,6 +2057,14 @@ function App() {
   };
   const submitSkill = async () => {
     if (!active) return;
+    if (active.id === 'interactive-reading') {
+      const questions = active.readingQuestions || [];
+      const correct = questions.filter((question, index) => readingResponses[index] === question.answer).length;
+      const score = questions.length ? Math.round(correct / questions.length * 100) : 0;
+      setResult({ score, feedback: `${correct} of ${questions.length} reading questions correct across ${Array.from(new Set(questions.map(question => question.kind))).length} task formats. Review the passage and the evidence for each answer. This is an ISOMO practice score, not an official DET score.`, strengths: correct ? [`You answered ${correct} reading question(s) accurately.`] : ['You completed the reading set.'], improvements: ['Return to the passage to locate direct evidence before choosing.', 'Distinguish the main idea from supporting details and examples.'] });
+      saveSkillScore(active.id, score);
+      return;
+    }
     if (active.id === 'interactive-listening') {
       const questions = active.listeningQuestions || [];
       const correct = questions.filter((question, index) => listeningResponses[index] === question.answer).length;
@@ -2101,7 +2116,6 @@ function App() {
       [
         'read-select',
         'fill-blanks',
-        'interactive-reading',
         'interactive-listening',
         'read-complete',
         'listen-type',
@@ -2918,6 +2932,20 @@ function App() {
                     </>
                   )}
                 </div>
+              ) : active.id === 'interactive-reading' ? (
+                <div className="interactive-reading-set">
+                  <div className="listening-stage-indicator">{readingStage + 1} of 6 · {active.readingQuestions?.[readingStage]?.kind || 'Reading question'}</div>
+                  <div className="reading-passage"><p>{active.readingPassage}</p></div>
+                  <p><strong>{active.readingQuestions?.[readingStage]?.prompt}</strong></p>
+                  <div className="option-list">
+                    {(active.readingQuestions?.[readingStage]?.options || []).map((option, index) => (
+                      <button key={option} className={'option ' + (readingResponses[readingStage] === index ? 'chosen' : '')} onClick={() => setReadingResponses(current => current.map((value, i) => i === readingStage ? index : value))}>
+                        <span>{String.fromCharCode(65 + index)}</span>{option}
+                      </button>
+                    ))}
+                  </div>
+                  {readingStage < 5 && <button className="primary-button" disabled={readingResponses[readingStage] < 0} onClick={() => setReadingStage(stage => stage + 1)}>Continue</button>}
+                </div>
               ) : active.id === 'read-select' ? (
                 <div className="word-grid">
                   {active.options?.map((o, i) => (
@@ -3010,7 +3038,7 @@ function App() {
               )}
               <button
                 className="btn primary submit-btn"
-                disabled={busy || (active.id === 'interactive-speaking' ? !audioUrl : active.id === 'fill-blanks' ? !answer.trim() : active.id === 'read-complete' ? clozeAnswers.length === 0 || clozeAnswers.some(value => !value.trim()) : active.id === 'interactive-listening' ? listeningStage < 3 || answer.trim().split(/\\s+/).filter(Boolean).length < 12 : active.area === 'Speaking' ? !audioUrl : !answer.trim() && !checked.length)}
+                disabled={busy || (active.id === 'interactive-speaking' ? !audioUrl : active.id === 'interactive-reading' ? readingStage < 5 || readingResponses[5] < 0 : active.id === 'fill-blanks' ? !answer.trim() : active.id === 'read-complete' ? clozeAnswers.length === 0 || clozeAnswers.some(value => !value.trim()) : active.id === 'interactive-listening' ? listeningStage < 3 || answer.trim().split(/\\s+/).filter(Boolean).length < 12 : active.area === 'Speaking' ? !audioUrl : !answer.trim() && !checked.length)}
                 onClick={
                   active.id === 'interactive-speaking'
                     ? (interactiveTurnIndex < 5 ? nextInteractiveSpeakingTurn : finishInteractiveSpeaking)
