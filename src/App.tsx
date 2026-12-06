@@ -3002,7 +3002,7 @@ function App() {
               <div className="task-label">YOUR TASK</div>
               <h2>{active.task}</h2>
               {taskSeconds > 0 && <div className="listening-stage-indicator">Time remaining · {Math.floor(taskSeconds / 60)}:{String(taskSeconds % 60).padStart(2, '0')}</div>}
-              {taskSeconds === 0 && skillTimeLimit(active.id) > 0 && <p className="hint">Time is up. Submit the response you completed within the task time.</p>}
+              {taskSeconds === 0 && skillTimeLimit(active.id) > 0 && <p className="hint">The practice timer has ended. You can still submit, but this response is now outside the suggested task time.</p>}
               <div className="prompt-box">{active.id === 'interactive-speaking' ? `Interactive Speaking · Question ${interactiveTurnIndex + 1} of 6` : active.id === 'interactive-writing' && interactiveWritingStage === 1 ? interactiveWritingFollowUpPrompt : active.prompt}</div>
               {(active.id === 'speak-photo' || active.id === 'write-photo') && active.imageUrl && (
                 <figure className="speaking-photo-figure">
