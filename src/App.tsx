@@ -2486,9 +2486,17 @@ function App() {
         const next = [...items];
         const nextArea = next[mockIndex + 1].area;
         const used = new Set(next.slice(0, mockIndex + 1).map((x: any) => x.id || x.q));
-        const candidates = allMockItems.filter((x: any) =>
-          x.area === nextArea && x.difficulty === nextDifficulty && !used.has(x.id || x.q)
+        const areaPool = allMockItems.filter((x: any) =>
+          x.area === nextArea && !used.has(x.id || x.q)
         );
+        const exactDifficulty = areaPool.filter((x: any) => x.difficulty === nextDifficulty);
+        const nearestDifficulty = areaPool.length
+          ? Math.min(...areaPool.map((x: any) => Math.abs(Number(x.difficulty || 2) - nextDifficulty)))
+          : Infinity;
+        const fallbackPool = areaPool.filter((x: any) =>
+          Math.abs(Number(x.difficulty || 2) - nextDifficulty) === nearestDifficulty
+        );
+        const candidates = exactDifficulty.length ? exactDifficulty : fallbackPool;
         if (candidates.length) next[mockIndex + 1] = candidates[Math.floor(Math.random() * candidates.length)];
         return next;
       });
