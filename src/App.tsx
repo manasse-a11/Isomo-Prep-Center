@@ -2,6 +2,7 @@ import { Fragment, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { api, auth, supabase } from './lib';
 import { recordCheckpointSkillAttempt, resetCheckpointSkillPhase } from './detCheckpointProgress';
 import { interactiveSpeakingPrompt, interactiveSpeakingFollowUp, buildInteractiveSpeakingSummary } from './interactiveSpeaking.js';
+import { buildAdaptiveMockBank } from './detMockBank.js';
 import IsomoPhotoGallery from './IsomoPhotoGallery';
 const loadTeacherDashboard = () => import('./TeacherDashboard');
 const TeacherDashboard = lazy(loadTeacherDashboard);
@@ -1120,61 +1121,7 @@ const bankTopics = [
   "community radio and civic information",
   "the relationship between art and science"
 ];
-const expandedMockBank = Array.from({ length: 200 }, (_, i) => {
-  const topic = bankTopics[i % bankTopics.length];
-  const difficulty = 1 + (Math.floor(i / 40) % 5);
-  const variant = Math.floor(i / 50);
-  if (variant === 0) {
-    return {
-      id: 'bank-reading-' + i,
-      type: 'Interactive Reading',
-      area: 'Reading',
-      difficulty,
-      q: 'A short research summary examines ' + topic + '. Which conclusion is most reasonable?',
-      opts: [
-        'The topic can be understood by considering evidence, context and possible trade-offs.',
-        'The topic has no relationship to people or communities.',
-        'One example proves that every situation has the same outcome.',
-        'Further evidence is never useful when discussing this topic.',
-      ],
-      a: 0,
-      seconds: 75,
-    };
-  }
-  if (variant === 1) {
-    const audio = 'Researchers examining ' + topic + ' emphasised the importance of reliable evidence, careful planning, and cooperation among local communities.';
-    return {
-      id: 'bank-listening-' + i,
-      type: 'Listen and Type',
-      area: 'Listening',
-      difficulty,
-      q: 'Listen carefully and type the sentence exactly as you hear it.',
-      audio,
-      expected: audio.toLowerCase(),
-      seconds: 75,
-    };
-  }
-  if (variant === 2) {
-    return {
-      id: 'bank-writing-' + i,
-      type: 'Writing Sample',
-      area: 'Writing',
-      difficulty,
-      q: 'Explain why ' + topic + ' matters. Develop a clear position, support it with a relevant example, and consider one possible limitation or alternative perspective.',
-      open: true,
-      seconds: 150,
-    };
-  }
-  return {
-    id: 'bank-speaking-' + i,
-    type: 'Speaking Sample',
-    area: 'Speaking',
-    difficulty,
-    q: 'Speak about ' + topic + '. Explain the issue, give a specific example, and describe what you think should happen next.',
-    open: true,
-    seconds: 120,
-  };
-});
+const expandedMockBank = buildAdaptiveMockBank(bankTopics, 200);
 const allMockItems = [...mockItems, ...expandedMockBank];
 const shufflePracticeItems = <T,>(items:T[]) => { const copy=[...items]; for(let i=copy.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[copy[i],copy[j]]=[copy[j],copy[i]];} return copy; };
 
@@ -1374,6 +1321,8 @@ function App() {
   const [mockAnswer, setMockAnswer] = useState('');
   const [mockSelected, setMockSelected] = useState<number[]>([]);
   const [mockPromptPlayed, setMockPromptPlayed] = useState(false);
+  const [mockWritingStage, setMockWritingStage] = useState(0);
+  const [mockWritingFirstAnswer, setMockWritingFirstAnswer] = useState('');
   const [mockSeconds, setMockSeconds] = useState(45 * 60);
   const [mockScores, setMockScores] = useState<any[]>([]);
   const [difficulty, setDifficulty] = useState(2);
@@ -2379,7 +2328,11 @@ function App() {
     api.post('/api/activity', { activityType: 'test_started', details: stage }).catch(() => {});
     const balanced = ['Reading', 'Listening', 'Writing', 'Speaking'].flatMap(area => {
       const pool = shufflePracticeItems(allMockItems.filter(item => item.area === area));
-      return pool.slice(0, 5);
+      const requiredTypes = Array.from(new Set(pool.map(item => item.type)));
+      const required = requiredTypes.map(type => pool.find(item => item.type === type)).filter(Boolean);
+      const requiredIds = new Set(required.map(item => item.id || item.q));
+      const remaining = pool.filter(item => !requiredIds.has(item.id || item.q));
+      return [...required, ...remaining].slice(0, 5);
     });
     const mixedSession = shufflePracticeItems(balanced);
     setSessionItems(mixedSession);
@@ -2392,6 +2345,8 @@ function App() {
     setMockAnswer('');
     setMockSelected([]);
     setMockPromptPlayed(false);
+    setMockWritingStage(0);
+    setMockWritingFirstAnswer('');
     setAudioUrl('');
     setSpeakingPrepSeconds(0);
     setTab('Mock test');
@@ -2404,6 +2359,14 @@ function App() {
   const currentMock = sessionItems[mockIndex];
   const submitMock = async () => {
     if (!currentMock) return;
+    if (currentMock.type === 'Interactive Writing' && mockWritingStage === 0) {
+      if (!mockAnswer.trim()) { setNotice('Write your first response before continuing to the follow-up.'); return; }
+      setMockWritingFirstAnswer(mockAnswer.trim());
+      setMockAnswer('');
+      setMockWritingStage(1);
+      setNotice('Part 1 saved. Now develop your response using the follow-up prompt.');
+      return;
+    }
     if (currentMock.type === 'Interactive Speaking' && !mockPromptPlayed) { setNotice('Listen to the spoken question before recording your answer.'); return; }
     let score = 0;
     let responseForReport = '';
@@ -2435,10 +2398,16 @@ function App() {
         setAudioUrl('');
       } catch { setNotice('The speaking recording could not be submitted. Please record it again.'); return; }
     } else if (currentMock.open) {
-      const evaluation = await assess('writing', currentMock.q, mockAnswer);
+      const writingResponse = currentMock.type === 'Interactive Writing'
+        ? 'First response:\n' + mockWritingFirstAnswer + '\n\nFollow-up response:\n' + mockAnswer
+        : mockAnswer;
+      const writingPrompt = currentMock.type === 'Interactive Writing'
+        ? currentMock.q + '\n\nFollow-up: ' + (currentMock.followUpPrompt || 'Develop your first response with a specific example and explanation.')
+        : currentMock.q;
+      const evaluation = await assess('writing', writingPrompt, writingResponse);
       if (!evaluation) return;
       score = evaluation.score;
-      responseForReport = mockAnswer;
+      responseForReport = writingResponse;
       feedbackForReport = String(evaluation.feedback || '');
       criteriaForReport = evaluation.criteria;
     } else if (currentMock.type === 'Read and Select') {
@@ -2504,6 +2473,8 @@ function App() {
     setMockAnswer('');
     setMockSelected([]);
     setMockPromptPlayed(false);
+    setMockWritingStage(0);
+    setMockWritingFirstAnswer('');
     if (mockIndex >= sessionItems.length - 1) {
       setMockScores(updated);
       finishMock(updated);
@@ -3439,7 +3410,7 @@ function App() {
                   <span>{currentMock.area}</span>
                   <span>Difficulty {difficulty}/5</span>
                 </div>
-                <h2>{currentMock.type === 'Interactive Speaking' ? 'Listen to the question, then record your answer.' : currentMock.q}</h2>
+                <h2>{currentMock.type === 'Interactive Speaking' ? 'Listen to the question, then record your answer.' : currentMock.type === 'Interactive Writing' && mockWritingStage === 1 ? (currentMock.followUpPrompt || 'Develop your first response further with a specific example.') : currentMock.q}</h2>
                 {currentMock.imageUrl && <figure className="speaking-photo-figure"><img src={currentMock.imageUrl} alt={currentMock.imageAlt || 'Photograph for this DET-style task'} loading="eager" /><figcaption>Photo: Otuo-Akyampong Boakye · Wikimedia Commons · <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">CC BY-SA 4.0</a></figcaption></figure>}
                 {currentMock.source && (
                   <div className="question-source-note">
@@ -3501,7 +3472,7 @@ function App() {
                     className="answer-box mock-answer"
                     value={mockAnswer}
                     onChange={e => setMockAnswer(e.target.value)}
-                    placeholder={currentMock.type === 'Listen and Type' ? 'Type exactly what you hear…' : 'Develop your written response here…'}
+                    placeholder={currentMock.type === 'Listen and Type' ? 'Type exactly what you hear…' : currentMock.type === 'Interactive Writing' && mockWritingStage === 1 ? 'Develop your first response with a specific example…' : 'Develop your written response here…'}
                   />
                 )}
                 <div className="mock-footer">
