@@ -3613,7 +3613,7 @@ function App() {
             <div className="note-box">
               <strong>Understanding your results</strong>
               <p>
-                The official DET uses adaptive item selection, item-response theory for relevant item sets, structured partial-credit grading and specialised scoring models for open responses. ISOMO now uses a difficulty-aware item-response practice model, partial credit for objective responses and a consistent rubric for open responses. Its 10–160 estimate and uncertainty range are internal practice guidance only; the item bank and scoring model are not calibrated against Duolingo's secure test data and cannot produce an official or equivalent DET score.
+                The official DET uses computer-adaptive item selection and specialised scoring methods. ISOMO uses an adaptive-style practice flow that adjusts the next question's difficulty, plus a transparent 0–100 percentage average for scored practice responses. Its integrated figures are simple averages of the relevant skill practice scores; ISOMO does not use calibrated item-response parameters or Duolingo's scoring engine. These results are learning indicators only, not a DET score, prediction or equivalent. For an authentic estimated range, take the official free Duolingo Practice Test.
               </p>
             </div>
           </div>
