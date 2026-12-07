@@ -3,6 +3,7 @@ import { api, auth, supabase } from './lib';
 import { recordCheckpointSkillAttempt, resetCheckpointSkillPhase } from './detCheckpointProgress';
 import { interactiveSpeakingPrompt, interactiveSpeakingFollowUp, buildInteractiveSpeakingSummary } from './interactiveSpeaking.js';
 import { buildAdaptiveMockBank } from './detMockBank.js';
+import { interactiveWritingFollowUp } from './interactiveWriting.js';
 import IsomoPhotoGallery from './IsomoPhotoGallery';
 const loadTeacherDashboard = () => import('./TeacherDashboard');
 const TeacherDashboard = lazy(loadTeacherDashboard);
@@ -1323,6 +1324,7 @@ function App() {
   const [mockPromptPlayed, setMockPromptPlayed] = useState(false);
   const [mockWritingStage, setMockWritingStage] = useState(0);
   const [mockWritingFirstAnswer, setMockWritingFirstAnswer] = useState('');
+  const [mockWritingFollowUpPrompt, setMockWritingFollowUpPrompt] = useState('');
   const [mockSeconds, setMockSeconds] = useState(45 * 60);
   const [mockScores, setMockScores] = useState<any[]>([]);
   const [difficulty, setDifficulty] = useState(2);
@@ -2347,6 +2349,7 @@ function App() {
     setMockPromptPlayed(false);
     setMockWritingStage(0);
     setMockWritingFirstAnswer('');
+    setMockWritingFollowUpPrompt('');
     setAudioUrl('');
     setSpeakingPrepSeconds(0);
     setTab('Mock test');
@@ -2361,10 +2364,14 @@ function App() {
     if (!currentMock) return;
     if (currentMock.type === 'Interactive Writing' && mockWritingStage === 0) {
       if (!mockAnswer.trim()) { setNotice('Write your first response before continuing to the follow-up.'); return; }
-      setMockWritingFirstAnswer(mockAnswer.trim());
+      const firstResponse = mockAnswer.trim();
+      const followUpAssessment = await assess('writing', currentMock.q, firstResponse, undefined, undefined, { publishResult: false, generateFollowUp: true });
+      if (!followUpAssessment) return;
+      setMockWritingFirstAnswer(firstResponse);
       setMockAnswer('');
       setMockWritingStage(1);
-      setNotice('Part 1 saved. Now develop your response using the follow-up prompt.');
+      setMockWritingFollowUpPrompt(interactiveWritingFollowUp(followUpAssessment.followUpQuestion, currentMock.followUpPrompt));
+      setNotice('Part 1 has been reviewed. Your follow-up question is based on the ideas in your response.');
       return;
     }
     if (currentMock.type === 'Interactive Speaking' && !mockPromptPlayed) { setNotice('Listen to the spoken question before recording your answer.'); return; }
@@ -2402,7 +2409,7 @@ function App() {
         ? 'First response:\n' + mockWritingFirstAnswer + '\n\nFollow-up response:\n' + mockAnswer
         : mockAnswer;
       const writingPrompt = currentMock.type === 'Interactive Writing'
-        ? currentMock.q + '\n\nFollow-up: ' + (currentMock.followUpPrompt || 'Develop your first response with a specific example and explanation.')
+        ? currentMock.q + '\n\nFollow-up: ' + (mockWritingFollowUpPrompt || currentMock.followUpPrompt || 'Develop your first response with a specific example and explanation.')
         : currentMock.q;
       const evaluation = await assess('writing', writingPrompt, writingResponse);
       if (!evaluation) return;
@@ -2475,6 +2482,7 @@ function App() {
     setMockPromptPlayed(false);
     setMockWritingStage(0);
     setMockWritingFirstAnswer('');
+    setMockWritingFollowUpPrompt('');
     if (mockIndex >= sessionItems.length - 1) {
       setMockScores(updated);
       finishMock(updated);
@@ -3410,7 +3418,7 @@ function App() {
                   <span>{currentMock.area}</span>
                   <span>Difficulty {difficulty}/5</span>
                 </div>
-                <h2>{currentMock.type === 'Interactive Speaking' ? 'Listen to the question, then record your answer.' : currentMock.type === 'Interactive Writing' && mockWritingStage === 1 ? (currentMock.followUpPrompt || 'Develop your first response further with a specific example.') : currentMock.q}</h2>
+                <h2>{currentMock.type === 'Interactive Speaking' ? 'Listen to the question, then record your answer.' : currentMock.type === 'Interactive Writing' && mockWritingStage === 1 ? (mockWritingFollowUpPrompt || currentMock.followUpPrompt || 'Develop your first response further with a specific example.') : currentMock.q}</h2>
                 {currentMock.imageUrl && <figure className="speaking-photo-figure"><img src={currentMock.imageUrl} alt={currentMock.imageAlt || 'Photograph for this DET-style task'} loading="eager" /><figcaption>Photo: Otuo-Akyampong Boakye · Wikimedia Commons · <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">CC BY-SA 4.0</a></figcaption></figure>}
                 {currentMock.source && (
                   <div className="question-source-note">
