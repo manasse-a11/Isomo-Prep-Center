@@ -2,13 +2,14 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { buildDocumentPayload, buildTaskPayload, buildTaskProgress, isUuid } from "./dms-validation.mjs";
 import { fetchAllPages } from "./fetchAllPages.mjs";
+import { handleListenType, listenTypeAttempt } from './listenTypeApi.mjs';
 const cors = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
   "Content-Type": "application/json"
 };
-const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status, headers: cors });
+const json = (data: unknown, status = 200, headers: Record<string, string> = {}) => new Response(JSON.stringify(data), { status, headers: { ...cors, ...headers } });
 const fail = (message: string, status = 400) => json({ error: message }, status);
 const cohorts = ["Cohort I","Cohort II","Cohort III","Cohort IV","Cohort V","Cohort VI","Cohort VII","Isomo Circles","IRIS"];
 Deno.serve(async (req: Request) => {
@@ -386,6 +387,10 @@ Deno.serve(async (req: Request) => {
       if(error) throw error;
       return json({saved:true,count:words.length});
     }
+    if (((route === "/api/listen-type/question" || route === "/api/listen-type/history") && req.method === "GET")
+      || (route === "/api/listen-type/submit" && req.method === "POST")) {
+      return await handleListenType({ route, method: req.method, body, db: adminDb, user, secret: serviceKey, json, fail });
+    }
     if (route === "/api/progress" && req.method === "GET") {
       const { data, error } = await supabase.from("isomo_progress").select("progress").eq("id",user.id).maybeSingle();
       if (error) throw error;
@@ -526,7 +531,7 @@ Deno.serve(async (req: Request) => {
       const cohortMap=new Map(profiles.map(p=>[p.id,p.cohort]));
       const allowedIds=new Set(profiles.filter(p=>activeStudentIds.has(p.id) && (!selectedCohort || p.cohort===selectedCohort)).map(p=>p.id));
       const progress=allProgress.filter((p:any)=>allowedIds.has(p.id));
-      const activity=allActivity.filter((a:any)=>allowedIds.has(a.userId));
+      const activity=allActivity.filter((a:any)=>allowedIds.has(a.userId)).sort((a,b)=>b.createdAt-a.createdAt);
       const assessments=allAssessments.filter((a:any)=>allowedIds.has(a.userId));
       const members=allMembers.filter((m:any)=>allowedIds.has(m.userId));
       const students=new Map<string,any>();
@@ -536,10 +541,21 @@ Deno.serve(async (req: Request) => {
         const existing=students.get(p.id);
         students.set(p.id,{...(existing||{}),userId:p.id,name:existing?.name||"Student",average:vals.length?Math.round(vals.reduce((n:number,[,v]:any)=>n+v,0)/vals.length):0,skills:Object.fromEntries(vals),lastActive:p.updatedAt||existing?.lastActive||null,practiceCount:existing?.practiceCount||0,assessments:existing?.assessments||[],satQuest:(p.progress||{}).satQuest?.[p.id]||existing?.satQuest||null,satMaths:(p.progress||{}).satMaths?.[p.id]||existing?.satMaths||null});
       }
-      for(const a of activity){const s=students.get(a.userId)||{userId:a.userId,name:a.name||"Student",average:0,skills:{},lastActive:null,practiceCount:0,assessments:[]};s.practiceCount++;s.lastActive=Math.max(s.lastActive||0,a.createdAt||0);students.set(a.userId,s);}
+      for (const event of activity) {
+        const student = students.get(event.userId) || { userId: event.userId, name: event.name || "Student", average: 0, skills: {}, lastActive: null, practiceCount: 0, assessments: [] };
+        student.practiceCount++;
+        student.lastActive = Math.max(student.lastActive || 0, event.createdAt || 0);
+        const attempt = listenTypeAttempt(event);
+        if (attempt) {
+          student.listenTypeCount = (student.listenTypeCount || 0) + 1;
+          student.listenTypeAttempts ||= [];
+          if (student.listenTypeAttempts.length < 5) student.listenTypeAttempts.push(attempt);
+        }
+        students.set(event.userId, student);
+      }
       for(const a of assessments){const s=students.get(a.userId)||{userId:a.userId,name:a.name||"Student",average:0,skills:{},lastActive:null,practiceCount:0,assessments:[]};s.assessments.push({stage:a.stage,overall:a.overall,reading:a.reading,listening:a.listening,writing:a.writing,speaking:a.speaking,createdAt:a.createdAt,recommendations:a.recommendations||[]});s.lastActive=Math.max(s.lastActive||0,a.createdAt||0);students.set(a.userId,s);}
       const studentRows=Array.from(students.values()).map(s=>{s.assessments.sort((a:any,b:any)=>a.createdAt-b.createdAt);const low=Object.entries(s.skills).filter(([,v]:any)=>v<70).sort((a:any,b:any)=>a[1]-b[1]).map(([k,v])=>({skill:k,score:v}));const baseline=s.assessments.find((a:any)=>a.stage==="baseline");const latest=[...s.assessments].filter((a:any)=>["midline","endline"].includes(a.stage)).pop();return {...s,cohort:cohortMap.get(s.userId)||null,growth:baseline&&latest?latest.overall-baseline.overall:null,supportNeeds:low.slice(0,4)};}).sort((a,b)=>a.average-b.average);
-      return json({students:studentRows,activities:activity.sort((a,b)=>b.createdAt-a.createdAt).slice(0,100),assessments:assessments.sort((a,b)=>b.createdAt-a.createdAt).slice(0,100),classes,memberCount:members.length,activityCount:activity.length,cohort:selectedCohort||"All cohorts"});
+      return json({students:studentRows,activities:activity.slice(0,100),assessments:assessments.sort((a,b)=>b.createdAt-a.createdAt).slice(0,100),classes,memberCount:members.length,activityCount:activity.length,cohort:selectedCohort||"All cohorts"});
     }
     if (route === "/api/classes" && req.method === "POST") {
       if(!isTeacher) return fail("Teacher access denied.",403);
