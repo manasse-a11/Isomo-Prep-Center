@@ -5,7 +5,7 @@ import { interactiveSpeakingPrompt, interactiveSpeakingFollowUp, buildInteractiv
 import { buildAdaptiveMockBank } from './detMockBank.js';
 import { interactiveWritingFollowUp } from './interactiveWriting.js';
 import IsomoPhotoGallery from './IsomoPhotoGallery';
-import ListenSpeakPractice from './ListenSpeakPractice';
+import ListenTypePractice from './ListenTypePractice';
 const loadTeacherDashboard = () => import('./TeacherDashboard');
 const TeacherDashboard = lazy(loadTeacherDashboard);
 const loadStudentGrowthDashboard = () => import('./StudentGrowthDashboard');
@@ -199,12 +199,10 @@ const skills: Skill[] = [
     title: 'Listen and Type',
     area: 'Listening',
     icon: Headphones,
-    desc: 'Transcribe short passages of generated spoken English, including small grammatical words.',
+    desc: 'Listen to spoken English and practise transcribing it word for word.',
     time: '1 min / item',
-    task: 'Listen to the generated voice, then type exactly what you hear.',
-    prompt: 'Listen to the complete sentence. Type every word you hear in the same order. The transcript is hidden until you submit.',
-    audioPrompt: 'The research findings were presented at an international conference last week.',
-    expected: 'The research findings were presented at an international conference last week.',
+    task: 'Listen carefully to the audio and type everything you hear.',
+    prompt: '',
   },
   {
     id: 'interactive-listening',
@@ -299,16 +297,6 @@ const skills: Skill[] = [
       'Describe a skill you learned outside the classroom. How has it influenced the way you approach challenges?',
   },
   {
-    id: 'listen-speak',
-    title: 'Listen, Then Speak',
-    area: 'Speaking',
-    icon: Mic,
-    desc: 'Listen to a spoken question and respond aloud using your microphone.',
-    time: '45 sec / response',
-    task: 'Listen to the question, then record a clear spoken response.',
-    prompt: 'Listen to the question and respond naturally.',
-  },
-  {
     id: 'speaking-sample',
     title: 'Speaking Sample',
     area: 'Speaking',
@@ -322,7 +310,7 @@ const skills: Skill[] = [
 ];
 const speakingTimeLimit = (skillId?: string) => skillId === 'speaking-sample' ? 180 : skillId === 'interactive-speaking' ? 35 : 90;
 const speakingPrepTimeLimit = (skillId?: string) => skillId === 'interactive-speaking' ? 0 : skillId === 'speaking-sample' ? 30 : ['speak-photo', 'read-speak'].includes(skillId || '') ? 20 : 15;
-const skillTimeLimit = (skillId?: string) => ({ 'fill-blanks': 20, 'read-complete': 180, 'listen-type': 60, 'interactive-reading': 480, 'write-photo': 60, 'writing-sample': 300 } as Record<string, number>)[skillId || ''] || 0;
+const skillTimeLimit = (skillId?: string) => ({ 'fill-blanks': 20, 'read-complete': 180, 'interactive-reading': 480, 'write-photo': 60, 'writing-sample': 300 } as Record<string, number>)[skillId || ''] || 0;
 const resources = [
   {
     name: 'DET Official Handbook',
@@ -1148,22 +1136,6 @@ function normalizeObjectiveText(value: string) {
     .replace(/\s+/g, ' ')
     .trim();
 }
-function scoreDictation(response: string, expected: string) {
-  const actual = normalizeObjectiveText(response).split(' ').filter(Boolean);
-  const target = normalizeObjectiveText(expected).split(' ').filter(Boolean);
-  if (!target.length || !actual.length) return { score: 0, matched: 0, total: target.length };
-  const dp = Array.from({ length: target.length + 1 }, () => Array(actual.length + 1).fill(0));
-  for (let i = 1; i <= target.length; i++) {
-    for (let j = 1; j <= actual.length; j++) {
-      dp[i][j] = target[i - 1] === actual[j - 1]
-        ? dp[i - 1][j - 1] + 1
-        : Math.max(dp[i - 1][j], dp[i][j - 1]);
-    }
-  }
-  const matched = dp[target.length][actual.length];
-  return { score: Math.round((2 * matched / (target.length + actual.length)) * 100), matched, total: target.length };
-}
-
 function estimateObjective(answer: string, item: any) {
   if (item.a instanceof Array) {
     const chosen = [...new Set(answer.split(',').map(Number).filter(Number.isFinite))];
@@ -1300,7 +1272,6 @@ function App() {
   useEffect(() => { if (selectedLesson) selectedLessonRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }, [selectedLesson]);
   const [answer, setAnswer] = useState('');
   const [clozeAnswers, setClozeAnswers] = useState<string[]>([]);
-  const [listenPlays, setListenPlays] = useState(0);
   const [listeningStage, setListeningStage] = useState(0);
   const [listeningCompleteAnswers, setListeningCompleteAnswers] = useState<string[]>(Array(3).fill(''));
   const [listeningPlayed, setListeningPlayed] = useState<boolean[]>(Array(5).fill(false));
@@ -1879,15 +1850,15 @@ function App() {
     setAssessmentStage(stage);
     if (user) api.post('/api/journey', { stage }).catch(() => setNotice('Your learning stage could not be synced. Please refresh while signed in.'));
   };
-  const saveSkillScore = (skillId: string, score: number) => {
+  const saveSkillScore = (skillId: string, score: number, activityAlreadySaved = false) => {
     const area = skills.find(s => s.id === skillId)?.area || '';
     const checkpointUpdate = recordCheckpointSkillAttempt(progress, assessmentStage, skillId, skills.map(s => s.id));
     setProgress(p => {
       const next = { ...p, ...checkpointUpdate.progressPatch, [skillId]: Math.max(p[skillId] || 0, score), ...(area ? { _last_skill_area: area } : {}) };
-      api.post('/api/progress', { progress: next }).catch(() => setNotice('Your practice score is saved locally, but cloud sync needs another attempt.'));
+      if (!activityAlreadySaved) api.post('/api/progress', { progress: next }).catch(() => setNotice('Your practice score is saved locally, but cloud sync needs another attempt.'));
       return next;
     });
-    api.post('/api/activity', { activityType: 'skill_practice', skill: skillId, score }).catch(() => {});
+    if (!activityAlreadySaved) api.post('/api/activity', { activityType: 'skill_practice', skill: skillId, score }).catch(() => {});
     if (checkpointUpdate.nextJourneyStage) updateJourney(checkpointUpdate.nextJourneyStage);
   };
   const lessonForSkill: Record<string, string> = {
@@ -1895,7 +1866,6 @@ function App() {
     'fill-blanks': 'fill-blanks',
     'read-complete': 'read-complete',
     'interactive-reading': 'academic-reading',
-    'listen-type': 'listening',
     'interactive-listening': 'listening',
     'write-photo': 'photo-description',
     'interactive-writing': 'writing',
@@ -1904,12 +1874,10 @@ function App() {
     'read-speak': 'speaking',
     'interactive-speaking': 'speaking',
     'speaking-sample': 'speaking',
-    'listen-speak': 'speaking',
   };
   const openSkillPractice = (s: Skill) => {
     setActive(s);
     setAnswer('');
-    setListenPlays(0);
     setSpeakingPrepSeconds(speakingPrepTimeLimit(s.id));
     setSpeakingSeconds(speakingTimeLimit(s.id));
     setListeningStage(0);
@@ -1961,6 +1929,7 @@ function App() {
   const startSkill = (s: Skill) => {
     if (studentPreview) { setNotice('Student preview is read-only. Sign in with a student account to complete practice and save scores.'); return; }
     if (!user) { setNotice('Please sign in before starting your private baseline assessment and saving your progress.'); return; }
+    if (s.id === 'listen-type') { openSkillPractice(s); return; }
     if (['baseline','midline','endline'].includes(assessmentStage)) { beginMock(assessmentStage); return; }
     const requiredLessonId = lessonForSkill[s.id];
     if (requiredLessonId && !progress._lessons_studied?.[requiredLessonId]) {
@@ -2167,17 +2136,6 @@ function App() {
       saveSkillScore(active.id, score);
       return;
     }
-    if (active.id === 'listen-type') {
-      const dictation = scoreDictation(answer, active.expected || '');
-      setResult({
-        score: dictation.score,
-        feedback: `${dictation.matched} of ${dictation.total} words matched in the correct order. Compare your response with the transcript: ${active.expected}`,
-        strengths: dictation.matched ? [`You accurately captured ${dictation.matched} words.`] : ['You attempted the dictation.'],
-        improvements: dictation.score === 100 ? ['Maintain accuracy while listening at natural speed.'] : ['Listen for small grammar words, word endings and the exact order of the sentence.'],
-      });
-      saveSkillScore(active.id, dictation.score);
-      return;
-    }
     if (active.id === 'read-complete') {
       const expected = active.blankAnswers || [];
       const blankScores = expected.map((letters, index) => estimateObjective(clozeAnswers[index] || '', { expected: letters }));
@@ -2197,21 +2155,18 @@ function App() {
         'fill-blanks',
         'interactive-listening',
         'read-complete',
-        'listen-type',
       ].includes(active.id)
     ) {
       const score =
         active.id === 'read-select'
           ? estimateObjective(checked.join(','), { a: [0, 2, 4] })
-          : active.id === 'listen-type' || active.id === 'read-complete'
+          : active.id === 'read-complete'
             ? estimateObjective(answer, { expected: active.expected })
             : estimateObjective(answer, { a: active.answer });
       setResult({
         score,
         feedback:
-          active.id === 'listen-type'
-            ? (score === 100 ? 'Accurate transcription. Keep practising with varied sentence structures.' : 'Compare your entry with the transcript: ' + active.expected)
-            : active.id === 'read-complete'
+          active.id === 'read-complete'
               ? (score === 100 ? 'All missing words are correct.' : 'Correct missing words, in order: ' + active.expected)
               : score >= 80
                 ? 'Strong accuracy. Keep practising under strict time limits.'
@@ -2544,15 +2499,6 @@ function App() {
     const englishVoice = speechSynthesis.getVoices().find(voice => voice.lang.toLowerCase().startsWith('en'));
     if (englishVoice) u.voice = englishVoice;
     speechSynthesis.speak(u);
-  };
-  const playListenType = () => {
-    if (listenPlays >= 3 || !active?.audioPrompt) return;
-    if (!('speechSynthesis' in window)) {
-      setNotice('Audio playback is not supported by this browser. Try an up-to-date Chrome browser.');
-      return;
-    }
-    setListenPlays(count => count + 1);
-    speakText(active.audioPrompt, 0.92);
   };
   const navGroups = isTeacher
     ? [{ title: 'TEACHING SPACE', items: [['Teacher dashboard', GraduationCap], ['Cohort chat', MessageCircle], ['Projects', FolderKanban]] as const }]
@@ -2970,24 +2916,23 @@ function App() {
               </div>
               <div className="skill-cards">
                 {skills.filter(s=>s.area===area).sort((x,y)=>(Number(progress[x.id]||0)||0)-(Number(progress[y.id]||0)||0)).map(s=>(
-                  <SkillCard key={s.id} s={s} progress={progress[s.id]||0} onClick={()=>startSkill(s)}/>
+                  <SkillCard key={s.id} s={s} progress={progress[s.id]} onClick={()=>startSkill(s)}/>
                 ))}
               </div>
             </section>)}
           </div>
         )}
-        {!isTeacher && !guestMode && tab === 'Practice' && active?.id === 'listen-speak' && (
-          <ListenSpeakPractice
-            onExit={() => { setActive(null); setResult(null); go('Skill practice'); }}
-            onComplete={async (prompt, audioBase64, mimeType) => {
-              const evaluation = await assess('speaking', prompt, 'Recorded spoken response', audioBase64, mimeType);
-              if (!evaluation) throw new Error('Your response could not be assessed. Your recording is still available; please try again.');
-              saveSkillScore('listen-speak', evaluation.score);
-              return evaluation.score;
-            }}
-          />
+        {!isTeacher && !guestMode && tab === 'Practice' && active?.id === 'listen-type' && (
+          <div className="page narrow">
+            <button className="back-link" onClick={() => go('DET')}>← All skills</button>
+            <div className="practice-head">
+              <div className="practice-icon"><Headphones size={22} /></div>
+              <div><div className="eyebrow dark">LISTENING PRACTICE</div><h1>Listen and Type</h1></div>
+            </div>
+            <ListenTypePractice onComplete={attempt => saveSkillScore('listen-type', attempt.accuracy, true)} />
+          </div>
         )}
-        {!isTeacher && !guestMode && tab === 'Practice' && active && active.id !== 'listen-speak' && (
+        {!isTeacher && !guestMode && tab === 'Practice' && active && active.id !== 'listen-type' && (
           <div className="page narrow">
             <button className="back-link" onClick={() => go('Skill practice')}>
               ← All skills
@@ -3173,21 +3118,6 @@ function App() {
                     onChange={e => setAnswer(e.target.value)}
                     placeholder="Write your response here. Develop your ideas and use specific examples."
                   />}
-                  {active.area === 'Listening' &&
-                    ['listen-type', 'interactive-listening'].includes(active.id) && (
-                      <div className="listening-audio-tools">
-                        <button
-                          className="audio-play"
-                          disabled={active.id === 'listen-type' && listenPlays >= 3}
-                          onClick={() => active.id === 'listen-type' ? playListenType() : speakText(active.audioPrompt || '')}
-                        >
-                          <Volume2 size={17} /> {active.id === 'interactive-listening' ? 'Play conversation audio' : listenPlays === 0 ? 'Play sentence' : 'Play again'}
-                        </button>
-                        {active.id === 'listen-type' && (
-                          <span className="hint" aria-live="polite">{listenPlays} of 3 plays used</span>
-                        )}
-                      </div>
-                    )}
                   {active.area === 'Speaking' && active.id !== 'interactive-speaking' && (
                     <div className="speaking-session-tools">
                       <div className="speaking-timer-row">
@@ -3652,7 +3582,7 @@ function SkillCard({
   onClick,
 }: {
   s: Skill;
-  progress: number;
+  progress?: number;
   onClick: () => void;
 }) {
   return (
@@ -3668,9 +3598,9 @@ function SkillCard({
       <p>{s.desc}</p>
       <div className="skill-card-bottom">
         <div className="mini-track">
-          <span style={{ width: progress + '%' }} />
+          <span style={{ width: (progress ?? 0) + '%' }} />
         </div>
-        <small>{progress ? progress + '% best score' : 'Not attempted'}</small>
+        <small>{typeof progress === 'number' ? progress + '% best score' : 'Not attempted'}</small>
         <ArrowRight size={16} />
       </div>
     </button>

@@ -1,3 +1,4 @@
+import type { ListenTypeAttempt } from './ListenTypePractice';
 import { useEffect, useMemo, useState } from 'react';
 import { api } from './lib';
 import DocumentManagement from './DocumentManagement';
@@ -5,7 +6,7 @@ import { Users, Plus, RefreshCw, Download, ShieldCheck, Activity, Target, BookOp
 
 type Props = { user: any; progress: Record<string, number>; onViewAsStudent: () => void };
 const cohorts = ['Cohort I','Cohort II','Cohort III','Cohort IV','Cohort V','Cohort VI','Cohort VII','Isomo Circles','IRIS'];
-const label = (key: string) => key.replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+const label = (key: string) => key === 'listen-type' ? 'Listen and Type' : key.replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
 
 export default function TeacherDashboard({ user, onViewAsStudent }: Props) {
   const [overview, setOverview] = useState<any>(null);
@@ -161,7 +162,12 @@ export default function TeacherDashboard({ user, onViewAsStudent }: Props) {
       {!isAdmin && cohortFilter === 'All cohorts' ? <p>Select one cohort in the filter to view its learners separately.</p> : overview?.students?.length ? <div className="class-list">{overview.students.map((s: any) => <div className="class-row" key={s.userId}><div style={{flex:1,minWidth:0}}><strong>{s.name || 'Student'} · {s.cohort || 'Cohort not selected'}</strong><span>Practice average: {s.average}% · Activities: {s.practiceCount} · {s.assessments?.length || 0} milestone tests</span><div className="mini-track"><span style={{width:s.average+'%'}}/></div><div className="support-chips">{(s.supportNeeds || []).length ? s.supportNeeds.map((x: any) => <span key={x.skill}>{label(x.skill)} · {x.score}%</span>) : <span>No low-scoring skill flagged yet</span>}</div></div><div style={{textAlign:'right'}}><strong>{s.growth === null ? '—' : (s.growth > 0 ? '+' : '') + s.growth}</strong><span>Growth pts</span>{isAdmin&&<button className="btn outline" disabled={recordBusy} onClick={()=>openStudentEditor(s)}>Edit student data</button>}<button className="btn outline" onClick={() => setSelected(selected?.userId === s.userId ? null : s)}>{selected?.userId === s.userId ? 'Close' : 'Details'}</button></div></div>)}</div> : <p>{busy ? 'Loading student records…' : 'No student activity has been recorded yet.'}</p>}
       {selected && <div className="note-box"><strong>{selected.name} · individual support plan</strong><p>Cohort: {selected.cohort || 'Not selected'}</p><p>Skill scores: {Object.entries(selected.skills || {}).map(([k,v]) => label(k)+': '+v+'%').join(' · ') || 'No skill practice scores yet'}</p>
   <div style={{borderTop:'1px solid var(--line,#dce5e2)',paddingTop:12,marginTop:12}}>
-   <strong>SAT Quest · practice only</strong>
+   <strong>Listen and Type · practice only</strong>
+   <p>{selected.listenTypeCount || 0} completed attempts · Best accuracy {selected.skills?.['listen-type'] == null ? '—' : selected.skills['listen-type'] + '%'}</p>
+   {(selected.listenTypeAttempts || []).map((attempt: ListenTypeAttempt) => (
+     <small key={attempt.id} style={{display:'block'}}>{new Date(attempt.completedAt).toLocaleDateString()} · {attempt.level} · {attempt.questionId} · {attempt.accuracy}% accuracy</small>
+   ))}
+   <strong style={{display:'block',marginTop:12}}>SAT Quest · practice only</strong>
    <p>{selected.satQuest?.attempts||0} attempts · Best: {selected.satQuest?.best!=null?selected.satQuest.best+'%':'—'}</p>
    {(selected.satQuest?.history||[]).slice(0,3).map((a:any)=><small key={a.date} style={{display:'block'}}>{new Date(a.date).toLocaleDateString()} · {a.section} · {a.score}/{a.total} ({Math.round(a.score/Math.max(1,a.total)*100)}%)</small>)}
    <strong style={{display:'block',marginTop:12}}>SAT Maths mastery · practice only</strong>
