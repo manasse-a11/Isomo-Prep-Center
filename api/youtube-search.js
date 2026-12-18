@@ -1,5 +1,5 @@
 export default async function handler(req, res) {
-  res.setHeader('Cache-Control', 's-maxage=300, stale-while-revalidate=600');
+  res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'GET') {
     res.setHeader('Allow', 'GET');
     return res.status(405).json({ error: 'Method not allowed.' });
@@ -18,7 +18,7 @@ export default async function handler(req, res) {
       q,
       key: apiKey
     }).toString();
-    const response = await fetch(url);
+    const response = await fetch(url, { signal: AbortSignal.timeout(8_000) });
     const data = await response.json();
     if (!response.ok) {
       const message = data?.error?.message || 'YouTube could not complete the search.';
@@ -30,6 +30,7 @@ export default async function handler(req, res) {
       channelTitle: item.snippet.channelTitle,
       thumbnail: item.snippet.thumbnails?.medium?.url || item.snippet.thumbnails?.default?.url || ''
     }));
+    res.setHeader('Cache-Control', 'public, max-age=60, s-maxage=300, stale-while-revalidate=600');
     return res.status(200).json({ items });
   } catch {
     return res.status(502).json({ error: 'Could not reach YouTube. Please try again shortly.' });

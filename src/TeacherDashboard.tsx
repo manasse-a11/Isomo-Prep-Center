@@ -6,6 +6,10 @@ import DocumentManagement from './DocumentManagement';
 import { Users, Plus, RefreshCw, Download, ShieldCheck, Activity, Target, BookOpen, Trash2 } from 'lucide-react';
 
 type Props = { user: any; progress: Record<string, number>; onViewAsStudent: () => void };
+type AccountStatus = 'pending' | 'approved' | 'rejected' | 'archived' | 'suspended';
+type AccessAccount = { user_id: string; email: string; requested_role: 'student' | 'teacher'; status: AccountStatus; cohort: string | null; created_at: string; reviewed_at: string | null; reviewed_by: string | null };
+type AccessEvent = { event: string; status: string | null; actor_id: string | null; created_at: string };
+type AccessDecision = 'approved' | 'rejected' | 'archived' | 'suspended' | 'reinstated';
 const cohorts = ['Cohort I','Cohort II','Cohort III','Cohort IV','Cohort V','Cohort VI','Cohort VII','Isomo Circles','IRIS'];
 const label = (key: string) => key === 'listen-type' ? 'Listen and Type' : key.replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
 
@@ -14,7 +18,8 @@ export default function TeacherDashboard({ user, onViewAsStudent }: Props) {
   const [selected, setSelected] = useState<any>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
-  const [accessRequests, setAccessRequests] = useState<any[]>([]);
+  const [accessRequests, setAccessRequests] = useState<AccessAccount[]>([]);
+  const [accessHistory, setAccessHistory] = useState<{ userId: string; events: AccessEvent[] } | null>(null);
   const [requestedCohorts, setRequestedCohorts] = useState<Record<string,string>>({});
   const [editingRecord, setEditingRecord] = useState<any>(null);
   const [recordJson, setRecordJson] = useState('');
@@ -55,7 +60,44 @@ export default function TeacherDashboard({ user, onViewAsStudent }: Props) {
     finally { setBusy(false); }
   };
   const loadAccessRequests = async () => { try { const { data } = await api.get('/api/admin/access-requests'); const rows=data.requests || []; setAccessRequests(rows); setRequestedCohorts(Object.fromEntries(rows.map((r:any)=>[r.user_id,r.cohort||'']))); } catch { setMessage('The access approval list could not be loaded.'); } };
-  const reviewAccess = async (userId: string, decision: 'approved'|'rejected'|'archived') => { if (decision === 'archived' && !window.confirm('Move this student to Trash? They will disappear from the class dashboard, lose app access, and all their data will remain available if restored.')) return; const selectedCohort=requestedCohorts[userId]; if(decision==='approved'&&!cohorts.includes(selectedCohort)){setMessage('Select a cohort before approving this student.');return;} setBusy(true); try { await api.post('/api/admin/access-requests', { userId, decision, ...(decision==='approved'?{cohort:selectedCohort}:{}) }); setMessage(decision === 'archived' ? 'Student moved to Trash. Their records are preserved.' : decision === 'approved' ? 'Student approved into '+selectedCohort+'. Their previous records are available again.' : 'Access request rejected.'); await Promise.all([loadAccessRequests(),loadOverview()]); } catch (error:any) { setMessage(error?.message || 'The account could not be updated.'); } finally { setBusy(false); } };
+  const reviewAccess = async (account: AccessAccount, decision: AccessDecision) => {
+    if (decision === 'archived' && !window.confirm('Move this student to Trash? Their learning records will be retained.')) return;
+    const selectedCohort = requestedCohorts[account.user_id];
+    const assignCohort = account.requested_role === 'student' && decision === 'approved';
+    if (assignCohort && !cohorts.includes(selectedCohort)) {
+      setMessage('Select a cohort before approving this student.');
+      return;
+    }
+    setBusy(true);
+    try {
+      await api.post('/api/admin/access-requests', { userId: account.user_id, decision, ...(assignCohort ? { cohort: selectedCohort } : {}) });
+      setMessage({
+        archived: 'Student moved to Trash.',
+        approved: 'Account approved.',
+        rejected: 'Access request rejected.',
+        suspended: 'Account suspended.',
+        reinstated: 'Account reinstated.',
+      }[decision]);
+      setAccessHistory(null);
+      await Promise.all([loadAccessRequests(), loadOverview()]);
+    } catch (error: any) {
+      setMessage(error?.message || 'The account could not be updated.');
+    } finally {
+      setBusy(false);
+    }
+  };
+  const loadAccessHistory = async (userId: string) => {
+    setAccessHistory(null);
+    setBusy(true);
+    try {
+      const { data } = await api.get('/api/admin/access-history?userId=' + encodeURIComponent(userId));
+      setAccessHistory({ userId, events: data.events || [] });
+    } catch (error: any) {
+      setMessage(error?.message || 'Approval history could not be loaded.');
+    } finally {
+      setBusy(false);
+    }
+  };
   const permanentlyDeleteStudent = async (userId:string) => { if (!window.confirm('Permanently delete this student and their ISOMO records? This cannot be undone.')) return; setBusy(true); try { await api.post('/api/admin/access-requests',{userId,decision:'purged'}); setAccessRequests(rows=>rows.filter(r=>r.user_id!==userId)); setMessage('Student and their stored ISOMO records were permanently deleted.'); await loadOverview(); } catch(error:any) { setMessage(error?.message || 'The student could not be permanently deleted.'); } finally { setBusy(false); } };
   const emptyTrash = async () => { const trashed=accessRequests.filter((r:any)=>r.requested_role==='student'&&r.status==='archived'); if(!trashed.length)return; if(!window.confirm('Empty Trash permanently? This will delete '+trashed.length+' student account(s) and their saved ISOMO records. This cannot be undone.'))return; setBusy(true); let deleted=0; try { for(const r of trashed){ await api.post('/api/admin/access-requests',{userId:r.user_id,decision:'purged'}); deleted++; } setAccessRequests(rows=>rows.filter(r=>!trashed.some(t=>t.user_id===r.user_id))); setMessage('Trash emptied. '+deleted+' student account(s) and their stored records were permanently deleted.'); await loadOverview(); } catch(error:any) { setMessage(deleted+' student account(s) permanently deleted. The remaining items are still in Trash. '+(error?.message||'')); await loadAccessRequests(); } finally { setBusy(false); } };
   useEffect(() => { if (isTeacher && (isAdmin || cohortFilter !== 'All cohorts')) { loadOverview(); if (cohortFilter !== 'All cohorts') loadSubmissions(); else setSubmissions([]); } else { setOverview(null); setSubmissions([]); } if (isAdmin) loadAccessRequests(); }, [user?.userId, isAdmin, isTeacher, cohortFilter]);
@@ -138,7 +180,56 @@ export default function TeacherDashboard({ user, onViewAsStudent }: Props) {
       <a href="#teacher-submissions">Submissions</a><a href="#teacher-overview">Growth overview</a><a href="#teacher-activity">Activity</a><a href="#teacher-resources">Resources</a>
       {isAdmin&&<a href="#teacher-announcements">Announcements</a>}
     </nav>
-    {isAdmin && <section id="teacher-accounts" className="panel access-requests-panel"><div className="section-heading"><div><div className="eyebrow dark">ADMINISTRATOR CONTROL</div><h2>Student account management</h2><p>Remove a student from class to hide them from the dashboard and move their account into Trash. Restore them any time with all their data intact.</p></div><button className="btn outline" onClick={loadAccessRequests} disabled={busy}><RefreshCw size={14}/> Refresh</button></div><div className="access-actions" style={{margin:'12px 0 18px'}}><button className={showTrash?'btn outline':'btn primary'} onClick={()=>setShowTrash(false)}>Class accounts ({accessRequests.filter((r:any)=>r.requested_role==='student'&&r.status!=='archived').length})</button><button className={showTrash?'btn primary':'btn outline'} onClick={()=>setShowTrash(true)}><Trash2 size={14}/> Trash ({accessRequests.filter((r:any)=>r.requested_role==='student'&&r.status==='archived').length})</button>{showTrash && <button className="btn outline" disabled={busy||!accessRequests.some((r:any)=>r.requested_role==='student'&&r.status==='archived')} onClick={emptyTrash}><Trash2 size={14}/> Empty Trash</button>}</div>{(() => { const visible=accessRequests.filter((r:any)=>r.requested_role==='student'&&(showTrash?r.status==='archived':r.status!=='archived')); return visible.length===0 ? <p>{showTrash?'Trash is empty.':'No student accounts or access requests yet.'}</p> : <div className="access-request-list">{visible.map((r:any)=><div className="access-request-row" key={r.user_id}><div><strong>{r.email}</strong><span>STUDENT · Added {new Date(r.created_at).toLocaleDateString()}</span></div><span className={'access-status '+r.status}>{showTrash?'In Trash':r.status}</span>{!showTrash&&<label className="profile-field-label" style={{minWidth:160}}>Cohort<select className="teacher-input" value={requestedCohorts[r.user_id]||''} onChange={e=>setRequestedCohorts(p=>({...p,[r.user_id]:e.target.value}))}><option value="">Not selected</option>{cohorts.map(c=><option key={c} value={c}>{c}</option>)}</select></label>}<div className="access-actions">{showTrash ? <><button className="btn primary" disabled={busy} onClick={()=>reviewAccess(r.user_id,'approved')}>Restore to class</button><button className="btn outline" disabled={busy} onClick={()=>permanentlyDeleteStudent(r.user_id)}><Trash2 size={14}/> Delete permanently</button></> : r.status==='approved' ? <><button className="btn outline" disabled={busy} onClick={()=>reviewAccess(r.user_id,'approved')}>Save cohort</button><button className="btn outline" disabled={busy} onClick={()=>reviewAccess(r.user_id,'archived')}>Remove from class</button></> : <><button className="btn primary" disabled={busy} onClick={()=>reviewAccess(r.user_id,'approved')}>{r.status==='rejected'?'Approve & add':'Approve & add student'}</button>{r.status==='pending'&&<button className="btn outline" disabled={busy} onClick={()=>reviewAccess(r.user_id,'rejected')}>Reject</button>}</>}</div></div>)}</div>; })()}<p className="score-disclaimer">Students moved to Trash disappear from class lists, analytics, activity feeds and reports. Their learning progress, scores, submissions and activity remain saved until you permanently delete them. Empty Trash permanently deletes the accounts and associated app records.</p></section>}
+    {isAdmin && <section id="teacher-accounts" className="panel access-requests-panel">
+      <div className="section-heading">
+        <div><div className="eyebrow dark">ADMINISTRATOR CONTROL</div><h2>Account approvals</h2>
+          <p role="status">{accessRequests.filter(account => account.status === 'pending').length} applications awaiting review</p>
+        </div>
+        <button className="btn outline" onClick={loadAccessRequests} disabled={busy}><RefreshCw size={14}/> Refresh</button>
+      </div>
+      <div className="access-actions" style={{ margin: '12px 0 18px' }}>
+        <button className={showTrash ? 'btn outline' : 'btn primary'} onClick={() => setShowTrash(false)}>Accounts</button>
+        <button className={showTrash ? 'btn primary' : 'btn outline'} onClick={() => setShowTrash(true)}><Trash2 size={14}/> Trash</button>
+        {showTrash && <button className="btn outline" disabled={busy || !accessRequests.some(account => account.status === 'archived')} onClick={emptyTrash}>Empty Trash</button>}
+      </div>
+      <div className="access-request-list">
+        {accessRequests.filter(account => showTrash === (account.status === 'archived')).map(account => (
+          <div className="access-request-row" key={account.user_id}>
+            <div><strong>{account.email}</strong><span>{label(account.requested_role)} · Applied {new Date(account.created_at).toLocaleDateString()}</span>
+              {account.reviewed_at && <span>Last reviewed {new Date(account.reviewed_at).toLocaleString()}{account.reviewed_by ? ' by ' + account.reviewed_by : ' automatically'}</span>}
+            </div>
+            <span className={'access-status ' + account.status}>{showTrash ? 'In Trash' : account.status === 'pending' ? 'Pending approval' : account.status}</span>
+            {account.requested_role === 'student' && account.status !== 'suspended' && <label className="profile-field-label">Cohort
+              <select className="teacher-input" value={requestedCohorts[account.user_id] || ''} onChange={event => setRequestedCohorts(current => ({ ...current, [account.user_id]: event.target.value }))}>
+                <option value="">Not selected</option>{cohorts.map(group => <option key={group}>{group}</option>)}
+              </select>
+            </label>}
+            <div className="access-actions">
+              {account.status === 'archived' ? <>
+                <button className="btn primary" disabled={busy} onClick={() => reviewAccess(account, 'approved')}>Restore to class</button>
+                <button className="btn outline" disabled={busy} onClick={() => permanentlyDeleteStudent(account.user_id)}>Delete permanently</button>
+              </> : account.status === 'suspended' ?
+                <button className="btn primary" disabled={busy} onClick={() => reviewAccess(account, 'reinstated')}>Reinstate</button>
+              : account.status === 'approved' ? <>
+                {account.requested_role === 'student' && <>
+                  <button className="btn outline" disabled={busy} onClick={() => reviewAccess(account, 'approved')}>Save cohort</button>
+                  <button className="btn outline" disabled={busy} onClick={() => reviewAccess(account, 'archived')}>Move to Trash</button>
+                </>}
+                <button className="btn outline" disabled={busy} onClick={() => reviewAccess(account, 'suspended')}>Suspend</button>
+              </> : <>
+                <button className="btn primary" disabled={busy} onClick={() => reviewAccess(account, 'approved')}>Approve</button>
+                {account.status === 'pending' && <button className="btn outline" disabled={busy} onClick={() => reviewAccess(account, 'rejected')}>Reject</button>}
+              </>}
+              <button className="btn outline" disabled={busy} onClick={() => loadAccessHistory(account.user_id)}>Approval history</button>
+            </div>
+            {accessHistory?.userId === account.user_id && <div className="access-history" aria-live="polite">
+              {accessHistory.events.length ? <ul>{accessHistory.events.map((event, index) => <li key={index}>{label(event.event)}{event.status ? ' · ' + event.status : ''} · {new Date(event.created_at).toLocaleString()}{event.actor_id ? ' · ' + event.actor_id : ''}</li>)}</ul> : <p>No history has been recorded for this account.</p>}
+            </div>}
+          </div>
+        ))}
+        {!accessRequests.some(account => showTrash === (account.status === 'archived')) && <p>{showTrash ? 'Trash is empty.' : 'No accounts or applications yet.'}</p>}
+      </div>
+    </section>}
     <section id="teacher-submissions" className="panel teacher-panel submission-review-panel">
       <div className="panel-head"><div><div className="eyebrow dark">INDIVIDUAL SCHOLAR SUBMISSIONS</div><h3>45-minute practice evidence</h3><p>Submissions are private to the scholar and authorised teachers. Select one cohort to review its learners separately.</p></div><button className="btn outline" onClick={loadSubmissions} disabled={busy || cohortFilter === 'All cohorts'}><RefreshCw size={14}/> Refresh</button></div>
       {cohortFilter === 'All cohorts' ? <p>Select a specific cohort in the cohort filter to view its submissions.</p> : submissions.length ? <div className="submission-review-list">{submissions.map((s:any)=><article className="submission-review-item" key={s.id}>

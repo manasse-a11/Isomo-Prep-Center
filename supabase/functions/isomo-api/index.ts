@@ -1,10 +1,13 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { createClient } from "npm:@supabase/supabase-js@2";
+import { createClient } from "npm:@supabase/supabase-js@2.95.0";
 import { buildDocumentPayload, buildTaskPayload, buildTaskProgress, isUuid } from "./dms-validation.mjs";
 import { fetchAllPages } from "./fetchAllPages.mjs";
 import { handleListenType, listenTypeAttempt } from './listenTypeApi.mjs';
 import { handleInteractiveListening, listeningReport } from './interactiveListening.mjs';
+import { effectiveAccess, initialAccess, verifiedEmail } from "./accessPolicy.mjs";
+
 const cors = {
+  "Cache-Control": "private, no-store",
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
@@ -34,32 +37,66 @@ Deno.serve(async (req: Request) => {
   const body = req.method === "POST" ? await req.json().catch(() => ({})) : {};
   const now = Date.now();
   const configuredAdminEmail = String(Deno.env.get("ISOMO_ADMIN_EMAIL") || "manasse@icircles.rw").trim().toLowerCase();
-  const adminEmail = String(user.email || "").trim().toLowerCase() === configuredAdminEmail;
-  const hasAdminAccess = async () => {
-    if (adminEmail) return true;
+  const email = verifiedEmail(user);
+  if (!email) return fail("Verify your email before accessing ISOMO.", 403);
+  const adminEmail = email === configuredAdminEmail;
+  const columns = "requested_role,status,reviewed_by,email";
+  const findAccess = async () => {
     const { data, error } = await adminDb.from("isomo_access_requests")
-      .select("requested_role,status,reviewed_by").eq("user_id",user.id).maybeSingle();
+      .select(columns).eq("user_id", user.id).maybeSingle();
     if (error) throw error;
-    return data?.requested_role === "admin" && data?.status === "approved" && !!data?.reviewed_by;
+    return data;
+  };
+  const hasAdminAccess = async () => {
+    const row = await findAccess();
+    if (!row) return adminEmail;
+    if (row.status === "suspended" || row.status === "archived" || row.status === "rejected") return false;
+    return adminEmail || (row.requested_role === "admin" && row.status === "approved" && !!row.reviewed_by);
   };
   const ensureAccess = async () => {
-    const roleHint = url.searchParams.get("role");
-    const { data: existing, error: lookupError } = await adminDb.from("isomo_access_requests")
-      .select("requested_role,status,reviewed_at,reviewed_by").eq("user_id",user.id).maybeSingle();
-    if (lookupError) throw lookupError;
-    const role = adminEmail ? "admin" : roleHint === "teacher" ? "teacher" : roleHint === "student" ? "student" : existing?.requested_role && existing.requested_role !== "admin" ? existing.requested_role : (user.user_metadata?.requested_role === "teacher" ? "teacher" : "student");
-    // Every non-admin account, regardless of email domain or sign-in method, requires explicit administrator approval.
-    // Preserve an existing approval or rejection for the same requested role.
-    const status = role === "admin" ? "approved" : existing?.requested_role === role && existing?.status === "archived" ? "archived" : existing?.requested_role === role && existing?.status === "approved" && !!existing?.reviewed_by ? "approved" : existing?.requested_role === role && existing?.status === "rejected" ? "rejected" : "pending";
-    const row = {
-      user_id:user.id,email:String(user.email || "").toLowerCase(),requested_role:role,status,
-      updated_at:new Date().toISOString(),
-      reviewed_at:status === "approved" ? existing?.reviewed_at || new Date().toISOString() : null,
-      reviewed_by:status === "approved" ? existing?.reviewed_by || (role === "admin" ? user.id : null) : null
-    };
-    const { error } = await adminDb.from("isomo_access_requests").upsert(row,{onConflict:"user_id"});
+    const existing = await findAccess();
+    if (adminEmail && (!existing || ["approved", "pending"].includes(existing.status))) {
+      if (existing?.requested_role !== "admin" || existing.status !== "approved") {
+        const data = { email, requested_role: "admin", status: "approved", reviewed_by: user.id, reviewed_at: new Date().toISOString() };
+        const write = existing
+          ? adminDb.from("isomo_access_requests").update(data).eq("user_id", user.id).eq("status", existing.status)
+          : adminDb.from("isomo_access_requests").upsert({ user_id: user.id, ...data }, { onConflict: "user_id", ignoreDuplicates: true });
+        const { error } = await write;
+        if (error) throw error;
+        const updated = await findAccess();
+        if (!updated) throw new Error("Administrator access could not be saved.");
+        return effectiveAccess(updated, email, adminEmail);
+      }
+      return existing;
+    }
+    if (existing) {
+      const effective = effectiveAccess(existing, email, adminEmail);
+      if (existing.status === "approved" && effective.status === "pending" && existing.requested_role === "student") {
+        const { error } = await adminDb.from("isomo_access_requests")
+          .update({ status: "pending", email, reviewed_at: null, updated_at: new Date().toISOString() })
+          .eq("user_id", user.id).eq("status", "approved").is("reviewed_by", null).eq("email", existing.email);
+        if (error) throw error;
+        const updated = await findAccess();
+        if (!updated) throw new Error("Registration could not be refreshed.");
+        return effectiveAccess(updated, email, adminEmail);
+      }
+      return effective;
+    }
+    const roleHint = route === "/api/access/status" ? url.searchParams.get("role") : null;
+    const access = initialAccess({
+      email,
+      requestRole: roleHint || user.user_metadata?.requested_role,
+      admin: false,
+      autoApproval: Deno.env.get("ISOMO_EMAIL_AUTO_APPROVAL") === "true",
+    });
+    const { error } = await adminDb.from("isomo_access_requests").upsert({
+      user_id: user.id, email, ...access,
+      reviewed_at: access.status === "approved" ? new Date().toISOString() : null,
+    }, { onConflict: "user_id", ignoreDuplicates: true });
     if (error) throw error;
-    return { status, requested_role:role };
+    const registered = await findAccess();
+    if (!registered) throw new Error("Registration could not be saved.");
+    return effectiveAccess(registered, email, adminEmail);
   };
   try {
     if (route === "/api/access/status" && req.method === "GET") {
@@ -68,12 +105,38 @@ Deno.serve(async (req: Request) => {
       const { data: profile, error: profileError } = await adminDb.from("isomo_profiles").select("cohort").eq("id",user.id).maybeSingle();
       if (profileError) throw profileError;
       let cohort = profile?.cohort || null;
-      if (access.status === "pending" && !cohort && cohorts.includes(requestedCohort)) {
+      if (["pending", "approved"].includes(access.status) && !cohort && cohorts.includes(requestedCohort)) {
         const { error } = await adminDb.from("isomo_profiles").upsert({ id:user.id, cohort:requestedCohort, updatedAt:now });
         if (error) throw error;
         cohort = requestedCohort;
       }
-      return json({ status:access.status, role:access.requested_role, cohort });
+      const response = { status: access.status, role: access.requested_role, cohort };
+      if (access.status !== "approved" || url.searchParams.get("workspace") !== "1") return json(response);
+
+      const isAdmin = access.requested_role === "admin";
+      const isTeacher = isAdmin || access.requested_role === "teacher";
+      const assignments = supabase.from("isomo_assignments").select("*")
+        .order("createdAt", { ascending: false }).limit(100);
+      const [progress, journey, report, assigned, announcements] = await Promise.all([
+        supabase.from("isomo_progress").select("progress").eq("id", user.id).maybeSingle(),
+        supabase.from("isomo_journey").select("stage").eq("id", user.id).maybeSingle(),
+        supabase.from("isomo_assessments").select("*").eq("userId", user.id).order("createdAt", { ascending: false }).limit(50),
+        isTeacher ? assignments : cohort ? assignments.eq("cohort", cohort) : { data: [], error: null },
+        adminDb.from("isomo_announcements").select("id,title,message,cohort,created_at").eq("published", true)
+          .order("created_at", { ascending: false }).limit(100),
+      ]);
+      const dataError = progress.error || journey.error || report.error || assigned.error;
+      if (dataError) throw dataError;
+      return json({
+        ...response,
+        workspace: {
+          progress: progress.data?.progress || {},
+          stage: journey.data?.stage || "baseline",
+          assessments: report.data || [],
+          assignments: assigned.data || [],
+          announcements: (announcements.data || []).filter(item => isAdmin || !item.cohort || item.cohort === cohort),
+        },
+      });
     }
     if (route === "/api/contact/teachers" && req.method === "GET") {
       const access = await ensureAccess();
@@ -86,20 +149,36 @@ Deno.serve(async (req: Request) => {
     }
     if (route === "/api/admin/access-requests" && req.method === "GET") {
       if (!(await hasAdminAccess())) return fail("Administrator access required.",403);
-      const { data, error } = await adminDb.from("isomo_access_requests").select("user_id,email,requested_role,status,created_at,reviewed_at").order("created_at",{ascending:false});
+      const { data, error } = await adminDb.from("isomo_access_requests").select("user_id,email,requested_role,status,created_at,reviewed_at,reviewed_by").in("requested_role",["student","teacher"]).order("created_at",{ascending:false});
       if (error) throw error;
       const { data: profiles, error: profileError } = await adminDb.from("isomo_profiles").select("id,cohort");
       if (profileError) throw profileError;
       const cohortMap = new Map((profiles || []).map((p:any) => [p.id,p.cohort]));
       return json({ requests:(data || []).map((r:any) => ({...r,cohort:cohortMap.get(r.user_id) || null})) });
     }
+    if (route === "/api/admin/access-history" && req.method === "GET") {
+      if (!(await hasAdminAccess())) return fail("Administrator access required.", 403);
+      const targetId = url.searchParams.get("userId");
+      if (!isUuid(targetId)) return fail("A valid account is required.");
+      const { data, error } = await adminDb.from("isomo_access_audit")
+        .select("event,previous_status,status,actor_id,created_at")
+        .eq("user_id", targetId).order("id", { ascending: false }).limit(50);
+      if (error) throw error;
+      return json({ events: data || [] });
+    }
     if (route === "/api/admin/access-requests" && req.method === "POST") {
       if (!(await hasAdminAccess())) return fail("Administrator access required.",403);
-      if (!body.userId || !["approved","rejected","archived","purged"].includes(body.decision)) return fail("A valid user and account decision are required.");
+      if (!isUuid(body.userId) || !["approved","rejected","suspended","reinstated","archived","purged"].includes(body.decision)) return fail("A valid user and account decision are required.");
       const { data: target, error: targetError } = await adminDb.from("isomo_access_requests")
         .select("user_id,requested_role,status").eq("user_id",body.userId).maybeSingle();
       if (targetError) throw targetError;
-      if (!target || target.requested_role !== "student" || target.user_id === user.id) return fail("The student account was not found or cannot be changed.",404);
+      if (!target || target.requested_role === "admin" || target.user_id === user.id) return fail("The account was not found or cannot be changed.",404);
+      if (["archived","purged"].includes(body.decision) && target.requested_role !== "student") return fail("Only students can be moved to Trash.", 409);
+      if ((body.decision === "reinstated") !== (target.status === "suspended")) return fail("Refresh this account before changing its access.", 409);
+      if (body.decision === "suspended" && target.status !== "approved") return fail("Only approved accounts can be suspended.", 409);
+      const { data: allowed, error: limitError } = await adminDb.rpc("isomo_allow_access_review", { p_actor: user.id });
+      if (limitError) throw limitError;
+      if (!allowed) return fail("Too many account reviews. Try again in a minute.", 429);
       if (body.decision === "purged") {
         if (target.status !== "archived") return fail("Only students in Trash can be permanently deleted.",409);
         const studentId = String(target.user_id);
@@ -137,19 +216,20 @@ Deno.serve(async (req: Request) => {
         if (purgeError) throw purgeError;
         return json(purgeResult || {saved:true,permanentlyDeleted:true});
       }
-      if (body.decision === "approved" && body.cohort !== undefined) {
-        if (!cohorts.includes(body.cohort)) return fail("Select a valid cohort before approving this student.");
-        const { error: cohortError } = await adminDb.from("isomo_profiles").upsert({ id:body.userId, cohort:body.cohort, updatedAt:now });
-        if (cohortError) throw cohortError;
+      if (body.decision === "approved" && body.cohort !== undefined && !cohorts.includes(body.cohort)) {
+        return fail("Select a valid cohort before approving this account.");
       }
-      const { data, error } = await adminDb.from("isomo_access_requests").update({
-        status:body.decision,reviewed_at:new Date().toISOString(),reviewed_by:user.id,updated_at:new Date().toISOString()
-      }).eq("user_id",body.userId).select("user_id").maybeSingle();
+      const { data: saved, error } = await adminDb.rpc("isomo_apply_access_review", {
+        p_actor: user.id, p_user: target.user_id, p_previous: target.status,
+        p_decision: body.decision, p_cohort: body.decision === "approved" ? body.cohort ?? null : null,
+      });
       if (error) throw error;
-      if (!data) return fail("The access request was not found or cannot be changed.",404);
+      if (!saved) return fail("This account changed. Refresh the approval list and try again.", 409);
       return json({ saved:true });
     }
     if (route === "/api/profile" && req.method === "POST") {
+      const access = await ensureAccess();
+      if (!["pending", "approved"].includes(access.status)) return fail("This account cannot change its profile.", 403);
       if (!cohorts.includes(body.cohort)) return fail("Select a valid cohort.");
       const { error } = await adminDb.from("isomo_profiles").upsert({ id:user.id, cohort:body.cohort, updatedAt:now });
       if (error) throw error;
@@ -189,8 +269,9 @@ Deno.serve(async (req: Request) => {
     }
     const access = await ensureAccess();
     if (access.status !== "approved") {
-      return fail(access.status === "rejected" ? "Your access request was not approved. Contact the ISOMO administrator." : "Your account is awaiting approval by the ISOMO administrator.",403);
+      return fail(access.status === "suspended" ? "Your account is suspended. Contact the ISOMO administrator." : access.status === "rejected" ? "Your access request was not approved. Contact the ISOMO administrator." : "Your account is awaiting approval by the ISOMO administrator.",403);
     }
+    if (route === "/api/access/session" && req.method === "GET") return json({ userId: user.id });
     const isAdmin = access.requested_role === "admin";
     const isTeacher = isAdmin || access.requested_role === "teacher";
     if (route === "/api/language-progress" && req.method === "GET") {
@@ -330,12 +411,6 @@ Deno.serve(async (req: Request) => {
       const { data, error } = await supabase.from("isomo_profiles").select("cohort").eq("id", user.id).maybeSingle();
       if (error) throw error;
       return json({ cohort: data?.cohort || null });
-    }
-    if (route === "/api/profile" && req.method === "POST") {
-      if (!cohorts.includes(body.cohort)) return fail("Select a valid cohort.");
-      const { error } = await supabase.from("isomo_profiles").upsert({ id: user.id, cohort: body.cohort, updatedAt: now });
-      if (error) throw error;
-      return json({ saved: true, cohort: body.cohort });
     }
     if (route === "/api/assignments" && req.method === "GET") {
       let query = supabase.from("isomo_assignments").select("*").order("createdAt", { ascending: false }).limit(100);

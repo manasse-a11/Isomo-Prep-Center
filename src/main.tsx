@@ -3,6 +3,13 @@ import { createRoot } from 'react-dom/client';
 import App from './App';
 import PWAInstall from './PWAInstall';
 import './index.css';
+import { restoreCookieSession } from './lib';
+
+declare global {
+  interface Window {
+    __ISOMO_APP_STARTED__?: () => void;
+  }
+}
 
 class AppCrashBoundary extends Component<{ children: ReactNode }, { error: string | null }> {
   state = { error: null as string | null };
@@ -50,7 +57,9 @@ const rootElement = document.getElementById('root');
 if (!rootElement) {
   document.body.innerHTML = '<main style="font:16px system-ui;padding:24px">ISOMO could not start: the page root is missing. Please reload.</main>';
 } else {
-  try {
+  window.__ISOMO_APP_STARTED__?.();
+  const start = async () => {
+    try { await restoreCookieSession(); } catch { /* The entry screen stays available after a session restore failure. */ }
     createRoot(rootElement).render(
       <StrictMode>
         <AppCrashBoundary>
@@ -61,9 +70,9 @@ if (!rootElement) {
         </AppCrashBoundary>
       </StrictMode>
     );
-    window.__ISOMO_APP_STARTED__?.();
-  } catch (error) {
+  };
+  void start().catch(error => {
     console.error('ISOMO startup failure:', error);
     rootElement.innerHTML = '<main style="font:16px system-ui;padding:24px">ISOMO could not start. Reload the app and try again.</main>';
-  }
+  });
 }

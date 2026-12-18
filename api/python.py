@@ -75,10 +75,13 @@ def verify_user(access_token):
         or ""
     ).rstrip("/")
     anon_key = os.getenv("SUPABASE_ANON_KEY") or os.getenv("VITE_SUPABASE_ANON_KEY") or ""
-    if not supabase_url or not anon_key:
+    function_url = (os.getenv("VITE_SUPABASE_FUNCTION_URL") or (
+        supabase_url + "/functions/v1/isomo-api" if supabase_url else ""
+    )).rstrip("/")
+    if not function_url or not anon_key:
         raise RuntimeError("Supabase server configuration is missing.")
     request = Request(
-        supabase_url + "/auth/v1/user",
+        function_url + "/api/access/session",
         headers={
             "apikey": anon_key,
             "Authorization": "Bearer " + access_token,
@@ -94,7 +97,7 @@ def verify_user(access_token):
         raise RuntimeError("Supabase could not verify the session.")
     except (URLError, TimeoutError):
         raise RuntimeError("Supabase is temporarily unavailable.")
-    return user if isinstance(user, dict) and user.get("id") else None
+    return user if isinstance(user, dict) and user.get("userId") else None
 
 
 def make_study_plan(data):
@@ -189,7 +192,7 @@ class handler(BaseHTTPRequestHandler):
         try:
             user = verify_user(token)
             if not user:
-                return send_json(self, 401, {"error": "Your session has expired. Please sign in again."})
+                return send_json(self, 401, {"error": "An approved ISOMO session is required."})
             if action == "vocabulary":
                 return send_json(self, 200, {"items": VOCABULARY, "count": len(VOCABULARY)})
             return send_json(self, 400, {"error": "Unknown action. Try action=vocabulary or action=health."})
@@ -203,7 +206,7 @@ class handler(BaseHTTPRequestHandler):
         try:
             user = verify_user(token)
             if not user:
-                return send_json(self, 401, {"error": "Your session has expired. Please sign in again."})
+                return send_json(self, 401, {"error": "An approved ISOMO session is required."})
             data = read_json(self)
             action = data.get("action")
             if action == "study_plan":

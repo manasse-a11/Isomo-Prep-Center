@@ -1,7 +1,7 @@
 type AssessmentBody = { kind?: string; prompt?: string; response?: string; audio?: string; mimeType?: string; conversationTurn?: number; conversationHistory?: {prompt?:string;transcript?:string}[]; generateFollowUp?: boolean };
 const limits = new Map<string,{count:number;resetAt:number}>();
 const summaryWeights = { understanding: .15, coverage: .20, accuracy: .25, coherence: .10, details: .10, delivery: .10, language: .10 };
-function reply(res:any,status:number,body:Record<string,unknown>){res.status(status).setHeader('Content-Type','application/json; charset=utf-8').json(body);}
+function reply(res:any,status:number,body:Record<string,unknown>){res.setHeader("Cache-Control", "private, no-store");res.status(status).setHeader('Content-Type','application/json; charset=utf-8').json(body);}
 function cleanArray(value:any){return Array.isArray(value)?value.filter((x:any)=>typeof x==='string').slice(0,4).map((x:any)=>x.slice(0,240)):[];}
 function weightedScore(criteria:Record<string,number>,kind:string,hasAudio:boolean){
  const weights=kind==='listening-summary'
@@ -19,24 +19,21 @@ export default async function handler(req:any,res:any){
  if(req.method!=='POST'){res.setHeader('Allow','POST');return reply(res,405,{error:'Use POST to assess a completed response.'});}
  const authorization=String(req.headers.authorization||'');
  const accessToken=authorization.startsWith('Bearer ')?authorization.slice(7):'';
- const supabaseUrl=process.env.VITE_SUPABASE_URL||process.env.SUPABASE_URL;
  const supabaseAnonKey=process.env.VITE_SUPABASE_ANON_KEY||process.env.SUPABASE_ANON_KEY;
  const geminiKey=process.env.GEMINI_API_KEY;
- if(!accessToken||!supabaseUrl||!supabaseAnonKey)return reply(res,401,{error:'Please sign in again to submit your response.'});
+ if(!accessToken||!supabaseAnonKey)return reply(res,401,{error:'Please sign in again to submit your response.'});
  try{
-  const identity=await fetch(supabaseUrl.replace(/\/$/,'')+'/auth/v1/user',{headers:{apikey:supabaseAnonKey,Authorization:'Bearer '+accessToken}});
-  if(!identity.ok)return reply(res,401,{error:'Your session has expired. Please sign in again.'});
-  const user=await identity.json();if(!user?.id)return reply(res,401,{error:'Your account could not be verified.'});
   const functionUrl=process.env.VITE_SUPABASE_FUNCTION_URL;
   if(!functionUrl)return reply(res,503,{error:'Assessment access could not be verified. Please try again later.'});
-  const access=await fetch(functionUrl.replace(/\/$/,'')+'/api/access/status',{headers:{apikey:supabaseAnonKey,Authorization:'Bearer '+accessToken}});
+  const access=await fetch(functionUrl.replace(/\/$/,'')+'/api/access/session',{headers:{apikey:supabaseAnonKey,Authorization:'Bearer '+accessToken},signal:AbortSignal.timeout(12_000)});
+  if (access.status === 401 || access.status === 403) return reply(res, access.status, { error: 'An approved ISOMO session is required.' });
   if(!access.ok)return reply(res,503,{error:'Assessment access could not be verified. Please try again later.'});
-  const accessData=await access.json().catch(()=>null);
-  if(accessData?.status!=='approved')return reply(res,403,{error:'Assessment access is available after your ISOMO account is approved.'});
+  const user = await access.json().catch(() => null);
+  if (!user?.userId) return reply(res,403,{error:"Assessment access could not be verified."});
   if(!geminiKey)return reply(res,503,{error:'The response assessor is not configured. Your answer has not been marked.'});
-  const now=Date.now(),previous=limits.get(user.id);
+  const now=Date.now(),previous=limits.get(user.userId);
   if(previous&&previous.resetAt>now&&previous.count>=10)return reply(res,429,{error:'You have reached the short-term assessment limit. Please wait a minute and retry.'});
-  limits.set(user.id,previous&&previous.resetAt>now?{count:previous.count+1,resetAt:previous.resetAt}:{count:1,resetAt:now+60000});
+  limits.set(user.userId,previous&&previous.resetAt>now?{count:previous.count+1,resetAt:previous.resetAt}:{count:1,resetAt:now+60000});
   const body=(typeof req.body==='string'?JSON.parse(req.body):req.body||{}) as AssessmentBody;
   const kind=body.kind==='listening-summary'?'listening-summary':body.kind==='writing'?'writing':'speaking';
   const prompt=String(body.prompt||'').slice(0,4000);

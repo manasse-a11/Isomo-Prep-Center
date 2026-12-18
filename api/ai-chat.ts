@@ -3,6 +3,7 @@ type ChatMessage = { role: 'user' | 'model'; parts: { text: string }[] };
 const limits = new Map<string, { count: number; resetAt: number }>();
 
 function reply(res: any, status: number, body: Record<string, unknown>) {
+  res.setHeader("Cache-Control", "private, no-store");
   res.status(status).setHeader('Content-Type', 'application/json; charset=utf-8').json(body);
 }
 
@@ -14,38 +15,28 @@ export default async function handler(req: any, res: any) {
 
   const authorization = String(req.headers.authorization || '');
   const accessToken = authorization.startsWith('Bearer ') ? authorization.slice(7) : '';
-  const supabaseUrl = process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL;
   const supabaseAnonKey = process.env.VITE_SUPABASE_ANON_KEY || process.env.SUPABASE_ANON_KEY;
   const geminiKey = process.env.GEMINI_API_KEY;
 
-  if (!accessToken || !supabaseUrl || !supabaseAnonKey) {
+  if (!accessToken || !supabaseAnonKey) {
     return reply(res, 401, { error: 'Please sign in again to use Study Coach.' });
   }
 
   try {
-    const identity = await fetch(supabaseUrl.replace(/\/$/, '') + '/auth/v1/user', {
-      headers: { apikey: supabaseAnonKey, Authorization: 'Bearer ' + accessToken },
-      signal: AbortSignal.timeout(12_000),
-    });
-    if (!identity.ok) return reply(res, 401, { error: 'Your session has expired. Please sign in again.' });
-    const user = await identity.json();
-    if (!user?.id) return reply(res, 401, { error: 'Your account could not be verified.' });
-
     const functionUrl = process.env.VITE_SUPABASE_FUNCTION_URL;
     if (!functionUrl) {
       return reply(res, 503, { error: 'Study Coach access could not be verified. Please try again later.' });
     }
-    const access = await fetch(functionUrl.replace(/\/$/, '') + '/api/access/status', {
+    const access = await fetch(functionUrl.replace(/\/$/, '') + '/api/access/session', {
       headers: { apikey: supabaseAnonKey, Authorization: 'Bearer ' + accessToken },
       signal: AbortSignal.timeout(12_000),
     });
+    if (access.status === 401 || access.status === 403) return reply(res, access.status, { error: 'An approved ISOMO session is required.' });
     if (!access.ok) {
       return reply(res, 503, { error: 'Study Coach access could not be verified. Please try again later.' });
     }
-    const accessData = await access.json().catch(() => null);
-    if (accessData?.status !== 'approved') {
-      return reply(res, 403, { error: 'Study Coach access is available after your ISOMO account is approved.' });
-    }
+    const user = await access.json().catch(() => null);
+    if (!user?.userId) return reply(res, 403, { error: 'Study Coach access could not be verified.' });
 
     if (!geminiKey) {
       return reply(res, 503, {
@@ -55,11 +46,11 @@ export default async function handler(req: any, res: any) {
     }
 
     const now = Date.now();
-    const previous = limits.get(user.id);
+    const previous = limits.get(user.userId);
     if (previous && previous.resetAt > now && previous.count >= 12) {
       return reply(res, 429, { error: 'You have reached the short-term AI message limit. Please wait a minute and try again.' });
     }
-    limits.set(user.id, previous && previous.resetAt > now
+    limits.set(user.userId, previous && previous.resetAt > now
       ? { count: previous.count + 1, resetAt: previous.resetAt }
       : { count: 1, resetAt: now + 60_000 });
 

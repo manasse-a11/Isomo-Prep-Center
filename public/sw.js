@@ -1,4 +1,4 @@
-const CACHE_NAME = 'isomo-prep-center-shell-v7';
+const CACHE_NAME = 'isomo-prep-center-shell-v8';
 const APP_SHELL = ['/', '/icon.svg', '/manifest.webmanifest'];
 
 self.addEventListener('install', (event) => {
@@ -18,7 +18,7 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const request = event.request;
   const url = new URL(request.url);
-  if (request.method !== 'GET' || url.origin !== self.location.origin) return;
+  if (request.method !== 'GET' || url.origin !== self.location.origin || request.headers.has('Authorization')) return;
 
   if (request.mode === 'navigate') {
     event.respondWith(
@@ -35,7 +35,17 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  if (/\.(?:js|css|svg|woff2?)$/i.test(url.pathname) || url.pathname === '/manifest.webmanifest') {
+  if (/^\/assets\/[^/]+-[A-Za-z0-9_-]{8,}\.(?:js|css|woff2?)$/.test(url.pathname)) {
+    event.respondWith(caches.open(CACHE_NAME).then(async cache => {
+      const cached = await cache.match(request);
+      if (cached) return cached;
+      const response = await fetch(request);
+      if (response.ok) await cache.put(request, response.clone());
+      return response;
+    }));
+    return;
+  }
+  if (APP_SHELL.includes(url.pathname) && url.pathname !== '/') {
     event.respondWith(
       caches.open(CACHE_NAME).then(async (cache) => {
         try {
