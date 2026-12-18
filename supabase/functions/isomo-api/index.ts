@@ -3,6 +3,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import { buildDocumentPayload, buildTaskPayload, buildTaskProgress, isUuid } from "./dms-validation.mjs";
 import { fetchAllPages } from "./fetchAllPages.mjs";
 import { handleListenType, listenTypeAttempt } from './listenTypeApi.mjs';
+import { handleInteractiveListening, listeningReport } from './interactiveListening.mjs';
 const cors = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
@@ -391,6 +392,12 @@ Deno.serve(async (req: Request) => {
       || (route === "/api/listen-type/submit" && req.method === "POST")) {
       return await handleListenType({ route, method: req.method, body, db: adminDb, user, secret: serviceKey, json, fail });
     }
+    if ((req.method === "GET" && ["/api/interactive-listening", "/api/interactive-listening/attempt", "/api/interactive-listening/recording"].includes(route))
+      || (req.method === "POST" && route === "/api/interactive-listening/attempt")) {
+      if (isTeacher) return fail("Use a student account to complete listening practice.",403);
+      return await handleInteractiveListening({ route, method:req.method, url, body, db:adminDb, user, token,
+        assessmentUrl:Deno.env.get("ISOMO_LISTENING_ASSESSMENT_URL"), json, fail });
+    }
     if (route === "/api/progress" && req.method === "GET") {
       const { data, error } = await supabase.from("isomo_progress").select("progress").eq("id",user.id).maybeSingle();
       if (error) throw error;
@@ -521,12 +528,16 @@ Deno.serve(async (req: Request) => {
       // Supabase's default response cap can silently truncate teacher reports.
       // Fetch in ordered batches until the final partial page so large cohorts
       // and activity histories are not omitted from analytics.
-      const fetchAllRows = (table:string) => fetchAllPages(async (offset,pageSize) => {
-        const {data,error}=await adminDb.from(table).select("*").range(offset,offset+pageSize-1);
+      const fetchAllRows = (table:string,columns="*",order?:string) => fetchAllPages(async (offset,pageSize) => {
+        let query=adminDb.from(table).select(columns);
+        if (order) query=query.order(order,{ascending:false}).order("id");
+        const {data,error}=await query.range(offset,offset+pageSize-1);
         return {data,error};
       },1000);
-      const rows=await Promise.all(names.map(n=>fetchAllRows(n)));
-      const [allProgress,allActivity,allAssessments,classes,allMembers,profiles,accessRows]=rows;
+      const [allProgress,allActivity,allAssessments,classes,allMembers,profiles,accessRows,listeningRows]=await Promise.all([
+        ...names.map(n=>fetchAllRows(n)),
+        fetchAllRows("isomo_interactive_listening","id,user_id,scenario_id,heard,comprehension_score,recording_seconds,started_at,updated_at,completed_at,summary_score:summary_feedback->score","updated_at"),
+      ]);
       const activeStudentIds=new Set(accessRows.filter((a:any)=>a.requested_role==="student" && a.status==="approved").map((a:any)=>a.user_id));
       const cohortMap=new Map(profiles.map(p=>[p.id,p.cohort]));
       const allowedIds=new Set(profiles.filter(p=>activeStudentIds.has(p.id) && (!selectedCohort || p.cohort===selectedCohort)).map(p=>p.id));
@@ -552,6 +563,16 @@ Deno.serve(async (req: Request) => {
           if (student.listenTypeAttempts.length < 5) student.listenTypeAttempts.push(attempt);
         }
         students.set(event.userId, student);
+      }
+      for (const row of listeningRows) {
+        if (!allowedIds.has(row.user_id)) continue;
+        const student = students.get(row.user_id) || { userId:row.user_id, name:"Student", average:0, skills:{}, lastActive:null, practiceCount:0, assessments:[] };
+        student.interactiveListeningAttempts ||= [];
+        student.interactiveListeningCompleted = (student.interactiveListeningCompleted || 0) + Number(row.completed_at !== null);
+        student.practiceCount += Number(row.completed_at !== null);
+        student.lastActive = Math.max(student.lastActive || 0, row.updated_at);
+        if (student.interactiveListeningAttempts.length < 5) student.interactiveListeningAttempts.push(listeningReport(row));
+        students.set(row.user_id, student);
       }
       for(const a of assessments){const s=students.get(a.userId)||{userId:a.userId,name:a.name||"Student",average:0,skills:{},lastActive:null,practiceCount:0,assessments:[]};s.assessments.push({stage:a.stage,overall:a.overall,reading:a.reading,listening:a.listening,writing:a.writing,speaking:a.speaking,createdAt:a.createdAt,recommendations:a.recommendations||[]});s.lastActive=Math.max(s.lastActive||0,a.createdAt||0);students.set(a.userId,s);}
       const studentRows=Array.from(students.values()).map(s=>{s.assessments.sort((a:any,b:any)=>a.createdAt-b.createdAt);const low=Object.entries(s.skills).filter(([,v]:any)=>v<70).sort((a:any,b:any)=>a[1]-b[1]).map(([k,v])=>({skill:k,score:v}));const baseline=s.assessments.find((a:any)=>a.stage==="baseline");const latest=[...s.assessments].filter((a:any)=>["midline","endline"].includes(a.stage)).pop();return {...s,cohort:cohortMap.get(s.userId)||null,growth:baseline&&latest?latest.overall-baseline.overall:null,supportNeeds:low.slice(0,4)};}).sort((a,b)=>a.average-b.average);

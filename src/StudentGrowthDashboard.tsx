@@ -1,6 +1,7 @@
 import {useEffect,useMemo,useState} from 'react';
 import {api} from './lib';
 import type { ListenTypeAttempt } from './ListenTypePractice';
+import { ListeningResultLine, type ListeningReport } from './InteractiveListeningPractice';
 import {Activity,Award,Bell,BookOpen,CalendarCheck,Compass,Flame,Plus,Sprout,Target,Trophy,Trash2} from 'lucide-react';
 const skills=[['read-select','Read and Select','Reading'],['fill-blanks','Fill in the Blanks','Reading'],['read-complete','Read and Complete','Reading'],['interactive-reading','Interactive Reading','Reading'],['listen-type','Listen and Type','Listening'],['interactive-listening','Interactive Listening','Listening'],['write-photo','Write About the Photo','Writing'],['interactive-writing','Interactive Writing','Writing'],['speak-photo','Speak About the Photo','Speaking'],['read-speak','Read, Then Speak','Speaking'],['interactive-speaking','Interactive Speaking','Speaking'],['writing-sample','Writing Sample','Writing'],['speaking-sample','Speaking Sample','Speaking']] as const;
 const day=()=>new Date().toLocaleDateString('en-CA');
@@ -10,6 +11,16 @@ export default function StudentGrowthDashboard({progress,history,user,onPractice
  const [satProgress,setSatProgress]=useState<any>(()=>({satQuest:(progress as any)?.satQuest?.[userKey]||null,satMaths:(progress as any)?.satMaths?.[userKey]||null}));
  useEffect(()=>{let live=true;if(user?.userId){api.get('/api/progress').then(({data})=>{if(live)setSatProgress({satQuest:data?.progress?.satQuest?.[userKey]||null,satMaths:data?.progress?.satMaths?.[userKey]||null});}).catch(()=>{});}return()=>{live=false;};},[userKey,user?.userId]); 
  const [dictationAttempts,setDictationAttempts]=useState<ListenTypeAttempt[] | null>(null);
+ const [listeningAttempts,setListeningAttempts]=useState<ListeningReport[] | null>(null);
+ const [listeningHistoryError,setListeningHistoryError]=useState(false);
+ useEffect(() => {
+  if (!user?.userId) return;
+  let current = true;
+  api.get('/api/interactive-listening?history=1').then(({data}) => {
+   if (current) setListeningAttempts(data.attempts);
+  }).catch(() => { if (current) setListeningHistoryError(true); });
+  return () => { current = false; };
+ }, [user?.userId]);
  const [dictationHistoryError,setDictationHistoryError]=useState(false);
  useEffect(() => {
   if (!user?.userId) return;
@@ -55,6 +66,15 @@ export default function StudentGrowthDashboard({progress,history,user,onPractice
   <small>These are ISOMO SAT-style practice indicators. They are not official College Board scores, predicted SAT scores or formal assessment results.</small>
  </section>
  <section className="panel student-next-step-panel" style={{marginTop:18}}><div className="eyebrow dark">YOUR NEXT STUDY PRIORITY</div><div className="student-next-step-layout"><div><h3>{entries.length?'Build confidence in '+weak[2].toLowerCase():'Begin with a short diagnostic'}</h3><p>{entries.length?'Your lowest recorded DET skill is '+weak[1]+'. A focused practice session can help you strengthen this area.':'Complete a short practice activity to establish a starting point for your learning progress.'}</p><div className="student-next-step-meta"><span>{entries.length?'Current result: '+(progress[weak[0]]??'—')+'%':'No skill results recorded yet'}</span><span>{due.length+' vocabulary words due for review'}</span></div></div><button className="btn primary" onClick={onPractice}>Start focused practice <span aria-hidden="true">→</span></button></div></section>
+ {user?.userId && <section className="panel" style={{marginTop:18}}>
+  <h3>Interactive Listening practice history</h3>
+  {listeningHistoryError ? <p>Practice history is temporarily unavailable.</p>
+   : !listeningAttempts ? <p role="status">Loading practice history…</p>
+   : !listeningAttempts.length ? <p>No conversation attempts yet.</p>
+   : <div className="class-list">{listeningAttempts.map(attempt => <div className="class-row" key={attempt.id}>
+     <div><strong>{attempt.title}</strong><ListeningResultLine report={attempt} /></div>
+    </div>)}</div>}
+ </section>}
  {user?.userId && <section className="panel" style={{ marginTop: 18 }}>
   <h3>Listen and Type practice history</h3>
   {dictationHistoryError ? <p>Practice history is temporarily unavailable.</p>

@@ -10,7 +10,7 @@ if (!supabaseUrl || !supabaseKey || !functionUrl) {
 
 export const supabase = createClient(supabaseUrl, supabaseKey);
 
-async function request(method: 'GET' | 'POST', path: string, body?: unknown) {
+async function request(method: 'GET' | 'POST', path: string, body?: unknown, signal?: AbortSignal) {
   const { data: { session }, error: sessionError } = await supabase.auth.getSession();
   if (sessionError) throw sessionError;
   if (!session?.access_token) throw new Error('Please sign in to continue.');
@@ -23,6 +23,7 @@ async function request(method: 'GET' | 'POST', path: string, body?: unknown) {
       apikey: supabaseKey,
     },
     body: body === undefined ? undefined : JSON.stringify(body),
+    signal,
   });
 
   const data = await response.json().catch(() => ({}));
@@ -31,8 +32,8 @@ async function request(method: 'GET' | 'POST', path: string, body?: unknown) {
 }
 
 export const api = {
-  get: (path: string) => request('GET', path),
-  post: (path: string, body?: unknown) => request('POST', path, body),
+  get: (path: string, signal?: AbortSignal) => request('GET', path, undefined, signal),
+  post: (path: string, body?: unknown, signal?: AbortSignal) => request('POST', path, body, signal),
 };
 
 export const auth = {
