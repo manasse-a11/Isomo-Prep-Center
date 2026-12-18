@@ -5,6 +5,7 @@ import { interactiveSpeakingPrompt, interactiveSpeakingFollowUp, buildInteractiv
 import { buildAdaptiveMockBank } from './detMockBank.js';
 import { interactiveWritingFollowUp } from './interactiveWriting.js';
 import IsomoPhotoGallery from './IsomoPhotoGallery';
+import ListenSpeakPractice from './ListenSpeakPractice';
 const loadTeacherDashboard = () => import('./TeacherDashboard');
 const TeacherDashboard = lazy(loadTeacherDashboard);
 const loadStudentGrowthDashboard = () => import('./StudentGrowthDashboard');
@@ -296,6 +297,16 @@ const skills: Skill[] = [
     task: 'Write a complete response with examples.',
     prompt:
       'Describe a skill you learned outside the classroom. How has it influenced the way you approach challenges?',
+  },
+  {
+    id: 'listen-speak',
+    title: 'Listen, Then Speak',
+    area: 'Speaking',
+    icon: Mic,
+    desc: 'Listen to a spoken question and respond aloud using your microphone.',
+    time: '45 sec / response',
+    task: 'Listen to the question, then record a clear spoken response.',
+    prompt: 'Listen to the question and respond naturally.',
   },
   {
     id: 'speaking-sample',
@@ -1893,6 +1904,7 @@ function App() {
     'read-speak': 'speaking',
     'interactive-speaking': 'speaking',
     'speaking-sample': 'speaking',
+    'listen-speak': 'speaking',
   };
   const openSkillPractice = (s: Skill) => {
     setActive(s);
@@ -2964,7 +2976,18 @@ function App() {
             </section>)}
           </div>
         )}
-        {!isTeacher && !guestMode && tab === 'Practice' && active && (
+        {!isTeacher && !guestMode && tab === 'Practice' && active?.id === 'listen-speak' && (
+          <ListenSpeakPractice
+            onExit={() => { setActive(null); setResult(null); go('Skill practice'); }}
+            onComplete={async (prompt, audioBase64, mimeType) => {
+              const evaluation = await assess('speaking', prompt, 'Recorded spoken response', audioBase64, mimeType);
+              if (!evaluation) throw new Error('Your response could not be assessed. Your recording is still available; please try again.');
+              saveSkillScore('listen-speak', evaluation.score);
+              return evaluation.score;
+            }}
+          />
+        )}
+        {!isTeacher && !guestMode && tab === 'Practice' && active && active.id !== 'listen-speak' && (
           <div className="page narrow">
             <button className="back-link" onClick={() => go('Skill practice')}>
               ← All skills

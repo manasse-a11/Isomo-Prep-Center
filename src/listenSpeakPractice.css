@@ -1,0 +1,20 @@
+/* Scoped styles for the Listen, Then Speak practice activity. */
+.listen-speak-page { max-width: 900px; }
+.listen-speak-page .practice-card { margin-top: 18px; }
+.listen-speak-page .listen-speak-question { padding: 16px; border: 1px solid var(--border, #d7dce2); border-radius: 14px; background: var(--surface, #fff); }
+.listen-speak-page .listen-speak-question p { margin: 8px 0 0; font-size: 1.05rem; line-height: 1.65; }
+.listen-speak-page .listening-audio-tools, .listen-speak-page .listen-actions, .listen-speak-page .listen-speak-recorder, .listen-speak-page .listen-speak-playback { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 16px; }
+.listen-speak-page .listen-speak-recorder { padding: 14px; border: 1px solid var(--border, #d7dce2); border-radius: 12px; }
+.listen-speak-page .listen-speak-recorder > div { display: grid; gap: 4px; }
+.listen-speak-page .listen-speak-recorder span, .listen-speak-page .listen-speak-disclaimer { color: var(--muted, #64748b); font-size: .9rem; }
+.listen-speak-page .listen-speak-playback audio { width: min(100%, 420px); }
+.listen-speak-page .listen-speak-notice { padding: 10px 12px; border-radius: 9px; background: #fff5dc; color: #805000; }
+.listen-speak-page .listen-speak-summary ol { padding-left: 22px; }
+.listen-speak-page .listen-speak-summary li { display: flex; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--border, #d7dce2); }
+.listen-speak-page .listen-speak-disclaimer { margin-top: 14px; line-height: 1.55; }
+.listen-speak-page :is(button, audio):focus-visible { outline: 2px solid var(--accent, #2c5692); outline-offset: 2px; }
+@media (max-width: 640px) {
+  .listen-speak-page .listen-speak-recorder, .listen-speak-page .listen-actions { align-items: stretch; flex-direction: column; }
+  .listen-speak-page .listen-speak-recorder .btn, .listen-speak-page .listen-actions .btn { width: 100%; }
+  .listen-speak-page .listen-speak-summary li { flex-direction: column; }
+}
