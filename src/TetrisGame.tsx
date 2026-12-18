@@ -5,7 +5,7 @@ type Cell = string | null;
 type Shape = number[][];
 type Piece = { id: number; shape: Shape; color: string; type: string };
 type Snapshot = { board: Cell[][]; score: number; placed: number; pieces: Piece[]; combo: number };
-type Theme = { name:string; bg:string; board:string; cell:string; line:string; accent:string; muted:string; colors:string[] };
+type Theme = { name:string; board:string; cell:string; colors:string[] };
 const SIZE = 10;
 const SHAPES: Record<string, Shape> = {
   I:[[1,1,1,1]], O:[[1,1],[1,1]], T:[[0,1,0],[1,1,1]], S:[[0,1,1],[1,1,0]],
@@ -13,10 +13,10 @@ const SHAPES: Record<string, Shape> = {
   DOT:[[1]], DUO:[[1,1]], TRIO:[[1,1,1]], V:[[1,0],[1,1]], BIG:[[1,1],[1,1],[1,1]]
 };
 const THEMES: Theme[] = [
-  {name:'Midnight',bg:'#0b1220',board:'#111c30',cell:'#1b2940',line:'#2b3b55',accent:'#7c9cff',muted:'#9eacc2',colors:['#38bdf8','#a78bfa','#4ade80','#fb7185','#facc15','#fb923c','#60a5fa']},
-  {name:'Aurora',bg:'#071d24',board:'#0c2930',cell:'#153943',line:'#24505a',accent:'#5eead4',muted:'#9ac7c8',colors:['#2dd4bf','#a3e635','#67e8f9','#c4b5fd','#f0abfc','#bef264','#5eead4']},
-  {name:'Sunset',bg:'#281426',board:'#3a1d31',cell:'#4b2940',line:'#70405c',accent:'#fb9a77',muted:'#d6a5b9',colors:['#fb7185','#fda4af','#fdba74','#f9a8d4','#c4b5fd','#facc15','#fb923c']},
-  {name:'Classic',bg:'#17202a',board:'#202b36',cell:'#2d3946',line:'#435262',accent:'#f6c85f',muted:'#bdc7d2',colors:['#38bdf8','#facc15','#a78bfa','#4ade80','#fb7185','#60a5fa','#fb923c']}
+  {name:'Midnight',board:'#111c30',cell:'#1b2940',colors:['#38bdf8','#a78bfa','#4ade80','#fb7185','#facc15','#fb923c','#60a5fa']},
+  {name:'Aurora',board:'#0c2930',cell:'#153943',colors:['#2dd4bf','#a3e635','#67e8f9','#c4b5fd','#f0abfc','#bef264','#5eead4']},
+  {name:'Sunset',board:'#3a1d31',cell:'#4b2940',colors:['#fb7185','#fda4af','#fdba74','#f9a8d4','#c4b5fd','#facc15','#fb923c']},
+  {name:'Classic',board:'#202b36',cell:'#2d3946',colors:['#38bdf8','#facc15','#a78bfa','#4ade80','#fb7185','#60a5fa','#fb923c']}
 ];
 const emptyBoard = (): Cell[][] => Array.from({length:SIZE},()=>Array<Cell>(SIZE).fill(null));
 const randomPiece = (id:number, theme:Theme):Piece => {
@@ -38,7 +38,16 @@ export default function TetrisGame({userId,onBack,onStudySkill}:{userId:string;o
   const [preview,setPreview]=useState<{x:number;y:number}|null>(null);
   const history=useRef<Snapshot[]>([]),boardRef=useRef<HTMLDivElement|null>(null),dragRef=useRef<{pointerId:number;index:number;grabX:number;grabY:number}|null>(null),hoverRef=useRef<{x:number;y:number}|null>(null),audioRef=useRef<AudioContext|null>(null),pieceId=useRef(3);
   const theme=THEMES[themeIndex];
-  const css={'--game-bg':theme.bg,'--game-board':theme.board,'--game-cell':theme.cell,'--game-line':theme.line,'--game-accent':theme.accent,'--game-muted':theme.muted,'--game-card':themeIndex===2?'#4a2940':themeIndex===1?'#10313a':themeIndex===3?'#263441':'#17243a','--game-text':'#f4f7fb'} as CSSProperties;
+  const css = {
+    '--game-bg': 'var(--surface)',
+    '--game-board': theme.board,
+    '--game-cell': theme.cell,
+    '--game-line': 'var(--outline)',
+    '--game-accent': 'var(--app-teal)',
+    '--game-muted': 'var(--muted)',
+    '--game-card': 'var(--raised)',
+    '--game-text': 'var(--ink)',
+  } as CSSProperties;
   const feedback=useCallback((kind:'place'|'clear'|'error'='place')=>{
     if(typeof navigator!=='undefined'&&'vibrate'in navigator)navigator.vibrate(kind==='clear'?[25,35,55]:kind==='place'?12:30);
     if(!sound)return;
@@ -99,19 +108,19 @@ export default function TetrisGame({userId,onBack,onStudySkill}:{userId:string;o
   useEffect(()=>{const key=(e:KeyboardEvent)=>{if(e.key==='Escape')setPaused(v=>!v);if(e.key==='z'||e.key==='Z')undo();if((e.key==='r'||e.key==='R')&&selected!==null)rotateSelected();};window.addEventListener('keydown',key);return()=>window.removeEventListener('keydown',key);});
   return <div className="page arcade-page" style={css}>
     <style>{`
-      .isomo-game{max-width:980px;margin:0 auto;color:var(--game-text);background:linear-gradient(145deg,var(--game-bg),color-mix(in srgb,var(--game-bg),var(--game-accent) 15%));border:1px solid var(--game-line);border-radius:24px;padding:clamp(14px,3vw,26px);box-shadow:0 22px 65px #0002;transition:background .35s ease}
+      .isomo-game{max-width:980px;margin:0 auto;color:var(--game-text);background:linear-gradient(145deg,var(--game-bg),color-mix(in srgb,var(--game-bg),var(--app-teal-soft) 45%));border:1px solid var(--game-line);border-radius:24px;padding:clamp(14px,3vw,26px);box-shadow:0 22px 65px var(--shadow);transition:background .35s ease}
       .isomo-game button:focus-visible{outline:3px solid var(--game-accent);outline-offset:3px}.isomo-game button:active{transform:scale(.97)}
-      .isomo-game .game-board{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:3px;width:min(88vw,430px);aspect-ratio:1;background:var(--game-board);padding:7px;border:1px solid var(--game-line);border-radius:17px;box-shadow:0 15px 40px #0005;touch-action:pan-y;user-select:none;-webkit-user-select:none}
-      .isomo-game .game-cell{min-width:0;min-height:0;border-radius:4px;transition:background .2s ease,box-shadow .2s ease,transform .2s ease}.isomo-game .game-cell.preview{background:#ffffff75!important;border:1px dashed #fff!important;box-shadow:0 0 12px #fff8}
+      .isomo-game .game-board{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:3px;width:min(88vw,430px);aspect-ratio:1;background:var(--game-board);padding:7px;border:1px solid var(--game-line);border-radius:17px;box-shadow:0 15px 40px var(--shadow);touch-action:pan-y;user-select:none;-webkit-user-select:none}
+      .isomo-game .game-cell{min-width:0;min-height:0;border-radius:4px;transition:background .2s ease,box-shadow .2s ease,transform .2s ease}.isomo-game .game-cell.preview{background:color-mix(in srgb, var(--ink) 46%, transparent)!important;border:1px dashed var(--line)!important;box-shadow:0 0 12px var(--shadow)}
       .isomo-game .game-cell.clearing{animation:blast .36s ease both}
       @keyframes blast{0%{transform:scale(1);filter:brightness(1)}45%{transform:scale(.82);filter:brightness(2.3)}100%{transform:scale(.2);opacity:0}}
       .isomo-game .piece-tray{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:16px}
       .isomo-game .piece-card{min-height:106px;border:1px solid var(--game-line);background:var(--game-card);border-radius:16px;padding:10px;display:grid;place-items:center;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;transition:transform .16s,border-color .16s,background .3s}
       .isomo-game .piece-card.selected{border:2px solid var(--game-accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--game-accent),transparent 75%);transform:translateY(-3px)}
-      .isomo-game .piece-card:active{cursor:grabbing}.isomo-game .piece-cell{width:clamp(15px,4vw,23px);aspect-ratio:1;border-radius:5px;box-shadow:inset 0 0 5px #ffffff55}
+      .isomo-game .piece-card:active{cursor:grabbing}.isomo-game .piece-cell{width:clamp(15px,4vw,23px);aspect-ratio:1;border-radius:5px;box-shadow:inset 0 0 5px var(--shadow)}
       .isomo-game .game-card{background:var(--game-card);border:1px solid var(--game-line);border-radius:16px;padding:14px}
       .isomo-game .game-btn{border:1px solid var(--game-line);border-radius:13px;background:var(--game-card);color:var(--game-text);padding:11px 13px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:7px;font-weight:750;cursor:pointer}
-      .isomo-game .game-primary{background:var(--game-accent);color:#07111e;border-color:transparent}.isomo-game .game-muted{color:var(--game-muted)}
+      .isomo-game .game-primary{background:var(--primary);color:var(--on-primary);border-color:transparent}.isomo-game .game-muted{color:var(--game-muted)}
       .isomo-game select{background:var(--game-card);color:var(--game-text);border:1px solid var(--game-line);border-radius:11px;padding:9px}
       .isomo-game .celebrate{animation:celebrate .55s ease}@keyframes celebrate{0%{filter:brightness(1)}35%{filter:brightness(1.7) saturate(1.5)}100%{filter:brightness(1)}}
       @media(max-width:620px){.isomo-game .game-layout{gap:14px!important}.isomo-game .game-side{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}.isomo-game .piece-tray{gap:7px}.isomo-game .piece-card{min-height:90px;padding:6px}}
@@ -121,14 +130,14 @@ export default function TetrisGame({userId,onBack,onStudySkill}:{userId:string;o
     <section className={'isomo-game '+(celebrate?'celebrate':'')}>
       <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:12,flexWrap:'wrap',marginBottom:16}}>
         <div><div style={{fontSize:12,fontWeight:850,letterSpacing:1.3,color:'var(--game-accent)'}}>BLOCK PUZZLE · {placed} PIECES PLACED</div><h2 style={{fontSize:'clamp(19px,3vw,25px)',margin:'5px 0'}}>Clear the board. Chase a combo!</h2><p className="game-muted" style={{margin:0,fontSize:13}}>Place pieces anywhere they fit. Complete rows and columns to blast them away.</p></div>
-        <div style={{display:'flex',gap:7,flexWrap:'wrap',alignItems:'center'}}><label className="game-muted" htmlFor="game-theme"><Palette size={16}/><span className="sr-only">Theme</span></label><select id="game-theme" value={themeIndex} onChange={e=>setThemeIndex(Number(e.target.value))} aria-label="Choose game theme">{THEMES.map((t,i)=><option value={i} key={t.name}>{t.name}</option>)}</select><button className="game-btn" onClick={()=>setSound(v=>!v)} aria-label={sound?'Mute game sounds':'Enable game sounds'}>{sound?<Volume2 size={17}/>:<VolumeX size={17}/>}</button><button className="game-btn" onClick={()=>setHelp(true)} aria-label="How to play"><HelpCircle size={17}/></button></div>
+        <div style={{display:'flex',gap:7,flexWrap:'wrap',alignItems:'center'}}><label className="game-muted" htmlFor="game-theme"><Palette size={16}/><span className="sr-only">Board palette</span></label><select id="game-theme" value={themeIndex} onChange={e=>setThemeIndex(Number(e.target.value))} aria-label="Choose board palette">{THEMES.map((t,i)=><option value={i} key={t.name}>{t.name}</option>)}</select><button className="game-btn" onClick={()=>setSound(v=>!v)} aria-label={sound?'Mute game sounds':'Enable game sounds'}>{sound?<Volume2 size={17}/>:<VolumeX size={17}/>}</button><button className="game-btn" onClick={()=>setHelp(true)} aria-label="How to play"><HelpCircle size={17}/></button></div>
       </div>
       <div className="game-layout" style={{display:'flex',justifyContent:'center',alignItems:'flex-start',gap:22,flexWrap:'wrap'}}>
         <div style={{position:'relative'}}>
           <div ref={boardRef} onPointerDown={onBoardTap} role="grid" aria-label="10 by 10 block puzzle board. Select a piece then tap a position, or drag a piece from the tray." className="game-board">
             {display.flatMap((row,y)=>row.map((cell,x)=><div role="gridcell" aria-label={cell&&cell!=='preview'?'Occupied block':'Empty cell'} key={y+'-'+x} className={'game-cell '+(cell==='preview'?'preview':'')+' '+(clearing.includes(y+','+x)?'clearing':'')} style={{background:cell==='preview'?'#ffffff75':cell||'var(--game-cell)',border:cell?'1px solid #ffffff65':'1px solid var(--game-line)',boxShadow:cell&&cell!=='preview'?'inset 0 0 9px #ffffff35':'none'}}/>))}
           </div>
-          {(paused||over)&&<div style={{position:'absolute',inset:0,display:'grid',placeContent:'center',textAlign:'center',background:'#07101deF',color:'white',borderRadius:17,padding:20,zIndex:2}}><Sparkles size={28} style={{margin:'0 auto 8px',color:'var(--game-accent)'}}/><h2 style={{margin:'0 0 8px'}}>{over?'Board complete!':'Game paused'}</h2><p>{over?'You placed '+placed+' pieces and scored '+score+'.':'Your board is safe. Resume whenever you are ready.'}</p><button className="game-btn game-primary" onClick={over?reset:()=>setPaused(false)}>{over?'Play again':'Resume'}</button></div>}
+          {(paused||over)&&<div style={{position:'absolute',inset:0,display:'grid',placeContent:'center',textAlign:'center',background:'var(--feature)',color:'var(--on-feature)',borderRadius:17,padding:20,zIndex:2}}><Sparkles size={28} style={{margin:'0 auto 8px',color:'var(--on-feature-accent)'}}/><h2 style={{margin:'0 0 8px'}}>{over?'Board complete!':'Game paused'}</h2><p>{over?'You placed '+placed+' pieces and scored '+score+'.':'Your board is safe. Resume whenever you are ready.'}</p><button className="game-btn game-primary" onClick={over?reset:()=>setPaused(false)}>{over?'Play again':'Resume'}</button></div>}
           <div className="piece-tray">{pieces.map((p,index)=><div key={p.id} className={'piece-card '+(selected===index?'selected':'')} onClick={()=>setSelected(index)} onPointerDown={e=>{const hit=(e.target as HTMLElement).closest('[data-piece-cell]') as HTMLElement|null;const dx=hit?Number(hit.dataset.x):Math.floor(p.shape[0].length/2);const dy=hit?Number(hit.dataset.y):Math.floor(p.shape.length/2);onPieceDown(e,index,dx,dy);}} onPointerMove={onPieceMove} onPointerUp={onPieceUp} onPointerCancel={onPieceCancel} aria-label={'Select or drag piece '+(index+1)}>{p.shape.map((row,r)=><div key={r} style={{display:'flex',gap:3,justifyContent:'center'}}>{row.map((v,c)=><span key={c} data-piece-cell data-x={c} data-y={r} className="piece-cell" style={{background:v?p.color:'transparent',boxShadow:v?'inset 0 0 5px #ffffff55':'none'}}/>)}</div>)}</div>)}</div>
           <p className="game-muted" style={{textAlign:'center',fontSize:12,margin:'8px 0 0'}}>Drag a piece onto the board, or tap a piece then tap its starting cell.</p>
         </div>
@@ -146,6 +155,6 @@ export default function TetrisGame({userId,onBack,onStudySkill}:{userId:string;o
       <div style={{display:'flex',gap:8,justifyContent:'center',flexWrap:'wrap',marginTop:10}}><button className="btn outline" onClick={()=>onStudySkill('Vocabulary')}>Practise vocabulary</button><button className="btn outline" onClick={()=>{setOver(true);updateBest(score);setNotice('Game finished. Great work!');}}>Finish game</button></div>
       <p className="game-muted" style={{fontSize:12,textAlign:'center',margin:'14px 0 0'}}>Tip: plan ahead. Clearing several rows or columns in one move earns a bigger score and combo.</p>
     </section>
-    {help&&<div role="dialog" aria-modal="true" aria-labelledby="game-help-title" style={{position:'fixed',inset:0,zIndex:1000,background:'#020817bb',display:'grid',placeItems:'center',padding:18}} onPointerDown={e=>{if(e.target===e.currentTarget)setHelp(false);}}><div style={{background:'var(--surface,#fff)',color:'var(--text,#172b3a)',borderRadius:20,padding:22,maxWidth:440,width:'100%',boxShadow:'0 24px 80px #0006'}}><div style={{display:'flex',justifyContent:'space-between',alignItems:'center'}}><h2 id="game-help-title" style={{margin:0}}>How to play</h2><button className="game-btn" onClick={()=>setHelp(false)} aria-label="Close help"><X size={18}/></button></div><ul style={{lineHeight:1.8,paddingLeft:20}}><li>You get three different pieces at a time. Drag any piece onto an empty area.</li><li>You can also tap a piece, then tap the board where its top-left corner should go.</li><li>Fill an entire horizontal row or vertical column to clear it.</li><li>Rows and columns completed by the same move clear together for a bigger score.</li><li>Every clear triggers a bright color burst and changes the board theme. Consecutive clears build combos.</li><li>Rotate a selected piece, undo a move, or change the theme whenever you like.</li></ul><button className="game-btn game-primary" style={{width:'100%'}} onClick={()=>setHelp(false)}>Let’s play</button></div></div>}
+    {help&&<div role="dialog" aria-modal="true" aria-labelledby="game-help-title" style={{position:'fixed',inset:0,zIndex:1000,background:'var(--scrim)',display:'grid',placeItems:'center',padding:18}} onPointerDown={e=>{if(e.target===e.currentTarget)setHelp(false);}}><div style={{background:'var(--surface,#fff)',color:'var(--text,#172b3a)',borderRadius:20,padding:22,maxWidth:440,width:'100%',boxShadow:'0 24px 80px #0006'}}><div style={{display:'flex',justifyContent:'space-between',alignItems:'center'}}><h2 id="game-help-title" style={{margin:0}}>How to play</h2><button className="game-btn" onClick={()=>setHelp(false)} aria-label="Close help"><X size={18}/></button></div><ul style={{lineHeight:1.8,paddingLeft:20}}><li>You get three different pieces at a time. Drag any piece onto an empty area.</li><li>You can also tap a piece, then tap the board where its top-left corner should go.</li><li>Fill an entire horizontal row or vertical column to clear it.</li><li>Rows and columns completed by the same move clear together for a bigger score.</li><li>Every clear triggers a bright color burst and changes the board theme. Consecutive clears build combos.</li><li>Rotate a selected piece, undo a move, or change the theme whenever you like.</li></ul><button className="game-btn game-primary" style={{width:'100%'}} onClick={()=>setHelp(false)}>Let’s play</button></div></div>}
   </div>;
 }

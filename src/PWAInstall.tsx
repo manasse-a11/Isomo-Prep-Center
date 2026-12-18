@@ -58,8 +58,8 @@ export default function PWAInstall() {
         style={{
           position: 'fixed', right: 18, bottom: 18, zIndex: 1000,
           border: 0, borderRadius: 999, padding: '12px 17px',
-          background: '#0b766e', color: '#fffaf0', fontWeight: 700,
-          fontSize: 14, boxShadow: '0 5px 22px rgba(0,0,0,.2)',
+          background: 'var(--primary)', color: 'var(--on-primary)', fontWeight: 700,
+          fontSize: 14, boxShadow: '0 5px 22px var(--shadow)',
           cursor: 'pointer'
         }}
       >
@@ -73,15 +73,15 @@ export default function PWAInstall() {
           aria-labelledby="isomo-install-title"
           onClick={() => setHelpOpen(false)}
           style={{
-            position: 'fixed', inset: 0, zIndex: 1001, background: 'rgba(0,0,0,.48)',
+            position: 'fixed', inset: 0, zIndex: 1001, background: 'var(--scrim)',
             display: 'grid', placeItems: 'center', padding: 20
           }}
         >
           <div
             onClick={(event) => event.stopPropagation()}
             style={{
-              width: 'min(100%, 420px)', background: '#fffaf0', color: '#173b38',
-              borderRadius: 20, padding: 24, boxShadow: '0 18px 60px rgba(0,0,0,.25)'
+              width: 'min(100%, 420px)', background: 'var(--surface)', color: 'var(--ink)',
+              borderRadius: 20, padding: 24, boxShadow: '0 18px 60px var(--shadow)'
             }}
           >
             <h2 id="isomo-install-title" style={{ margin: '0 0 10px', fontSize: 21 }}>
@@ -112,7 +112,7 @@ export default function PWAInstall() {
               onClick={() => setHelpOpen(false)}
               style={{
                 marginTop: 8, border: 0, borderRadius: 10, padding: '11px 16px',
-                background: '#0b766e', color: 'white', fontWeight: 700, cursor: 'pointer'
+                background: 'var(--primary)', color: 'var(--on-primary)', fontWeight: 700, cursor: 'pointer'
               }}
             >
               Got it

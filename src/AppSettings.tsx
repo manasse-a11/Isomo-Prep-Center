@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Settings, X, Sun, Moon, Monitor, Type, Layout, Accessibility, Volume2, Music2, RotateCcw, Eye, Languages } from 'lucide-react';
+import { Settings, X, Sun, Type, Layout, Accessibility, Volume2, Music2, RotateCcw, Eye, Languages } from 'lucide-react';
 import './AppSettings.css';
 
-type Theme = 'default' | 'light' | 'dark';
+import ThemeSelector, { type ThemeSelectorProps } from './ThemeSelector';
 type AppLanguage = 'en'|'rw'|'sw'|'fr'|'es'|'zh-CN';
-type Props = { themePreference: Theme; setThemePreference: (value: Theme) => void; onClose: () => void };
+type Props = ThemeSelectorProps & { onClose: () => void };
 const languageOptions: {code:AppLanguage;label:string;native:string;flag:string}[] = [
  {code:'en',label:'English',native:'English',flag:'🇬🇧'},
  {code:'rw',label:'Kinyarwanda',native:'Ikinyarwanda',flag:'🇷🇼'},
@@ -14,7 +14,7 @@ const languageOptions: {code:AppLanguage;label:string;native:string;flag:string}
  {code:'zh-CN',label:'Chinese',native:'中文',flag:'🇨🇳'},
 ];
 declare global { interface Window { googleTranslateElementInit?: () => void; google?: any; } }
-export default function AppSettings({ themePreference, setThemePreference, onClose }: Props) {
+export default function AppSettings({ onClose, ...appearance }: Props) {
   const [textSize, setTextSize] = useState(() => localStorage.getItem('isomo_text_size') || 'normal');
   const [density, setDensity] = useState(() => localStorage.getItem('isomo_density') || 'comfortable');
   const [reduceMotion, setReduceMotion] = useState(() => localStorage.getItem('isomo_reduce_motion') === 'true');
@@ -47,17 +47,17 @@ export default function AppSettings({ themePreference, setThemePreference, onClo
     const apply=()=>{const combo=document.querySelector<HTMLSelectElement>('.goog-te-combo');if(combo){combo.value=code==='en'?'':code;combo.dispatchEvent(new Event('change'));}};
     apply();window.setTimeout(apply,500);window.setTimeout(apply,1400);
   };
-  const reset = () => {setThemePreference('default');setTextSize('normal');setDensity('comfortable');setReduceMotion(false);setHighContrast(false);setSoundEffects(true);changeLanguage('en');};
+  const reset = () => {appearance.selectTheme(matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');setTextSize('normal');setDensity('comfortable');setReduceMotion(false);setHighContrast(false);setSoundEffects(true);changeLanguage('en');};
   const openMusic = () => { document.dispatchEvent(new Event('isomo-open-focus-music')); onClose(); };
   return <div className="app-settings-backdrop" role="presentation" onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }}>
     <section className="app-settings-panel" role="dialog" aria-modal="true" aria-label="App settings">
       <header className="app-settings-header"><div><span className="app-settings-icon"><Settings size={19}/></span><span><strong>Settings</strong><small>Make ISOMO feel right for you</small></span></div><button onClick={onClose} aria-label="Close settings"><X size={19}/></button></header>
       <div className="app-settings-content">
+        <section className="app-settings-section"><h3><Sun size={16}/> Appearance</h3><ThemeSelector {...appearance}/></section>
         <section className="app-settings-section"><h3><Languages size={16}/> App language</h3><p>Translate the app interface and visible learning content. Translation quality may vary; specialist study content should be checked against trusted references.</p>
           <label className="app-settings-field"><span>Display language</span><select value={appLanguage} onChange={e=>changeLanguage(e.target.value as AppLanguage)}>{languageOptions.map(l=><option key={l.code} value={l.code}>{l.flag} {l.label} · {l.native}</option>)}</select></label>
           <div id="isomo-google-translate" className="isomo-google-translate" aria-live="polite"></div><small className="translate-status">{translateReady?'Translation service ready.':'Connecting translation service…'} English is the original app language.</small>
         </section>
-        <section className="app-settings-section"><h3><Sun size={16}/> Appearance</h3><p>Choose the look that feels most comfortable.</p><div className="app-settings-choice-row"><button className={themePreference==='default'?'selected':''} onClick={()=>setThemePreference('default')}><Monitor size={17}/>System</button><button className={themePreference==='light'?'selected':''} onClick={()=>setThemePreference('light')}><Sun size={17}/>Light</button><button className={themePreference==='dark'?'selected':''} onClick={()=>setThemePreference('dark')}><Moon size={17}/>Dark</button></div></section>
         <section className="app-settings-section"><h3><Type size={16}/> Reading comfort</h3><label className="app-settings-field"><span>Text size</span><select value={textSize} onChange={e=>setTextSize(e.target.value)}><option value="small">Small</option><option value="normal">Normal</option><option value="large">Large</option></select></label><label className="app-settings-field"><span>Page spacing</span><select value={density} onChange={e=>setDensity(e.target.value)}><option value="comfortable">Comfortable</option><option value="compact">Compact</option></select></label></section>
         <section className="app-settings-section"><h3><Accessibility size={16}/> Accessibility</h3><label className="app-settings-toggle"><span><strong>Reduce motion</strong><small>Limit animations and transitions.</small></span><input type="checkbox" checked={reduceMotion} onChange={e=>setReduceMotion(e.target.checked)}/></label><label className="app-settings-toggle"><span><strong>Higher contrast</strong><small>Strengthen text and interface contrast.</small></span><input type="checkbox" checked={highContrast} onChange={e=>setHighContrast(e.target.checked)}/></label></section>
         <section className="app-settings-section"><h3><Volume2 size={16}/> Sound & focus</h3><label className="app-settings-toggle"><span><strong>Sound effects</strong><small>Preference for app interface sounds where supported.</small></span><input type="checkbox" checked={soundEffects} onChange={e=>setSoundEffects(e.target.checked)}/></label><button className="app-settings-action" onClick={openMusic}><Music2 size={16}/> Open Focus Music library</button></section>

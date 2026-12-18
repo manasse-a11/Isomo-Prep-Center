@@ -3,7 +3,13 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#ffffff" />
+    <link rel="stylesheet" href="/src/theme.css" />
+    <script>
+      var isomoSystemTheme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+      var isomoSavedTheme;
+      try { isomoSavedTheme = localStorage.getItem("isomo_theme_preference"); } catch {}
+      document.documentElement.dataset.theme = ["light", "mild", "dark"].includes(isomoSavedTheme) ? isomoSavedTheme : isomoSystemTheme;
+    </script>
     <meta name="description" content="ISOMO is a free learning and assessment platform for English proficiency, SAT preparation, academic skills and student-led projects." />
     <meta property="og:title" content="ISOMO — Learning & Assessment" />
     <meta property="og:description" content="A complete learning environment for English proficiency, SAT preparation, academic skills and project-based learning." />
@@ -16,12 +22,12 @@
     <meta name="apple-mobile-web-app-title" content="ISOMO Prep Center" />
     <title>ISOMO | Learning & Assessment</title>
     <style>
-      #isomo-startup { min-height:100vh;display:grid;place-items:center;padding:24px;background:#f4f7f8;color:#163848;font:16px system-ui,sans-serif }
-      #isomo-startup-card { max-width:440px;padding:28px;background:#fff;border-radius:18px;box-shadow:0 10px 40px #16384816;text-align:center }
+      #isomo-startup { min-height:100vh;display:grid;place-items:center;padding:24px;background:var(--app-bg);color:var(--app-text);font:16px system-ui,sans-serif }
+      #isomo-startup-card { max-width:440px;padding:28px;background:var(--app-surface);border-radius:18px;box-shadow:0 10px 40px #16384816;text-align:center }
       #isomo-startup-card h1 { font-size:22px;margin:0 0 10px }
-      #isomo-startup-card p { line-height:1.6;color:#61757c }
-      #isomo-startup-error { text-align:left;white-space:pre-wrap;overflow-wrap:anywhere;background:#f1f4f7;padding:12px;border-radius:9px;color:#8b2d27;font-size:13px }
-      #isomo-startup-card button { background:#126f73;color:white;border:0;padding:12px 18px;border-radius:9px;font-weight:700 }
+      #isomo-startup-card p { line-height:1.6;color:var(--app-muted) }
+      #isomo-startup-error { text-align:left;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--app-red-soft);padding:12px;border-radius:9px;color:var(--app-red);font-size:13px }
+      #isomo-startup-card button { background:var(--primary);color:var(--on-primary);border:0;padding:12px 18px;border-radius:9px;font-weight:700 }
     </style>
     <script>
       (function(){

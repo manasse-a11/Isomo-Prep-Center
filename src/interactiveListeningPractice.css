@@ -5,13 +5,13 @@
 .il-scenarios li, .il-scenario-heading {
   display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 12px;
 }
-.il-scenarios li { border-top: 1px solid var(--line, #dce5e2); padding: 14px 0; }
+.il-scenarios li { border-top: 1px solid var(--line); padding: 14px 0; }
 .il-scenarios p { margin: 0 0 5px; }
 .il-scenarios li > div:first-child, .il-scenario-heading > div { flex: 1 1 18rem; min-width: 0; }
 .il-actions, .il-speakers, .il-clock { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
-.il-stages { display: flex; flex-wrap: wrap; gap: 10px 16px; list-style: none; margin: 0; padding: 10px 0; border-block: 1px solid var(--line, #dce5e2); }
+.il-stages { display: flex; flex-wrap: wrap; gap: 10px 16px; list-style: none; margin: 0; padding: 10px 0; border-block: 1px solid var(--line); }
 .il-stages [aria-current="step"] { font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
-.il-question { margin: 16px 0; padding: 10px; border: 1px solid var(--line, #dce5e2); border-radius: 8px; min-width: 0; }
+.il-question { margin: 16px 0; padding: 10px; border: 1px solid var(--line); border-radius: 8px; min-width: 0; }
 .il-question legend { max-width: 100%; font-weight: 700; }
 .il-question label { display: flex; align-items: baseline; gap: 8px; padding: 7px; cursor: pointer; }
 .il-summary-review { margin: 12px 0; }
@@ -20,6 +20,6 @@
 .il-summary .btn { margin: 6px 8px 0 0; }
 .il-clock strong { font-variant-numeric: tabular-nums; font-size: 1.35rem; }
 .il-feedback summary { cursor: pointer; font-weight: 700; }
-.il-dialog { max-width: min(32rem, calc(100vw - 30px)); border: 1px solid #829e95; border-radius: 12px; padding: 20px; background: #fff; color: #17342e; }
-.il-dialog::backdrop { background: #152421a0; }
-.il-error { color: #741d19; background: #fce9e5; padding: 10px; border-radius: 8px; }
+.il-dialog { max-width: min(32rem, calc(100vw - 30px)); border: 1px solid var(--line); border-radius: 12px; padding: 20px; background: var(--surface); color: var(--ink); }
+.il-dialog::backdrop { background: var(--scrim); }
+.il-error { color: var(--app-red); background: var(--app-red-soft); padding: 10px; border-radius: 8px; }

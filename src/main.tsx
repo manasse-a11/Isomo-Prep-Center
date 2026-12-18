@@ -21,12 +21,12 @@ class AppCrashBoundary extends Component<{ children: ReactNode }, { error: strin
 }
 
 function CrashScreen({ message }: { message: string }) {
-  return <main style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', padding: 24, background: '#f5f8fc', color: '#14233b', fontFamily: 'system-ui, sans-serif' }}>
-    <section style={{ maxWidth: 520, background: 'white', padding: 28, borderRadius: 18, boxShadow: '0 12px 45px #14233b18' }}>
+  return <main style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', padding: 24, background: 'var(--app-bg)', color: 'var(--ink)', fontFamily: 'system-ui, sans-serif' }}>
+    <section style={{ maxWidth: 520, background: 'var(--surface)', padding: 28, borderRadius: 18, boxShadow: '0 12px 45px var(--shadow)' }}>
       <h1 style={{ marginTop: 0 }}>ISOMO Prep Center encountered a problem</h1>
       <p>The app detected an error instead of showing a blank page. Please reload once. If it persists, send this diagnostic message to support.</p>
-      <pre style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', padding: 12, background: '#f1f4f8', borderRadius: 8 }}>{message}</pre>
-      <button onClick={() => location.reload()} style={{ padding: '12px 18px', border: 0, borderRadius: 9, background: '#155eef', color: 'white', fontWeight: 700 }}>Reload app</button>
+      <pre style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', padding: 12, background: 'var(--soft)', borderRadius: 8 }}>{message}</pre>
+      <button onClick={() => location.reload()} style={{ padding: '12px 18px', border: 0, borderRadius: 9, background: 'var(--primary)', color: 'var(--on-primary)', fontWeight: 700 }}>Reload app</button>
     </section>
   </main>;
 }
