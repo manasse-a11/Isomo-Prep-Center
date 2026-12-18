@@ -1,4 +1,5 @@
 import type { ListenTypeAttempt } from './ListenTypePractice';
+import { ListeningResultLine, type ListeningReport } from './InteractiveListeningPractice';
 import { useEffect, useMemo, useState } from 'react';
 import { api } from './lib';
 import DocumentManagement from './DocumentManagement';
@@ -166,6 +167,11 @@ export default function TeacherDashboard({ user, onViewAsStudent }: Props) {
    <p>{selected.listenTypeCount || 0} completed attempts · Best accuracy {selected.skills?.['listen-type'] == null ? '—' : selected.skills['listen-type'] + '%'}</p>
    {(selected.listenTypeAttempts || []).map((attempt: ListenTypeAttempt) => (
      <small key={attempt.id} style={{display:'block'}}>{new Date(attempt.completedAt).toLocaleDateString()} · {attempt.level} · {attempt.questionId} · {attempt.accuracy}% accuracy</small>
+   ))}
+   <strong style={{display:'block',marginTop:12}}>Interactive Listening · practice only</strong>
+   <p>{selected.interactiveListeningCompleted || 0} completed scenarios</p>
+   {(selected.interactiveListeningAttempts || []).map((attempt: ListeningReport) => (
+     <div key={attempt.id}><strong>{attempt.title}</strong><br/><ListeningResultLine report={attempt} /></div>
    ))}
    <strong style={{display:'block',marginTop:12}}>SAT Quest · practice only</strong>
    <p>{selected.satQuest?.attempts||0} attempts · Best: {selected.satQuest?.best!=null?selected.satQuest.best+'%':'—'}</p>
