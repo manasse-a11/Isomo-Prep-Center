@@ -7,7 +7,7 @@ assert(anon&&service,'Missing local fixture keys');
 const email='identity-provider-admin@example.test',password='CI test password 123',updated='CI reset password 456';
 async function post(path,body,key=anon,token=key,expected=true){
  const r=await fetch(base+path,{method:'POST',headers:{apikey:key,Authorization:`Bearer ${token}`,'Content-Type':'application/json'},body:JSON.stringify(body)});
- if(expected&&!r.ok)throw new Error(`Provider fixture ${path} failed (${r.status})`);
+ if(expected&&!r.ok){const detail=await r.json().catch(()=>({}));throw new Error(`Provider fixture ${path} (${body.type||""}) failed (${r.status}): ${detail.error_code||detail.code||""} ${detail.msg||detail.message||""}`);}
  if(!expected){assert(!r.ok,`Unexpected successful ${path}`);return null;}
  return r.json();
 }

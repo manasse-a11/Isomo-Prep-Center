@@ -55,6 +55,11 @@ jobs:
           export API_URL ANON_KEY SERVICE_ROLE_KEY
           cd "$GITHUB_WORKSPACE"
           node tests/fixtures/identity-provider-integration.mjs
+      - name: Capture sanitized local Auth errors on failure
+        if: failure()
+        shell: bash
+        run: |
+          docker logs supabase_auth_isomo-prep-center 2>&1 | node -e 'let s="";process.stdin.on("data",c=>s+=c);process.stdin.on("end",()=>{for(const line of s.split("\n")){try{const e=JSON.parse(line);if(e.level==="error")console.log(JSON.stringify({msg:e.msg,error:e.error,component:e.component}));}catch{}}});' || true
       - name: Stop disposable database
         if: always()
         working-directory: ${{ runner.temp }}/isomo-db
