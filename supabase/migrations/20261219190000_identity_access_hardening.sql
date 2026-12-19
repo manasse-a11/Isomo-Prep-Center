@@ -1,6 +1,6 @@
 begin;
 
--- RCIL-LS-SRS-001: FR-AUTH-001-009; NFR-SEC-001/002/006.
+-- RCIL-LS-SRS-001: FR-AUTH-001–009; NFR-SEC-001/002/006.
 -- Auth is still the identity provider; these are trusted application grants.
 create extension if not exists pgcrypto with schema extensions;
 create table public.isomo_identity_roles (
@@ -98,15 +98,15 @@ grant select,update on public.isomo_security_notifications to service_role;
 -- all provider passwords; legacy weaker accounts must use verified recovery.
 insert into isomo_private.identity_credentials(user_id,password_hash)
 select id,encrypted_password from auth.users where isomo_private.strong_password_hash(encrypted_password) and email_confirmed_at is not null and not is_anonymous;
-update auth.users set encrypted_password=null where nullif(encrypted_password,'') is not null;
+update auth.users set encrypted_password='' where nullif(encrypted_password,'') is not null;
 delete from auth.refresh_tokens;
 delete from auth.sessions;
 create function isomo_private.prohibit_native_password() returns trigger
 language plpgsql security definer set search_path='' as $$
 begin
-  if new.encrypted_password is distinct from old.encrypted_password and nullif(new.encrypted_password,'') is not null then
-    raise exception 'Use the ISOMO secure password setup or recovery flow';
-  end if;
+  -- Auth itself may write a random placeholder during invite/OTP verification.
+  -- Never let any native hash persist, including direct provider password updates.
+  if nullif(new.encrypted_password,'') is not null then new.encrypted_password:=''; end if;
   return new;
 end; $$;
 revoke all on function isomo_private.prohibit_native_password() from public,anon,authenticated;
