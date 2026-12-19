@@ -1,0 +1,60 @@
+import { useEffect, useState, type FormEvent } from 'react';
+import { api, auth, supabase, persistIdentitySession } from './lib';
+
+const roleNames = ['student','reviewer','course_lead','admin','funder'];
+type Session = {id:string;created_at:string;current_session:boolean};
+
+export function PasswordSetup({type,tokenHash}:{type:string;tokenHash:string}) {
+  const [password,setPassword]=useState(''), [confirm,setConfirm]=useState(''), [message,setMessage]=useState(''), [busy,setBusy]=useState(false), [saved,setSaved]=useState(false);
+  async function submit(event:FormEvent) {
+    event.preventDefault(); if(busy)return;
+    if(password!==confirm || [...password].length<12 || new TextEncoder().encode(password).length>72){setMessage('Passwords must match, contain at least 12 characters, and fit within 72 UTF-8 bytes.');return;}
+    setBusy(true);setMessage('');
+    try {
+      const response=await fetch('/api/auth-password',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},cache:'no-store',body:JSON.stringify({type,tokenHash,password})});
+      const data=await response.json();if(!response.ok)throw new Error(data.error);
+      await auth.signOut().catch(()=>{});setPassword('');setConfirm('');setSaved(true);
+    } catch(e:any){setMessage(e?.message||'Password setup failed. Request a new link.');}finally{setBusy(false);}
+  }
+  return <div className="entry-screen"><div className="entry-card"><h1>{saved?'Password saved':type==='invite'?'Accept your invitation':'Reset your password'}</h1>{saved?<><p>Sign in using your verified email and new password. Previous sessions have been revoked.</p><a className="btn primary full" href="/">Sign in</a></>:<form className="auth-form" onSubmit={submit}><label htmlFor="new-password">New password (at least 12 characters)</label><input id="new-password" className="teacher-input" type="password" autoComplete="new-password" required value={password} onChange={e=>setPassword(e.target.value)}/><label htmlFor="confirm-password">Confirm password</label><input id="confirm-password" className="teacher-input" type="password" autoComplete="new-password" required value={confirm} onChange={e=>setConfirm(e.target.value)}/><button className="btn primary full" disabled={busy}>Save password</button><a href="/">Return to sign-in</a></form>}{message&&<p role="status">{message}</p>}</div></div>;
+}
+
+export function PasswordRequired({email}:{email:string}) {
+  const [message,setMessage]=useState(''), [busy,setBusy]=useState(false);
+  return <div className="entry-screen"><div className="entry-card"><h1>Set a secure password</h1><p>Your account needs a new password before you can access ISOMO.</p><button className="btn primary full" disabled={busy} onClick={async()=>{setBusy(true);try{await supabase.auth.resetPasswordForEmail(email);setMessage('Check your email for a password reset link.');}catch{setMessage('Could not request the link. Try again later.');}finally{setBusy(false);}}}>Send password reset link</button>{message&&<p role="status">{message}</p>}<button className="btn outline full" onClick={()=>void auth.signOut()}>Sign out</button></div></div>;
+}
+
+export function TotpControl({required=false}:{required?:boolean}) {
+  const [factor,setFactor]=useState(''), [secret,setSecret]=useState(''), [code,setCode]=useState(''), [message,setMessage]=useState(''), [busy,setBusy]=useState(false), [loaded,setLoaded]=useState(false), [verified,setVerified]=useState(false),[satisfied,setSatisfied]=useState(false);
+  useEffect(()=>{let live=true;Promise.all([supabase.auth.mfa.listFactors(),supabase.auth.mfa.getAuthenticatorAssuranceLevel()]).then(([f,a])=>{if(!live)return;if(f.error||a.error){setMessage('Could not check authenticator status.');return;}const existing=f.data.totp.find(item=>item.status==='verified');setFactor(existing?.id||'');setVerified(!!existing);setSatisfied(a.data.currentLevel==='aal2');setLoaded(true);}).catch(()=>setMessage('Could not check authenticator status.'));return()=>{live=false;};},[]);
+  async function enroll(){setBusy(true);setMessage('');try{const {data,error}=await supabase.auth.mfa.enroll({factorType:'totp',friendlyName:'ISOMO authenticator'});if(error)throw error;setFactor(data.id);setSecret(data.totp.secret);}catch(e:any){setMessage(e.message||'Enrollment failed.');}finally{setBusy(false);}}
+  async function verify(event:FormEvent){event.preventDefault();if(!factor||!/^\d{6}$/.test(code)||busy)return;setBusy(true);setMessage('');try{const {error}=await supabase.auth.mfa.challengeAndVerify({factorId:factor,code});if(error)throw error;await persistIdentitySession();setSecret('');setCode('');window.location.reload();}catch(e:any){setMessage(e.message||'Verification failed.');}finally{setBusy(false);}}
+  return <section aria-label="Authenticator security"><h3>Authenticator app (TOTP)</h3>{!loaded?<p>Checking authenticator status.</p>:verified&&satisfied?<p>Authenticator verified for this session.</p>:<>{!factor?<><p>{required?'Set up an authenticator app to continue.':'Add an authenticator app for an extra sign-in check.'}</p><button className="btn outline full" disabled={busy} onClick={()=>void enroll()}>Set up authenticator</button></>:<form onSubmit={verify} className="auth-form">{secret&&<><p>In your authenticator app, add a time-based code for ISOMO using this setup key. Do not share it.</p><code style={{overflowWrap:'anywhere',userSelect:'all'}}>{secret}</code></>}<label htmlFor="totp-code">Six-digit authenticator code</label><input id="totp-code" className="teacher-input" inputMode="numeric" autoComplete="one-time-code" value={code} maxLength={6} onChange={e=>setCode(e.target.value.replace(/\D/g,''))} required/><button className="btn primary full" disabled={busy||code.length!==6}>Verify authenticator</button></form>}</>}{message&&<p role="status">{message}</p>}</section>;
+}
+
+export function MfaGate(){return <div className="entry-screen"><div className="entry-card"><h1>Verify your identity</h1><TotpControl required/><button className="btn outline full" onClick={()=>void auth.signOut()}>Sign out</button></div></div>;}
+
+export function PublishedResources() {
+  const [published,setPublished]=useState<{id:string;title:string;url:string}[]>([]);
+  useEffect(()=>{void supabase.from('isomo_published_resources').select('id,title,url').order('title').then(({data,error})=>{if(!error)setPublished(data||[]);});},[]);
+  return published.length?<section className="lesson-pathway"><h2>Published resources</h2><ul>{published.map(item=><li key={item.id}><a href={item.url} target="_blank" rel="noreferrer">{item.title}</a></li>)}</ul></section>:null;
+}
+
+export function AccountSecurity({roles=[]}:{roles?:string[]}) {
+  const [sessions,setSessions]=useState<Session[]>([]), [message,setMessage]=useState(''), [busy,setBusy]=useState(false), [loaded,setLoaded]=useState(false);
+  const [address,setAddress]=useState(''), [userId,setUserId]=useState(''), [selected,setSelected]=useState<string[]>(['student']);
+  async function refresh(){try{const {data}=await api.get('/api/account/sessions');setSessions(data.sessions||[]);setLoaded(true);}catch(e:any){setMessage(e.message);}}
+  useEffect(()=>{void refresh();},[]);
+  async function revoke(session:Session){if(!window.confirm(session.current_session?'Sign out of this session?':'Revoke this session?'))return;setBusy(true);try{await api.post('/api/account/sessions/revoke',{sessionId:session.id});if(session.current_session){await auth.signOut().catch(()=>{});window.location.reload();}else await refresh();}catch(e:any){setMessage(e.message);}finally{setBusy(false);}}
+  async function manage(event:FormEvent,mode:'invite'|'roles'){event.preventDefault();setBusy(true);setMessage('');try{await api.post(mode==='invite'?'/api/admin/invite':'/api/admin/roles',mode==='invite'?{email:address,roles:selected}:{userId,roles:selected});setMessage(mode==='invite'?'Invitation sent.':'Roles updated; previous sessions revoked.');setAddress('');setUserId('');}catch(e:any){setMessage(e.message);}finally{setBusy(false);}}
+  return <section className="app-settings-section"><h3>Account security</h3><TotpControl/><h3>Active sessions</h3><button className="btn outline" disabled={busy} onClick={()=>void refresh()}>Refresh sessions</button>{loaded&&sessions.length===0&&<p>No active sessions found.</p>}<ul>{sessions.map(session=><li key={session.id}><strong>{session.current_session?'This session':'Other session'}</strong> � {new Date(session.created_at).toLocaleString()} <button className="btn outline" disabled={busy} onClick={()=>void revoke(session)}>Revoke</button></li>)}</ul>{roles.includes('admin')&&<><h3>Invite users / manage roles</h3><fieldset><legend>Account roles</legend>{roleNames.map(role=><label key={role} style={{display:'block'}}><input type="checkbox" checked={selected.includes(role)} onChange={e=>setSelected(s=>e.target.checked?[...s,role]:s.filter(r=>r!==role))}/> {role.replace('_',' ')}</label>)}</fieldset><form onSubmit={e=>void manage(e,'invite')} className="auth-form"><label htmlFor="invite-email">Invite email</label><input id="invite-email" className="teacher-input" type="email" value={address} required onChange={e=>setAddress(e.target.value)}/><button className="btn primary" disabled={busy||!selected.length}>Send invitation</button></form><form onSubmit={e=>void manage(e,'roles')} className="auth-form"><label htmlFor="identity-user">Account user ID</label><input id="identity-user" className="teacher-input" value={userId} required onChange={e=>setUserId(e.target.value)}/><button className="btn outline" disabled={busy||!selected.length}>Replace roles</button></form></>}{message&&<p role="status">{message}</p>}</section>;
+}
+
+export function RestrictedWorkspace({roles,cohorts}:{roles:string[];cohorts:string[]}) {
+  const [cohort,setCohort]=useState(cohorts[0]||''),[rows,setRows]=useState<any[]>([]),[feedback,setFeedback]=useState<Record<string,string>>({}),[message,setMessage]=useState('');
+  const [published,setPublished]=useState<{id:string;title:string;url:string}[]>([]);
+  useEffect(()=>{void supabase.from('isomo_published_resources').select('id,title,url').order('title').then(({data,error})=>{if(!error)setPublished(data||[]);});},[]);
+  async function load(){try{const {data}=await api.get('/api/study-submissions?cohort='+encodeURIComponent(cohort));setRows(data.submissions||[]);}catch(e:any){setMessage(e.message);}}
+  async function review(id:string,status:string){try{await api.post('/api/study-submissions/review',{id,cohort,status,teacher_feedback:feedback[id]||''});await load();}catch(e:any){setMessage(e.message);}}
+  return <div className="entry-screen"><div className="entry-card"><h1>{roles.includes('reviewer')?'Reviewer workspace':'Funder workspace'}</h1>{roles.includes('reviewer')?<><label htmlFor="review-cohort">Assigned cohort</label><select id="review-cohort" className="teacher-input" value={cohort} onChange={e=>{setCohort(e.target.value);setRows([]);}}>{cohorts.map(c=><option key={c}>{c}</option>)}</select><button className="btn primary full" disabled={!cohort} onClick={()=>void load()}>Load submissions</button>{rows.map(row=><article key={row.id}><h3>{row.student_name}: {row.skill}</h3><p>{row.reflection}</p>{row.screenshot_url&&<a href={row.screenshot_url} target="_blank" rel="noreferrer">View evidence</a>}<textarea aria-label="Review feedback" className="teacher-input" value={feedback[row.id]||''} onChange={e=>setFeedback(f=>({...f,[row.id]:e.target.value}))}/><button className="btn outline" onClick={()=>void review(row.id,'reviewed')}>Mark reviewed</button><button className="btn outline" onClick={()=>void review(row.id,'needs_revision')}>Request revision</button></article>)}</>:<><h2>Published resources</h2>{published.length?<ul>{published.map(item=><li key={item.id}><a href={item.url} target="_blank" rel="noreferrer">{item.title}</a></li>)}</ul>:<p>No resources have been published yet.</p>}</>}{message&&<p role="status">{message}</p>}<AccountSecurity roles={roles}/><button className="btn outline full" onClick={()=>void auth.signOut()}>Sign out</button></div></div>;
+}

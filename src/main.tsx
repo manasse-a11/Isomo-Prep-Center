@@ -3,6 +3,15 @@ import { createRoot } from 'react-dom/client';
 import App from './App';
 import PWAInstall from './PWAInstall';
 import './index.css';
+import { restoreCookieSession } from './lib';
+import { LegalPage } from './LegalControls';
+import { PasswordSetup } from './IdentitySecurity';
+
+declare global {
+  interface Window {
+    __ISOMO_APP_STARTED__?: () => void;
+  }
+}
 
 class AppCrashBoundary extends Component<{ children: ReactNode }, { error: string | null }> {
   state = { error: null as string | null };
@@ -50,20 +59,35 @@ const rootElement = document.getElementById('root');
 if (!rootElement) {
   document.body.innerHTML = '<main style="font:16px system-ui;padding:24px">ISOMO could not start: the page root is missing. Please reload.</main>';
 } else {
-  try {
+  window.__ISOMO_APP_STARTED__?.();
+  const start = async () => {
+    const hash = new URLSearchParams(location.hash.slice(1));
+    const action = hash.get('auth_action'), tokenHash = hash.get('token_hash');
+    if ((action === 'invite' || action === 'recovery') && tokenHash) {
+      // Remove the credential from the URL immediately. Keep it only in memory.
+      history.replaceState(null,'',location.pathname);
+      createRoot(rootElement).render(<PasswordSetup type={action} tokenHash={tokenHash}/>);
+      return;
+    }
+    const legal = new URLSearchParams(location.search).get('legal');
+    if (legal === 'terms' || legal === 'privacy') {
+      createRoot(rootElement).render(<LegalPage type={legal}/>);
+      return;
+    }
+    try { await restoreCookieSession(); } catch { /* The entry screen stays available after a session restore failure. */ }
     createRoot(rootElement).render(
       <StrictMode>
         <AppCrashBoundary>
           <>
-            <Suspense fallback={<main className="app-loading" role="status">Loading ISOMO learning workspace…</main>}><App /></Suspense>
+            <Suspense fallback={<main className="app-loading" role="status">Loading ISOMO learning workspace.</main>}><App /></Suspense>
             <PWAInstall />
           </>
         </AppCrashBoundary>
       </StrictMode>
     );
-    window.__ISOMO_APP_STARTED__?.();
-  } catch (error) {
+  };
+  void start().catch(error => {
     console.error('ISOMO startup failure:', error);
     rootElement.innerHTML = '<main style="font:16px system-ui;padding:24px">ISOMO could not start. Reload the app and try again.</main>';
-  }
+  });
 }

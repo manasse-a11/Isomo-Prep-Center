@@ -3,18 +3,20 @@ import { Settings, X, Sun, Type, Layout, Accessibility, Volume2, Music2, RotateC
 import './AppSettings.css';
 
 import ThemeSelector, { type ThemeSelectorProps } from './ThemeSelector';
+import { DeleteAccount, LegalLinks } from './LegalControls';
+import { AccountSecurity } from './IdentitySecurity';
 type AppLanguage = 'en'|'rw'|'sw'|'fr'|'es'|'zh-CN';
-type Props = ThemeSelectorProps & { onClose: () => void };
+type Props = ThemeSelectorProps & { onClose: () => void; authenticated: boolean; roles?:string[] };
 const languageOptions: {code:AppLanguage;label:string;native:string;flag:string}[] = [
- {code:'en',label:'English',native:'English',flag:'🇬🇧'},
- {code:'rw',label:'Kinyarwanda',native:'Ikinyarwanda',flag:'🇷🇼'},
- {code:'sw',label:'Swahili',native:'Kiswahili',flag:'🌍'},
- {code:'fr',label:'French',native:'Français',flag:'🇫🇷'},
- {code:'es',label:'Spanish',native:'Español',flag:'🇪🇸'},
- {code:'zh-CN',label:'Chinese',native:'中文',flag:'🇨🇳'},
+ {code:'en',label:'English',native:'English',flag:'????'},
+ {code:'rw',label:'Kinyarwanda',native:'Ikinyarwanda',flag:'????'},
+ {code:'sw',label:'Swahili',native:'Kiswahili',flag:'??'},
+ {code:'fr',label:'French',native:'Fran�ais',flag:'????'},
+ {code:'es',label:'Spanish',native:'Espa�ol',flag:'????'},
+ {code:'zh-CN',label:'Chinese',native:'??',flag:'????'},
 ];
 declare global { interface Window { googleTranslateElementInit?: () => void; google?: any; } }
-export default function AppSettings({ onClose, ...appearance }: Props) {
+export default function AppSettings({ onClose, authenticated, roles, ...appearance }: Props) {
   const [textSize, setTextSize] = useState(() => localStorage.getItem('isomo_text_size') || 'normal');
   const [density, setDensity] = useState(() => localStorage.getItem('isomo_density') || 'comfortable');
   const [reduceMotion, setReduceMotion] = useState(() => localStorage.getItem('isomo_reduce_motion') === 'true');
@@ -55,13 +57,15 @@ export default function AppSettings({ onClose, ...appearance }: Props) {
       <div className="app-settings-content">
         <section className="app-settings-section"><h3><Sun size={16}/> Appearance</h3><ThemeSelector {...appearance}/></section>
         <section className="app-settings-section"><h3><Languages size={16}/> App language</h3><p>Translate the app interface and visible learning content. Translation quality may vary; specialist study content should be checked against trusted references.</p>
-          <label className="app-settings-field"><span>Display language</span><select value={appLanguage} onChange={e=>changeLanguage(e.target.value as AppLanguage)}>{languageOptions.map(l=><option key={l.code} value={l.code}>{l.flag} {l.label} · {l.native}</option>)}</select></label>
-          <div id="isomo-google-translate" className="isomo-google-translate" aria-live="polite"></div><small className="translate-status">{translateReady?'Translation service ready.':'Connecting translation service…'} English is the original app language.</small>
+          <label className="app-settings-field"><span>Display language</span><select value={appLanguage} onChange={e=>changeLanguage(e.target.value as AppLanguage)}>{languageOptions.map(l=><option key={l.code} value={l.code}>{l.flag} {l.label} � {l.native}</option>)}</select></label>
+          <div id="isomo-google-translate" className="isomo-google-translate" aria-live="polite"></div><small className="translate-status">{translateReady?'Translation service ready.':'Connecting translation service.'} English is the original app language.</small>
         </section>
         <section className="app-settings-section"><h3><Type size={16}/> Reading comfort</h3><label className="app-settings-field"><span>Text size</span><select value={textSize} onChange={e=>setTextSize(e.target.value)}><option value="small">Small</option><option value="normal">Normal</option><option value="large">Large</option></select></label><label className="app-settings-field"><span>Page spacing</span><select value={density} onChange={e=>setDensity(e.target.value)}><option value="comfortable">Comfortable</option><option value="compact">Compact</option></select></label></section>
         <section className="app-settings-section"><h3><Accessibility size={16}/> Accessibility</h3><label className="app-settings-toggle"><span><strong>Reduce motion</strong><small>Limit animations and transitions.</small></span><input type="checkbox" checked={reduceMotion} onChange={e=>setReduceMotion(e.target.checked)}/></label><label className="app-settings-toggle"><span><strong>Higher contrast</strong><small>Strengthen text and interface contrast.</small></span><input type="checkbox" checked={highContrast} onChange={e=>setHighContrast(e.target.checked)}/></label></section>
         <section className="app-settings-section"><h3><Volume2 size={16}/> Sound & focus</h3><label className="app-settings-toggle"><span><strong>Sound effects</strong><small>Preference for app interface sounds where supported.</small></span><input type="checkbox" checked={soundEffects} onChange={e=>setSoundEffects(e.target.checked)}/></label><button className="app-settings-action" onClick={openMusic}><Music2 size={16}/> Open Focus Music library</button></section>
         <section className="app-settings-section"><h3><Layout size={16}/> Workspace</h3><div className="app-settings-note"><Eye size={16}/><span>Compact spacing reduces the amount of space used by cards and sections. Your choice is saved on this device.</span></div></section>
+        {authenticated && <AccountSecurity roles={roles}/>}
+        <section className="app-settings-section"><h3>Privacy and account</h3><LegalLinks/>{authenticated && <DeleteAccount/>}</section>
       </div>
       <footer className="app-settings-footer"><button className="app-settings-reset" onClick={reset}><RotateCcw size={15}/> Reset settings</button><button className="app-settings-done" onClick={onClose}>Done</button></footer>
     </section>

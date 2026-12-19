@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 
 test('guest can open the public learning library', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'Welcome to ISOMO Prep Center' })).toBeVisible();
   await page.getByRole('button', { name: /Use without logging in/i }).click();

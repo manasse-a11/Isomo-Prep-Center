@@ -51,6 +51,8 @@ npm run dev
 
 See [Platform operations](docs/PLATFORM_OPERATIONS.md) for environment setup, deployment, security boundaries, backup and ownership-transfer procedures.
 
+See [Identity and access hardening rollout](docs/IDENTITY_AUTH_ROLLOUT.md) for RCIL-LS-SRS-001 requirements, migration, Auth settings, notification worker and release checks.
+
 ## Quality assurance
 
 - Automated validation tests live in `tests/*.test.mjs`.

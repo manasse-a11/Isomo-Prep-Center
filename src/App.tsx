@@ -1,8 +1,10 @@
+import { MfaGate, RestrictedWorkspace, PasswordRequired, PublishedResources } from './IdentitySecurity';
+import { LegalLinks, RenewAcceptance, DeleteAccount } from './LegalControls';
 import ThemeSelector from './ThemeSelector';
 import { useTheme } from './useTheme';
-import { Fragment, lazy, useEffect, useMemo, useRef, useState } from 'react';
-import { api, auth, supabase } from './lib';
-import { recordCheckpointSkillAttempt, resetCheckpointSkillPhase } from './detCheckpointProgress';
+import { Fragment, lazy, useEffect, useRef, useState } from 'react';
+import { api, auth, supabase, signInWithPassword } from './lib';
+import { recordCheckpointSkillAttempt, resetCheckpointSkillPhase } from './detCheckpointProgress.mjs';
 import { interactiveSpeakingPrompt, interactiveSpeakingFollowUp, buildInteractiveSpeakingSummary } from './interactiveSpeaking.js';
 import { buildAdaptiveMockBank } from './detMockBank.js';
 import { interactiveWritingFollowUp } from './interactiveWriting.js';
@@ -17,8 +19,6 @@ const loadLearningToolkit = () => import('./LearningToolkit');
 const LearningToolkit = lazy(loadLearningToolkit);
 const loadAIStudyCoach = () => import('./AIStudyCoach');
 const AIStudyCoach = lazy(loadAIStudyCoach);
-const loadMotivationHub = () => import('./MotivationHub');
-const MotivationHub = lazy(loadMotivationHub);
 const loadGameZone = () => import('./WordArcade');
 const GameZone = lazy(loadGameZone);
 const loadSATCenter = () => import('./SATCenter');
@@ -63,10 +63,8 @@ const prefetchSection = (name: string) => {
 import {
   ArrowLeft,
   ArrowRight,
-  Award,
   Gamepad2,
   BookOpen,
-  Brain,
   CheckCircle2,
   ChevronRight,
   Clock3,
@@ -75,12 +73,9 @@ import {
   Home,
   Menu,
   Mic,
-  Play,
-  RotateCcw,
   Search,
   Sparkles,
   Target,
-  Trophy,
   Volume2,
   PenLine,
   X,
@@ -97,7 +92,7 @@ import {
   FolderKanban,
 } from 'lucide-react';
 
-const GeminiMark = ({size=17,strokeWidth=1.8}:{size?:number;strokeWidth?:number}) => <svg width={size} height={size} viewBox="0 0 24 24" aria-label="Gemini" role="img" style={{display:'block',flexShrink:0}}><defs><linearGradient id="isomo-gemini-gradient" x1="3" y1="3" x2="21" y2="21" gradientUnits="userSpaceOnUse"><stop stopColor="#4285F4"/><stop offset=".48" stopColor="#9B72CB"/><stop offset="1" stopColor="#D96570"/></linearGradient></defs><path d="M12 1.8c1.25 5.2 4.0 7.95 9.2 9.2-5.2 1.25-7.95 4-9.2 9.2-1.25-5.2-4-7.95-9.2-9.2 5.2-1.25 7.95-4 9.2-9.2Z" fill="url(#isomo-gemini-gradient)"/><path d="M19.4 16.2c.45 1.85 1.45 2.85 3.3 3.3-1.85.45-2.85 1.45-3.3 3.3-.45-1.85-1.45-2.85-3.3-3.3 1.85-.45 2.85-1.45 3.3-3.3Z" fill="url(#isomo-gemini-gradient)"/></svg>;
+const GeminiMark = ({size=17}:{size?:number;strokeWidth?:number}) => <svg width={size} height={size} viewBox="0 0 24 24" aria-label="Gemini" role="img" style={{display:'block',flexShrink:0}}><defs><linearGradient id="isomo-gemini-gradient" x1="3" y1="3" x2="21" y2="21" gradientUnits="userSpaceOnUse"><stop stopColor="#4285F4"/><stop offset=".48" stopColor="#9B72CB"/><stop offset="1" stopColor="#D96570"/></linearGradient></defs><path d="M12 1.8c1.25 5.2 4.0 7.95 9.2 9.2-5.2 1.25-7.95 4-9.2 9.2-1.25-5.2-4-7.95-9.2-9.2 5.2-1.25 7.95-4 9.2-9.2Z" fill="url(#isomo-gemini-gradient)"/><path d="M19.4 16.2c.45 1.85 1.45 2.85 3.3 3.3-1.85.45-2.85 1.45-3.3 3.3-.45-1.85-1.45-2.85-3.3-3.3 1.85-.45 2.85-1.45 3.3-3.3Z" fill="url(#isomo-gemini-gradient)"/></svg>;
 
 type Skill = {
   id: string;
@@ -182,7 +177,7 @@ const skills: Skill[] = [
     area: 'Reading',
     icon: BookOpen,
     desc: 'Understand passages, locate evidence and infer the main idea.',
-    time: '7–8 min / set',
+    time: '7-8 min / set',
     task: 'Read, interpret and select the best answer.',
     prompt: 'Read the passage and complete all six questions. Each question tests a different reading-comprehension skill.',
     readingPassage: 'Community libraries are changing their role. In addition to lending books, many now provide internet access, language classes and quiet study spaces. These services are especially valuable in areas where households have limited access to digital tools. Some libraries also host workshops that help residents develop practical digital skills. By adapting to local needs, libraries remain relevant while supporting lifelong learning. Their continued value depends on understanding the communities they serve and responding to changing educational needs.',
@@ -299,458 +294,70 @@ const skills: Skill[] = [
 const speakingTimeLimit = (skillId?: string) => skillId === 'speaking-sample' ? 180 : skillId === 'interactive-speaking' ? 35 : 90;
 const speakingPrepTimeLimit = (skillId?: string) => skillId === 'interactive-speaking' ? 0 : skillId === 'speaking-sample' ? 30 : ['speak-photo', 'read-speak'].includes(skillId || '') ? 20 : 15;
 const skillTimeLimit = (skillId?: string) => ({ 'fill-blanks': 20, 'read-complete': 180, 'interactive-reading': 480, 'write-photo': 60, 'writing-sample': 300 } as Record<string, number>)[skillId || ''] || 0;
-const resources = [
-  {
-    name: 'DET Official Handbook',
-    kind: 'DET · official guide',
-    detail: 'Official explanations of question types, timing, scoring and preparation strategies.',
-    url: 'https://englishtest-static.duolingo.com/media/resources/GPN%20The%20DET%20Handbook.pdf',
-  },
-  {
-    name: 'DET Official Sample Questions',
-    kind: 'DET · official practice',
-    detail: 'Official sample questions and practice material for familiarising yourself with DET task formats.',
-    url: 'https://englishtest-static.duolingo.com/media/resources/GPN%20DET%20Sample%20Questions%20-%20Full.pdf',
-  },
-  {
-    name: 'DET Official Practice Test',
-    kind: 'DET · official practice',
-    detail: 'Official free adaptive practice test. It runs on Duolingo’s website; ISOMO cannot import its official score range or results.',
-    url: 'https://englishtest.duolingo.com/practice',
-  },
-  {
-    name: 'DET Official Test Structure and Question Types',
-    kind: 'DET · official guide',
-    detail: 'Review the current test stages, question families and adaptive format.',
-    url: 'https://testcenter.zendesk.com/hc/en-us/articles/39104891663245-Test-Structure',
-  },
-  {
-    name: 'DET Official Scoring Guide',
-    kind: 'DET · official scoring',
-    detail: 'Understand how different question types and open responses are evaluated.',
-    url: 'https://testcenter.zendesk.com/hc/en-us/articles/39104960626189-How-the-Items-Are-Scored',
-  },
-  {
-    name: 'DET Official Readiness and Preparation Hub',
-    kind: 'DET · official resource hub',
-    detail: 'Start from the test maker’s preparation hub for current readiness information and resources.',
-    url: 'https://englishtest.duolingo.com/prepare',
-  },
-  {
-    name: 'Arno Prep Centeraration Platform',
-    kind: 'Arno · practice platform',
-    detail: 'Explore Arno’s DET practice, mock tests, vocabulary tools and writing and speaking feedback. Some features may require an account or subscription.',
-    url: 'https://goarno.io/',
-  },
-  {
-    name: 'Arno Full DET Practice Test Walkthrough',
-    kind: 'Arno · YouTube lesson',
-    detail: 'Watch Arno work through a full DET practice test and explain strategies across the major question types.',
-    url: 'https://www.youtube.com/watch?v=uVu3L63evW0',
-    longVideo: true,
-  },
-  {
-    name: 'ISOMO recommended DET video lesson',
-    kind: 'YouTube · ISOMO selected lesson',
-    detail: 'A recommended DET preparation lesson. After watching, complete the 45-minute independent practice task and submit a screenshot.',
-    url: 'https://youtu.be/xu6Zq-K7Uwo?si=pIkH5pvnNeHpcLJf',
-    longVideo: true,
-  },
-  {
-    name: 'Teacher Luke · Full DET practice and strategy lessons',
-    kind: 'Teacher Luke · YouTube channel',
-    detail: 'Explore full-length DET practice tests, answer explanations and skill-specific lessons. Choose a full lesson, then complete the 45-minute independent practice task.',
-    url: 'https://www.youtube.com/@teacherluke-det/videos',
-  },
-  {
-    name: 'Teacher Luke · Full DET practice test (2026 format)',
-    kind: 'Teacher Luke · long-form YouTube lesson',
-    detail: 'Find the full-length 2026-format DET practice test with answers and strategy explanations. This long lesson is followed by 45 minutes of independent practice and screenshot submission.',
-    url: 'https://www.youtube.com/results?search_query=Teacher+Luke+Full+Duolingo+English+Test+November+2026+Format',
-    longVideo: true,
-  },
-  {
-    name: 'Arno · Full-length DET walkthroughs and tutorials',
-    kind: 'Arno · YouTube channel',
-    detail: 'Explore DET question-type walkthroughs, mock-test explanations and preparation strategies from Arno.',
-    url: 'https://www.youtube.com/@ArnoLearning/videos',
-  },
-  {
-    name: 'Arno: All DET Question Types Explained',
-    kind: 'Arno · YouTube lesson',
-    detail: 'A guided overview of the DET question types and how they fit into the test.',
-    url: 'https://www.youtube.com/watch?v=70k6WSDuidU',
-  },
-  {
-    name: 'Quill Full Activity Library',
-    kind: 'Quill · free practice library',
-    detail: 'Browse Quill’s literacy activities for grammar, sentence construction, proofreading, reading and evidence-based writing.',
-    url: 'https://www.quill.org/',
-  },
-  {
-    name: 'Quill Grammar',
-    kind: 'Quill · grammar',
-    detail: 'Practise grammar and mechanics, including punctuation, sentence structure and usage.',
-    url: 'https://www.quill.org/grammar',
-  },
-  {
-    name: 'Quill Proofreader',
-    kind: 'Quill · editing',
-    detail: 'Edit passages and practise identifying grammatical and mechanical errors.',
-    url: 'https://www.quill.org/proofreader',
-  },
-  {
-    name: 'Quill Reading for Evidence',
-    kind: 'Quill · reading and writing',
-    detail: 'Read nonfiction texts, support claims with textual evidence and revise written explanations.',
-    url: 'https://www.quill.org/reading-for-evidence',
-  },
-  {
-    name: 'Quill Connect',
-    kind: 'Quill · sentence construction',
-    detail: 'Combine ideas into more precise, varied and complex sentences.',
-    url: 'https://www.quill.org/connect',
-  },
-  {
-    name: 'Quill Teacher and Student Activity Guide',
-    kind: 'Quill · resource directory',
-    detail: 'Learn about Quill’s free literacy tools, activity types and classroom use.',
-    url: 'https://www.quill.org/faq',
-  },
-  {
-    name: 'YouTube: Arno Prep Centeraration Videos',
-    kind: 'YouTube · Arno',
-    detail: 'Use this Arno practice walkthrough as a starting point, then explore related DET lessons and question-type tutorials.',
-    url: 'https://www.youtube.com/watch?v=uVu3L63evW0',
-  },
-  {
-    name: 'YouTube: Official Duolingo English Test Channel',
-    kind: 'YouTube · official DET',
-    detail: 'Browse official DET walkthroughs, announcements and preparation videos.',
-    url: 'https://www.youtube.com/@DuolingoEnglishTest/videos',
-  },
-  {
-    name: 'YouTube: DET Question-Type Tutorials',
-    kind: 'YouTube · DET practice',
-    detail: 'Find demonstrations and practice lessons for each DET question type. Check upload dates against the current test format.',
-    url: 'https://www.youtube.com/results?search_query=Duolingo+English+Test+current+question+types+tutorial',
-  },
-  {
-    name: 'YouTube: DET Speaking and Writing Practice',
-    kind: 'YouTube · productive skills',
-    detail: 'Explore sample responses, timed speaking drills, writing demonstrations and feedback lessons.',
-    url: 'https://www.youtube.com/results?search_query=Duolingo+English+Test+speaking+writing+practice+sample+answers',
-  },
-  {
-    name: 'YouTube: Academic Listening and Reading',
-    kind: 'YouTube · receptive skills',
-    detail: 'Build listening comprehension, note-taking, inference and academic reading skills.',
-    url: 'https://www.youtube.com/results?search_query=advanced+academic+English+listening+reading+comprehension+practice',
-  },
-  {
-    name: 'College Board SAT Reading and Writing',
-    kind: 'College Board · academic skills',
-    detail: 'Practise information and ideas, craft and structure, expression of ideas and Standard English conventions. These are transferable English skills, not DET questions.',
-    url: 'https://satsuite.collegeboard.org/sat/whats-on-the-test/reading-writing',
-  },
-  {
-    name: 'College Board Student Question Bank',
-    kind: 'College Board · official practice',
-    detail: 'Access thousands of official SAT Suite questions and filter Reading and Writing practice by domain, skill and difficulty.',
-    url: 'https://satsuite.collegeboard.org/practice/student-question-bank',
-  },
-  {
-    name: 'College Board Reading and Writing Question Bank',
-    kind: 'College Board · reading and writing',
-    detail: 'Practise evidence, inference, central ideas, vocabulary in context, text structure, transitions and grammar conventions.',
-    url: 'https://satsuite.collegeboard.org/practice/student-question-bank/reading-writing',
-  },
-  {
-    name: 'College Board Bluebook Practice Tests',
-    kind: 'College Board · mock tests',
-    detail: 'Use official digital SAT practice tests to build stamina, test-interface familiarity and timed reading skills.',
-    url: 'https://satsuite.collegeboard.org/practice/practice-tests/bluebook',
-  },
-  {
-    name: 'College Board SAT Practice and Preparation',
-    kind: 'College Board · resource hub',
-    detail: 'Find study plans, practice tests, question banks, targeted practice and educator resources.',
-    url: 'https://satsuite.collegeboard.org/practice',
-  },
-  {
-    name: 'Khan Academy Official SAT Reading and Writing',
-    kind: 'College Board partner · free lessons',
-    detail: 'Use the College Board partnership course for structured reading, vocabulary, grammar and writing practice.',
-    url: 'https://www.khanacademy.org/sat-reading-and-writing',
-  },
-  {
-    name: 'College Board Question of the Day',
-    kind: 'College Board · daily practice',
-    detail: 'Complete a short official Reading and Writing question to build a consistent practice habit.',
-    url: 'https://qotd.collegeboard.org/',
-  },
-  {
-    name: 'Official DET practice and readiness',
-    kind: 'Official guide',
-    detail: 'Understand the current test format, rules and question types.',
-    url: 'https://englishtest.duolingo.com/prepare',
-  },
-  {
-    name: 'DET 2026 Scoring Guide for Teachers',
-    kind: 'Teacher resource',
-    detail: 'Official scoring criteria, task formats and sample responses.',
-    url: 'https://englishtest-static.duolingo.com/media/resources/DET_Scoring%20Guide%20for%20Teachers%20%282026%29.pdf',
-  },
-  {
-    name: 'Official DET 2025 test walkthrough',
-    kind: 'YouTube · official',
-    detail: 'Watch the official Duolingo English Test walkthrough covering the current test experience and task types.',
-    url: 'https://www.youtube.com/watch?v=VttOg1fbsa8',
-  },
-  {
-    name: 'DET complete course: all question types and full practice',
-    kind: 'YouTube · full course',
-    detail: 'A long-form course covering the task families, strategies and a full practice test. Compare advice with current official guidance.',
-    url: 'https://www.youtube.com/watch?v=v5SsL7Oqxrg',
-  },
-  {
-    name: 'Official Duolingo English Test video library',
-    kind: 'YouTube · official channel',
-    detail: 'Find official walkthroughs, announcements and preparation videos from the test maker.',
-    url: 'https://www.youtube.com/@DuolingoEnglishTest/videos',
-  },
-  {
-    name: 'Read and Select: advanced vocabulary practice',
-    kind: 'YouTube · reading',
-    detail: 'Practise recognising real English words, spelling patterns and advanced vocabulary under time pressure.',
-    url: 'https://www.youtube.com/results?search_query=Duolingo+English+Test+Read+and+Select+advanced+practice',
-  },
-  {
-    name: 'Fill in the Blanks: grammar and context',
-    kind: 'YouTube · reading',
-    detail: 'Learn to use sentence structure, collocations, word forms and context to complete missing words.',
-    url: 'https://www.youtube.com/results?search_query=Duolingo+English+Test+Fill+in+the+Blanks+lesson+practice',
-  },
-  {
-    name: 'Read and Complete: C-test strategies',
-    kind: 'YouTube · reading',
-    detail: 'Build accuracy with word endings, prefixes, suffixes, grammar and context clues.',
-    url: 'https://www.youtube.com/results?search_query=Duolingo+English+Test+Read+and+Complete+C-test+practice',
-  },
-  {
-    name: 'Interactive Reading: complete question-set walkthrough',
-    kind: 'YouTube · reading',
-    detail: 'Practise identifying main ideas, selecting evidence, completing summaries and understanding implications.',
-    url: 'https://www.youtube.com/results?search_query=Duolingo+English+Test+Interactive+Reading+new+format+practice',
-  },
-  {
-    name: 'Listen and Type: dictation accuracy drills',
-    kind: 'YouTube · listening',
-    detail: 'Train careful listening for articles, prepositions, verb endings, plurals and sentence punctuation.',
-    url: 'https://www.youtube.com/results?search_query=Duolingo+English+Test+Listen+and+Type+dictation+practice',
-  },
-  {
-    name: 'Interactive Listening: conversation and summary practice',
-    kind: 'YouTube · listening',
-    detail: 'Follow a conversation, track speaker intentions, complete responses and summarise key information.',
-    url: 'https://www.youtube.com/results?search_query=Duolingo+English+Test+Interactive+Listening+new+format+practice',
-  },
-  {
-    name: 'Listening practice with British, American and international accents',
-    kind: 'YouTube · listening',
-    detail: 'Develop comprehension across different speaking speeds, accents and natural connected speech.',
-    url: 'https://www.youtube.com/results?search_query=English+listening+practice+different+accents+British+American+advanced',
-  },
-  {
-    name: 'Write About the Photo: high-scoring descriptions',
-    kind: 'YouTube · writing',
-    detail: 'Practise precise observation, specific vocabulary, sentence variety and coherent photo descriptions.',
-    url: 'https://www.youtube.com/results?search_query=Duolingo+English+Test+Write+About+the+Photo+practice+145+160',
-  },
-  {
-    name: 'Interactive Writing: plan, develop and extend',
-    kind: 'YouTube · writing',
-    detail: 'Learn to answer the first prompt clearly and develop the follow-up with relevant detail and examples.',
-    url: 'https://www.youtube.com/results?search_query=Duolingo+English+Test+Interactive+Writing+new+format+practice',
-  },
-  {
-    name: 'Writing Sample: extended academic responses',
-    kind: 'YouTube · writing',
-    detail: 'Build a clear position, logical paragraphs, relevant examples, accurate grammar and a strong conclusion.',
-    url: 'https://www.youtube.com/results?search_query=Duolingo+English+Test+Writing+Sample+high+score+examples',
-  },
-  {
-    name: 'Speak About the Photo: fluent visual descriptions',
-    kind: 'YouTube · speaking',
-    detail: 'Practise describing people, places, actions and relationships with detail and natural fluency.',
-    url: 'https://www.youtube.com/results?search_query=Duolingo+English+Test+Speak+About+the+Photo+practice',
-  },
-  {
-    name: 'Read, Then Speak: organise an extended response',
-    kind: 'YouTube · speaking',
-    detail: 'Turn a written prompt into a structured spoken answer with a clear point, support and examples.',
-    url: 'https://www.youtube.com/results?search_query=Duolingo+English+Test+Read+Then+Speak+practice',
-  },
-  {
-    name: 'Interactive Speaking: follow-up response drills',
-    kind: 'YouTube · speaking',
-    detail: 'Practise responding directly, extending ideas and maintaining coherence across follow-up questions.',
-    url: 'https://www.youtube.com/results?search_query=Duolingo+English+Test+Interactive+Speaking+practice+new+format',
-  },
-  {
-    name: 'Speaking Sample: extended responses and delivery',
-    kind: 'YouTube · speaking',
-    detail: 'Improve response organisation, pronunciation, pace, clarity and the development of examples.',
-    url: 'https://www.youtube.com/results?search_query=Duolingo+English+Test+Speaking+Sample+high+score+examples',
-  },
-  {
-    name: 'Advanced vocabulary for 145–160 performance',
-    kind: 'YouTube · vocabulary',
-    detail: 'Build precise academic and general vocabulary through meaning, collocations and use in context.',
-    url: 'https://www.youtube.com/results?search_query=advanced+English+vocabulary+for+Duolingo+English+Test+145+160',
-  },
-  {
-    name: 'Academic grammar and complex sentence control',
-    kind: 'YouTube · grammar',
-    detail: 'Review clauses, agreement, tense consistency, articles, prepositions and sentence variety.',
-    url: 'https://www.youtube.com/results?search_query=advanced+English+grammar+for+Duolingo+English+Test',
-  },
-  {
-    name: 'Pronunciation, stress and connected speech',
-    kind: 'YouTube · pronunciation',
-    detail: 'Practise word stress, sentence stress, intonation and clear connected speech.',
-    url: 'https://www.youtube.com/results?search_query=English+pronunciation+stress+intonation+connected+speech+advanced',
-  },
-  {
-    name: 'Fluency: speak naturally without long pauses',
-    kind: 'YouTube · fluency',
-    detail: 'Develop idea generation, linking expressions, pacing and confident spontaneous speech.',
-    url: 'https://www.youtube.com/results?search_query=English+speaking+fluency+advanced+spontaneous+speaking+practice',
-  },
-  {
-    name: 'Timed DET practice tests and exam simulations',
-    kind: 'YouTube · mock tests',
-    detail: 'Watch complete practice simulations and practise managing time across mixed question types.',
-    url: 'https://www.youtube.com/results?search_query=Duolingo+English+Test+full+mock+test+2026',
-  },
-  {
-    name: 'DET scoring criteria and response analysis',
-    kind: 'YouTube · scoring',
-    detail: 'Understand how language proficiency, content, coherence and delivery affect performance.',
-    url: 'https://www.youtube.com/results?search_query=Duolingo+English+Test+scoring+criteria+response+analysis',
-  },
-  {
-    name: 'Academic listening: lectures and note-taking',
-    kind: 'YouTube · academic English',
-    detail: 'Listen for claims, supporting details, examples and transitions in short academic talks.',
-    url: 'https://www.youtube.com/results?search_query=academic+English+listening+lecture+note+taking+practice',
-  },
-  {
-    name: 'Critical reading: inference and evidence',
-    kind: 'YouTube · academic English',
-    detail: 'Practise distinguishing facts from opinions, drawing inferences and locating textual evidence.',
-    url: 'https://www.youtube.com/results?search_query=advanced+English+reading+comprehension+inference+evidence',
-  },
-  {
-    name: 'BBC Learning English',
-    kind: 'Audio · listening',
-    detail: 'Short listening lessons, vocabulary and pronunciation practice.',
-    url: 'https://www.bbc.co.uk/learningenglish',
-  },
-  {
-    name: 'VOA Learning English',
-    kind: 'Audio · reading',
-    detail: 'Accessible news, slow-speed audio and transcripts.',
-    url: 'https://learningenglish.voanews.com/',
-  },
-  {
-    name: 'TED-Ed',
-    kind: 'Video · critical thinking',
-    detail: 'Short educational videos with ideas worth discussing.',
-    url: 'https://ed.ted.com/',
-  },
-  {
-    name: 'TED Talks',
-    kind: 'Video · speaking',
-    detail: 'Listen to structured arguments and practise summarising them.',
-    url: 'https://www.ted.com/talks',
-  },
-  {
-    name: 'Project Gutenberg',
-    kind: 'Reading',
-    detail: 'Free public-domain literature for reading fluency.',
-    url: 'https://www.gutenberg.org/',
-  },
-  {
-    name: 'Breaking News English',
-    kind: 'Reading · listening',
-    detail: 'Levelled news lessons with audio and comprehension activities.',
-    url: 'https://breakingnewsenglish.com/',
-  },
-];
+
 
 const internalLessons = [
-  { id:'det-overview', name:'Understand the DET: format and task families', kind:'DET foundations · in-app lesson', detail:'Learn how the test is organised and how to prepare for its changing task mix.', source:'Source: Duolingo English Test, The DET Handbook and official Test Structure guidance. Official ISOMO Academy identity image from https://www.isomo-rw.com/isomo-academy/ (logo hosted on the official Isomo website). ISOMO summary; consult the test maker for the latest rules.', images:[{src:'https://www.isomo-rw.com/wp-content/uploads/2024/01/isomo_academy_white-logo-1024x471.png',alt:'Official Isomo Academy logo',caption:'The official Isomo Academy identity, connecting DET preparation to the Academy’s academic preparation programme.',credit:'Image: Isomo Academy official website',sourceUrl:'https://www.isomo-rw.com/isomo-academy/',isBrand:true}], sections:[
+  { id:'det-overview', name:'Understand the DET: format and task families', kind:'DET foundations � in-app lesson', detail:'Learn how the test is organised and how to prepare for its changing task mix.', source:'Source: Duolingo English Test, The DET Handbook and official Test Structure guidance. Official ISOMO Academy identity image from https://www.isomo-rw.com/isomo-academy/ (logo hosted on the official Isomo website). ISOMO summary; consult the test maker for the latest rules.', images:[{src:'https://www.isomo-rw.com/wp-content/uploads/2024/01/isomo_academy_white-logo-1024x471.png',alt:'Official Isomo Academy logo',caption:'The official Isomo Academy identity, connecting DET preparation to the Academy's academic preparation programme.',credit:'Image: Isomo Academy official website',sourceUrl:'https://www.isomo-rw.com/isomo-academy/',isBrand:true}], sections:[
     { heading:'What the test measures', text:'The Duolingo English Test measures how effectively you use English to understand information and communicate. Tasks sample reading, listening, writing and speaking, including tasks that combine these skills.', bullets:['Read and interpret words, sentences and short texts.','Understand spoken English and accurately capture key information.','Write clear, developed responses for a purpose and audience.','Speak fluently, organise ideas and support them with relevant details.'] },
     { heading:'How to prepare', text:'The test is adaptive: the difficulty of some questions can change in response to your performance. Focus on accurate, independent language use rather than memorising answer patterns.', bullets:['Practise every skill, not only your strongest one.','Use a timer so that planning and responding become efficient.','Read instructions carefully; task requirements differ.','Take the official practice test to familiarise yourself with the experience.'] },
-    { heading:'Worked example', text:'A student receives a prompt asking whether online learning is as effective as classroom learning. A strong plan is: (1) answer directly—both can be effective, but classroom learning offers more immediate interaction; (2) explain the reason; (3) give a specific example, such as a laboratory class; and (4) acknowledge that online learning offers flexibility. This demonstrates a clear position, development and balance.'},
+    { heading:'Worked example', text:'A student receives a prompt asking whether online learning is as effective as classroom learning. A strong plan is: (1) answer directly-both can be effective, but classroom learning offers more immediate interaction; (2) explain the reason; (3) give a specific example, such as a laboratory class; and (4) acknowledge that online learning offers flexibility. This demonstrates a clear position, development and balance.'},
     { heading:'ISOMO study task', text:'Write a short weekly plan with one reading, one listening, one writing and one speaking activity. Record what you found difficult and repeat the weakest task type.'}
   ]},
-  { id:'read-select', name:'Read and Select: vocabulary precision', kind:'Reading · vocabulary lesson', detail:'Build fast recognition of correctly spelled, real English words.', source:'Source: Duolingo English Test official sample-question materials and public DET preparation guidance. Explanations and exercises written by ISOMO.', sections:[
-    { heading:'The skill', text:'You must distinguish genuine English words from plausible-looking invented forms. Strong vocabulary knowledge includes spelling, word families, collocations and meaning—not simply guessing from appearance.'},
-    { heading:'A reliable method', bullets:['Check whether the spelling matches a word you know.','Recall the word’s meaning and how it is used in a sentence.','Watch for familiar prefixes and suffixes, but do not assume every plausible combination is a word.','Do not select a word merely because it resembles another word.']},
-    { heading:'Practice set', text:'Select the real words: meticulous · drandish · eloquent · plimsy · resilient · frastive. ISOMO answer key: meticulous, eloquent and resilient. “Drandish”, “plimsy” and “frastive” are invented for this exercise.'},
-    { heading:'Worked example', text:'Word: “meticulous”. Meaning: extremely careful about details. Context: “The researcher kept meticulous records of every interview.” Why it fits: the sentence describes careful, detailed record-keeping. Contrast: “The researcher kept meticulous records” is natural; “meticulous water” is not a normal collocation.'},
+  { id:'read-select', name:'Read and Select: vocabulary precision', kind:'Reading � vocabulary lesson', detail:'Build fast recognition of correctly spelled, real English words.', source:'Source: Duolingo English Test official sample-question materials and public DET preparation guidance. Explanations and exercises written by ISOMO.', sections:[
+    { heading:'The skill', text:'You must distinguish genuine English words from plausible-looking invented forms. Strong vocabulary knowledge includes spelling, word families, collocations and meaning-not simply guessing from appearance.'},
+    { heading:'A reliable method', bullets:['Check whether the spelling matches a word you know.','Recall the word's meaning and how it is used in a sentence.','Watch for familiar prefixes and suffixes, but do not assume every plausible combination is a word.','Do not select a word merely because it resembles another word.']},
+    { heading:'Practice set', text:'Select the real words: meticulous � drandish � eloquent � plimsy � resilient � frastive. ISOMO answer key: meticulous, eloquent and resilient. "Drandish", "plimsy" and "frastive" are invented for this exercise.'},
+    { heading:'Worked example', text:'Word: "meticulous". Meaning: extremely careful about details. Context: "The researcher kept meticulous records of every interview." Why it fits: the sentence describes careful, detailed record-keeping. Contrast: "The researcher kept meticulous records" is natural; "meticulous water" is not a normal collocation.'},
     { heading:'Build retention', text:'Keep a vocabulary notebook with the word, a plain-English definition, one original sentence, a synonym and the date for review. Revisit new words after one day, three days and one week.'}
   ]},
-  { id:'fill-blanks', name:'Fill in the Blanks: grammar and context', kind:'Reading · grammar lesson', detail:'Use sentence meaning, grammar and word form to complete missing words.', source:'Source: DET official task descriptions and public sample materials. ISOMO-authored teaching notes and practice examples.', sections:[
+  { id:'fill-blanks', name:'Fill in the Blanks: grammar and context', kind:'Reading � grammar lesson', detail:'Use sentence meaning, grammar and word form to complete missing words.', source:'Source: DET official task descriptions and public sample materials. ISOMO-authored teaching notes and practice examples.', sections:[
     { heading:'Read around the gap', text:'Read the whole sentence before choosing. Nearby words often reveal the required meaning, part of speech, tense, number or grammatical pattern.'},
     { heading:'Three checks', bullets:['Meaning: does the word make sense in the sentence?','Grammar: does it agree with the subject and surrounding words?','Form: is a noun, verb, adjective or adverb required?']},
-    { heading:'Worked example', text:'“The findings were ___ with the original hypothesis.” The best answer is “consistent”: the phrase is “consistent with”, and the sentence requires an adjective.'},
-    { heading:'Try it', text:'“The committee postponed its decision until further evidence became ___.” Choose: available / availability / availably. Answer: available. It follows “became” as a subject complement.'}
+    { heading:'Worked example', text:'"The findings were ___ with the original hypothesis." The best answer is "consistent": the phrase is "consistent with", and the sentence requires an adjective.'},
+    { heading:'Try it', text:'"The committee postponed its decision until further evidence became ___." Choose: available / availability / availably. Answer: available. It follows "became" as a subject complement.'}
   ]},
-  { id:'read-complete', name:'Read and Complete: reconstructing words', kind:'Reading · spelling lesson', detail:'Use context and spelling patterns to complete partially displayed words.', source:'Source: Duolingo English Test public task descriptions and sample materials. ISOMO-authored examples.', sections:[
+  { id:'read-complete', name:'Read and Complete: reconstructing words', kind:'Reading � spelling lesson', detail:'Use context and spelling patterns to complete partially displayed words.', source:'Source: Duolingo English Test public task descriptions and sample materials. ISOMO-authored examples.', sections:[
     { heading:'Work from meaning to spelling', text:'Read the complete sentence first. Predict the word from context, then check its spelling and grammar against the letters already visible.'},
-    { heading:'Example', text:'“Effective communication depends on careful listen___ and thoughtful responses.” The missing word is “listening”. The phrase “careful listening” requires a noun/gerund.'},
-    { heading:'Worked example', text:'Sentence: “The district introduced a new system to improve the reliab___ of its water supply.” The missing word is “reliability”. The clue is “the”, which requires a noun; “reliable” is an adjective and does not fit this position.'},
+    { heading:'Example', text:'"Effective communication depends on careful listen___ and thoughtful responses." The missing word is "listening". The phrase "careful listening" requires a noun/gerund.'},
+    { heading:'Worked example', text:'Sentence: "The district introduced a new system to improve the reliab___ of its water supply." The missing word is "reliability". The clue is "the", which requires a noun; "reliable" is an adjective and does not fit this position.'},
     { heading:'Useful habits', bullets:['Identify the part of speech before typing.','Check common suffixes such as -tion, -ment, -ing and -ity.','Reread the completed sentence for meaning and grammar.','Avoid adding letters that are not supported by the word pattern.']}
   ]},
-  { id:'listening', name:'Listening: detail, purpose and inference', kind:'Listening · comprehension lesson', detail:'Practise understanding spoken information, speaker intention and key details.', source:'Source: DET official task descriptions; BBC Learning English and VOA Learning English listening-skills guidance. ISOMO synthesis; no third-party lesson text reproduced.', sections:[
+  { id:'listening', name:'Listening: detail, purpose and inference', kind:'Listening � comprehension lesson', detail:'Practise understanding spoken information, speaker intention and key details.', source:'Source: DET official task descriptions; BBC Learning English and VOA Learning English listening-skills guidance. ISOMO synthesis; no third-party lesson text reproduced.', sections:[
     { heading:'Listen with a purpose', text:'Before listening, identify what information the task may require. During listening, follow the main idea, speaker attitude, sequence and supporting details.'},
     { heading:'Three listening passes', bullets:['First: identify the topic, speakers and overall purpose.','Next: notice names, numbers, contrasts, reasons and examples.','Finally: check whether your answer is directly supported or only guessed.']},
-    { heading:'ISOMO listening script', text:'“The library will remain open later during examination week. The change follows requests from students who attend afternoon classes. Staff will monitor attendance before deciding whether to keep the extended hours.”'},
-    { heading:'Worked example', text:'Listen for the reason, then separate it from the decision: “The library will remain open later during examination week because afternoon students requested more study time.” Question: Why are the hours changing? Answer: Afternoon students requested more study time. “Staff will monitor attendance” tells us how the library will evaluate the change, not why it began.'},
+    { heading:'ISOMO listening script', text:'"The library will remain open later during examination week. The change follows requests from students who attend afternoon classes. Staff will monitor attendance before deciding whether to keep the extended hours."'},
+    { heading:'Worked example', text:'Listen for the reason, then separate it from the decision: "The library will remain open later during examination week because afternoon students requested more study time." Question: Why are the hours changing? Answer: Afternoon students requested more study time. "Staff will monitor attendance" tells us how the library will evaluate the change, not why it began.'},
     { heading:'Check understanding', text:'Question: Why is the library extending its hours? Answer: To accommodate students who attend afternoon classes. What will determine whether the change continues? Answer: Staff monitoring of attendance.'}
   ]},
-  { id:'writing', name:'Writing: develop a clear academic response', kind:'Writing · response lesson', detail:'Plan, develop and check a focused response with evidence and examples.', source:'Source: DET official scoring guidance for teachers and public writing-task descriptions. ISOMO-authored framework; not an official scoring rubric.', sections:[
+  { id:'writing', name:'Writing: develop a clear academic response', kind:'Writing � response lesson', detail:'Plan, develop and check a focused response with evidence and examples.', source:'Source: DET official scoring guidance for teachers and public writing-task descriptions. ISOMO-authored framework; not an official scoring rubric.', sections:[
     { heading:'A dependable response structure', bullets:['Opening: answer the prompt directly and state your position.','Development: explain the main reason and show how it supports your position.','Example: include a specific, relevant example rather than a vague claim.','Closing: connect the ideas and, where appropriate, acknowledge a limitation.']},
-    { heading:'Example prompt', text:'“Should universities make community service part of the curriculum?” A strong response would take a clear position, explain educational or civic benefits, provide a realistic example and consider workload or accessibility.'},
-    { heading:'Worked example', text:'Prompt: “Should universities make community service part of the curriculum?” Model response: “Universities should encourage community service because it connects academic learning with local needs. For example, education students could support reading clubs, while environmental science students could help community groups monitor waste. These activities develop communication and problem-solving skills. However, participation should be flexible so that students with employment or caring responsibilities are not disadvantaged. Overall, well-designed service learning can strengthen both professional development and civic responsibility.” Notice the direct position, explanation, concrete examples and balanced qualification.'},
+    { heading:'Example prompt', text:'"Should universities make community service part of the curriculum?" A strong response would take a clear position, explain educational or civic benefits, provide a realistic example and consider workload or accessibility.'},
+    { heading:'Worked example', text:'Prompt: "Should universities make community service part of the curriculum?" Model response: "Universities should encourage community service because it connects academic learning with local needs. For example, education students could support reading clubs, while environmental science students could help community groups monitor waste. These activities develop communication and problem-solving skills. However, participation should be flexible so that students with employment or caring responsibilities are not disadvantaged. Overall, well-designed service learning can strengthen both professional development and civic responsibility." Notice the direct position, explanation, concrete examples and balanced qualification.'},
     { heading:'Revision checklist', bullets:['Does every paragraph answer the prompt?','Are ideas connected with accurate transitions?','Have you used varied sentence structures without sacrificing clarity?','Are grammar, punctuation and word choice accurate?','Have you avoided unsupported statistics and memorised generic phrases?']}
   ]},
-  { id:'speaking', name:'Speaking: fluency, structure and development', kind:'Speaking · oral communication lesson', detail:'Organise spoken answers and extend ideas naturally under time pressure.', source:'Source: DET official scoring guidance for teachers and public speaking-task descriptions. ISOMO-authored practice framework.', sections:[
+  { id:'speaking', name:'Speaking: fluency, structure and development', kind:'Speaking � oral communication lesson', detail:'Organise spoken answers and extend ideas naturally under time pressure.', source:'Source: DET official scoring guidance for teachers and public speaking-task descriptions. ISOMO-authored practice framework.', sections:[
     { heading:'Use a simple speaking arc', bullets:['Answer: respond to the question immediately.','Explain: give the reason behind your view.','Illustrate: add a concrete example or brief experience.','Reflect: explain why the example matters or what follows from it.']},
-    { heading:'Practice prompt', text:'“Describe a skill that every university student should develop.” Speak for 60–90 seconds. Give a clear answer, explain its value, use a specific example and finish with a practical implication.'},
-    { heading:'Worked example', text:'Prompt: “Describe a skill every university student should develop.” Model spoken response: “I believe every university student should develop critical thinking. It helps learners evaluate information rather than accepting every claim they encounter. For example, when researching an assignment, a student can compare several sources and check whether the evidence supports the conclusion. This skill is useful beyond university because people make decisions about work, health and public issues every day. For that reason, I consider critical thinking essential.” The response answers, explains, illustrates and reflects.'},
+    { heading:'Practice prompt', text:'"Describe a skill that every university student should develop." Speak for 60-90 seconds. Give a clear answer, explain its value, use a specific example and finish with a practical implication.'},
+    { heading:'Worked example', text:'Prompt: "Describe a skill every university student should develop." Model spoken response: "I believe every university student should develop critical thinking. It helps learners evaluate information rather than accepting every claim they encounter. For example, when researching an assignment, a student can compare several sources and check whether the evidence supports the conclusion. This skill is useful beyond university because people make decisions about work, health and public issues every day. For that reason, I consider critical thinking essential." The response answers, explains, illustrates and reflects.'},
     { heading:'Improve delivery', text:'Speak at a natural pace, pronounce word endings clearly and use pauses between ideas. If you make a small mistake, correct it briefly and continue rather than restarting the entire response.'}
   ]},
-  { id:'photo-description', name:'Describe a Photo: observe before you interpret', kind:'Speaking and writing · visual description', detail:'Describe visible details accurately and build a coherent picture for the listener.', source:'Photo: “Tree planting in Rwanda” by Germain92, Wikimedia Commons, 26 April 2023, CC BY-SA 4.0. Source page: https://commons.wikimedia.org/wiki/File:Tree_planting_in_Rwanda.jpg. Lesson and model response written by ISOMO.', image:{src:'https://upload.wikimedia.org/wikipedia/commons/thumb/e/e4/Tree_planting_in_Rwanda.jpg/960px-Tree_planting_in_Rwanda.jpg',alt:'Young people in Rwanda crouch together and plant a small tree in the soil.',caption:'Young people planting a tree in Rwanda during an environmental activity.',credit:'Photo by Germain92 · Wikimedia Commons · CC BY-SA 4.0',sourceUrl:'https://commons.wikimedia.org/wiki/File:Tree_planting_in_Rwanda.jpg'}, sections:[
+  { id:'photo-description', name:'Describe a Photo: observe before you interpret', kind:'Speaking and writing � visual description', detail:'Describe visible details accurately and build a coherent picture for the listener.', source:'Photo: "Tree planting in Rwanda" by Germain92, Wikimedia Commons, 26 April 2023, CC BY-SA 4.0. Source page: https://commons.wikimedia.org/wiki/File:Tree_planting_in_Rwanda.jpg. Lesson and model response written by ISOMO.', image:{src:'https://upload.wikimedia.org/wikipedia/commons/thumb/e/e4/Tree_planting_in_Rwanda.jpg/960px-Tree_planting_in_Rwanda.jpg',alt:'Young people in Rwanda crouch together and plant a small tree in the soil.',caption:'Young people planting a tree in Rwanda during an environmental activity.',credit:'Photo by Germain92 � Wikimedia Commons � CC BY-SA 4.0',sourceUrl:'https://commons.wikimedia.org/wiki/File:Tree_planting_in_Rwanda.jpg'}, sections:[
     { heading:'Move from broad to specific', bullets:['Set the scene: identify the setting and overall activity.','Describe people or objects: position, appearance and actions.','Add relationships: explain how visible elements connect.','Conclude carefully: mention atmosphere only when supported by visible evidence.']},
-    { heading:'Worked example: describe the Rwanda photograph', text:'“The photograph shows a group of young people taking part in a tree-planting activity in Rwanda. They are crouching close to the ground and working together around a small seedling. One participant appears to be handling the soil while others help position or support the plant. The activity takes place outdoors on a patch of grass and exposed earth. The image suggests cooperation and environmental responsibility. It may be part of a community conservation initiative, although the exact event is not confirmed by the photograph alone.”'},
+    { heading:'Worked example: describe the Rwanda photograph', text:'"The photograph shows a group of young people taking part in a tree-planting activity in Rwanda. They are crouching close to the ground and working together around a small seedling. One participant appears to be handling the soil while others help position or support the plant. The activity takes place outdoors on a patch of grass and exposed earth. The image suggests cooperation and environmental responsibility. It may be part of a community conservation initiative, although the exact event is not confirmed by the photograph alone."'},
     { heading:'Why this is effective', text:'The response starts with the main activity, adds visible details, explains how participants are working together and ends with a cautious interpretation. It avoids inventing names, exact location or motives that cannot be confirmed from the image.'},
-    { heading:'Practice', text:'Describe the photograph again in 45 seconds. This time, focus on the people’s positions, the seedling, the soil and the outdoor setting. Do not repeat the model word for word.'}
+    { heading:'Practice', text:'Describe the photograph again in 45 seconds. This time, focus on the people's positions, the seedling, the soil and the outdoor setting. Do not repeat the model word for word.'}
   ]},
-  { id:'academic-reading', name:'Academic reading: evidence, inference and argument', kind:'Academic English · reading lesson', detail:'Distinguish a writer’s claim from evidence and reasonable inference.', source:'Source: College Board SAT Reading and Writing skill domains and Quill literacy pedagogy. ISOMO adaptation for transferable English skills; not DET questions.', sections:[
+  { id:'academic-reading', name:'Academic reading: evidence, inference and argument', kind:'Academic English � reading lesson', detail:'Distinguish a writer's claim from evidence and reasonable inference.', source:'Source: College Board SAT Reading and Writing skill domains and Quill literacy pedagogy. ISOMO adaptation for transferable English skills; not DET questions.', sections:[
     { heading:'Claim, evidence and inference', text:'A claim is an idea the writer wants readers to accept. Evidence is information used to support it. An inference is a conclusion that follows from the evidence, even if it is not stated word for word.'},
-    { heading:'Short passage', text:'“After the town added shaded seating and safer crossings near the market, pedestrian visits increased during the hottest part of the day. Shop owners also reported more lunchtime customers. The study did not examine changes in overall household spending.”'},
+    { heading:'Short passage', text:'"After the town added shaded seating and safer crossings near the market, pedestrian visits increased during the hottest part of the day. Shop owners also reported more lunchtime customers. The study did not examine changes in overall household spending."'},
     { heading:'Questions', bullets:['What changed after the improvements? Pedestrian visits increased during the hottest part of the day.','What is a reasonable inference? More comfortable walking conditions may encourage market visits.','What cannot be concluded? That total household spending increased; the study did not measure it.']},
-    { heading:'Worked example', text:'Claim: “The town’s environmental improvements caused all local businesses to become more profitable.” Evidence: pedestrian visits and lunchtime customers increased after improvements, but total spending was not measured. Evaluation: the evidence supports a possible link with more visits, but it does not prove that all businesses became more profitable. The original claim is too broad.'},
+    { heading:'Worked example', text:'Claim: "The town's environmental improvements caused all local businesses to become more profitable." Evidence: pedestrian visits and lunchtime customers increased after improvements, but total spending was not measured. Evaluation: the evidence supports a possible link with more visits, but it does not prove that all businesses became more profitable. The original claim is too broad.'},
     { heading:'Reading strategy', text:'Return to the passage for evidence. Eliminate options that use absolute language, introduce facts not stated or confuse correlation with proof of causation.'}
   ]},
-  { id:'vocabulary-building', name:'Academic vocabulary: learn words in context', kind:'Vocabulary · independent study', detail:'Learn precise words through collocations, word families and original sentences.', source:'Source: BBC Learning English and VOA Learning English public vocabulary-learning resources. ISOMO-authored word set and explanations.', sections:[
-    { heading:'High-value vocabulary', text:'Meticulous: very careful and precise. “The researcher kept meticulous records.”\n\nSubstantial: large or important in amount. “The project requires substantial investment.”\n\nFeasible: possible and practical. “The team proposed a feasible solution.”\n\nAmbiguous: having more than one possible meaning. “The instruction was ambiguous.”\n\nResilient: able to recover after difficulty. “The community became more resilient after the floods.”'},
-    { heading:'Worked example: choose the precise word', text:'Sentence: “The district’s plan is ___ because it can be completed with the available staff and budget.” Answer: “feasible”. Reason: feasible means possible and practical in the circumstances. “Substantial” means large or important, while “ambiguous” means unclear; neither expresses the intended meaning.'},
-    { heading:'Learn actively', bullets:['Write a definition without copying a dictionary entry.','Record common word partners (for example, “substantial evidence”).','Create a sentence about your studies or community.','Review the word later and use it in speaking and writing.']}
+  { id:'vocabulary-building', name:'Academic vocabulary: learn words in context', kind:'Vocabulary � independent study', detail:'Learn precise words through collocations, word families and original sentences.', source:'Source: BBC Learning English and VOA Learning English public vocabulary-learning resources. ISOMO-authored word set and explanations.', sections:[
+    { heading:'High-value vocabulary', text:'Meticulous: very careful and precise. "The researcher kept meticulous records."\n\nSubstantial: large or important in amount. "The project requires substantial investment."\n\nFeasible: possible and practical. "The team proposed a feasible solution."\n\nAmbiguous: having more than one possible meaning. "The instruction was ambiguous."\n\nResilient: able to recover after difficulty. "The community became more resilient after the floods."'},
+    { heading:'Worked example: choose the precise word', text:'Sentence: "The district's plan is ___ because it can be completed with the available staff and budget." Answer: "feasible". Reason: feasible means possible and practical in the circumstances. "Substantial" means large or important, while "ambiguous" means unclear; neither expresses the intended meaning.'},
+    { heading:'Learn actively', bullets:['Write a definition without copying a dictionary entry.','Record common word partners (for example, "substantial evidence").','Create a sentence about your studies or community.','Review the word later and use it in speaking and writing.']}
   ]}
 ];
 
@@ -763,7 +370,7 @@ const mockItems = [
     opts: ['A going', 'B go', 'C goes', 'D gone'],
     a: 2,
     seconds: 25,
-    source: 'Published sample question · PrepPass (free DET practice sample)',
+    source: 'Published sample question � PrepPass (free DET practice sample)',
     explanation: "The subject 'she' is third-person singular in the present simple, so the verb takes -s: goes. 'Every morning' signals a regular habit."
   },
   {
@@ -771,10 +378,10 @@ const mockItems = [
     type: 'Read and Select',
     area: 'Reading',
     q: 'Is this a real English word?',
-    opts: ['Yes — quixotic', 'No — it is not a real word'],
+    opts: ['Yes - quixotic', 'No - it is not a real word'],
     a: [0],
     seconds: 5,
-    source: 'Published sample word · VmapU DET practice',
+    source: 'Published sample word � VmapU DET practice',
     explanation: "Quixotic is a real adjective meaning exceedingly idealistic or impractical."
   },
 
@@ -784,7 +391,7 @@ const mockItems = [
     q:'Select all correctly spelled English words.',
     opts:['accommodate','definately','conscientious','occurence','indispensable','recieve'],
     a:[0,2,4], seconds:30,
-    source:'ISOMO original practice · vocabulary accuracy',
+    source:'ISOMO original practice � vocabulary accuracy',
     explanation:'Accommodate, conscientious and indispensable are correctly spelled. The other options contain common spelling errors.'
   },
   {
@@ -792,113 +399,113 @@ const mockItems = [
     q:'Select the real English words.',
     opts:['ubiquitous','perceptive','flinter','candid','obstinate','glarm'],
     a:[0,1,3,4], seconds:30,
-    source:'ISOMO original practice · vocabulary accuracy'
+    source:'ISOMO original practice � vocabulary accuracy'
   },
   {
     id:'isomo-fill-01', type:'Fill in the Blanks', area:'Reading',
     q:'Despite the limited budget, the team developed a ___ solution that could be implemented immediately.',
     opts:['feasible','feasibility','feasibly','feasiblyness'], a:0, seconds:40,
-    source:'ISOMO original practice · context and word form'
+    source:'ISOMO original practice � context and word form'
   },
   {
     id:'isomo-fill-02', type:'Fill in the Blanks', area:'Reading',
     q:'The report provides ___ evidence that the intervention improved attendance.',
     opts:['compel','compelling','compelled','compulsion'], a:1, seconds:40,
-    source:'ISOMO original practice · context and word form'
+    source:'ISOMO original practice � context and word form'
   },
   {
     id:'isomo-fill-03', type:'Fill in the Blanks', area:'Reading',
     q:'Students are encouraged to evaluate sources ___ before using them in academic writing.',
     opts:['critical','criticism','critically','critic'], a:2, seconds:40,
-    source:'ISOMO original practice · grammar and adverbs'
+    source:'ISOMO original practice � grammar and adverbs'
   },
   {
     id:'isomo-readcomplete-01', type:'Read and Complete', area:'Reading',
     q:'Complete the word: The research team collected addit___ data before reaching a conclusion.',
     expected:'additional', seconds:55,
-    source:'ISOMO original practice · spelling in context'
+    source:'ISOMO original practice � spelling in context'
   },
   {
     id:'isomo-readcomplete-02', type:'Read and Complete', area:'Reading',
     q:'Complete the word: Public transpor___ can reduce congestion when services are reliable.',
     expected:'transport', seconds:55,
-    source:'ISOMO original practice · spelling in context'
+    source:'ISOMO original practice � spelling in context'
   },
   {
     id:'isomo-reading-inference-01', type:'Interactive Reading', area:'Reading',
     q:'A university introduced peer study groups. Students who attended regularly reported greater confidence, although the study did not measure final examination results. Which conclusion is best supported?',
-    opts:['Peer groups may improve students’ confidence.','Peer groups guarantee higher examination scores.','Students who did not attend failed their courses.','The university removed individual study.'],
-    a:0, seconds:75, source:'ISOMO original practice · inference and evidence'
+    opts:['Peer groups may improve students' confidence.','Peer groups guarantee higher examination scores.','Students who did not attend failed their courses.','The university removed individual study.'],
+    a:0, seconds:75, source:'ISOMO original practice � inference and evidence'
   },
   {
     id:'isomo-reading-inference-02', type:'Interactive Reading', area:'Reading',
     q:'A farmer tested two irrigation methods on similar plots. The drip-irrigated plot used less water, while crop yields were comparable. What is the most reasonable inference?',
     opts:['Drip irrigation may use water more efficiently.','Drip irrigation always doubles crop yields.','The second plot received no water.','Weather has no effect on farming.'],
-    a:0, seconds:75, source:'ISOMO original practice · inference and evidence'
+    a:0, seconds:75, source:'ISOMO original practice � inference and evidence'
   },
   {
     id:'isomo-reading-inference-03', type:'Interactive Reading', area:'Reading',
     q:'A museum extended its weekend opening hours. Visitor numbers rose, but the museum also introduced free family workshops during the same period. What should a careful reader conclude?',
     opts:['The longer hours alone caused the increase.','The workshops alone caused the increase.','Both changes may have contributed; the evidence does not isolate one cause.','The museum had fewer visitors.'],
-    a:2, seconds:75, source:'ISOMO original practice · evaluating evidence'
+    a:2, seconds:75, source:'ISOMO original practice � evaluating evidence'
   },
   {
     id:'isomo-listen-type-01', type:'Listen and Type', area:'Listening',
     q:'Listen carefully and type the sentence exactly as you hear it.',
     audio:'Although the proposal was ambitious, the committee agreed to examine it in greater detail.',
     expected:'although the proposal was ambitious, the committee agreed to examine it in greater detail.',
-    seconds:65, source:'ISOMO original practice · sentence transcription'
+    seconds:65, source:'ISOMO original practice � sentence transcription'
   },
   {
     id:'isomo-listen-type-02', type:'Listen and Type', area:'Listening',
     q:'Listen carefully and type the sentence exactly as you hear it.',
     audio:'Reliable public information helps communities make informed decisions during emergencies.',
     expected:'reliable public information helps communities make informed decisions during emergencies.',
-    seconds:65, source:'ISOMO original practice · sentence transcription'
+    seconds:65, source:'ISOMO original practice � sentence transcription'
   },
   {
     id:'isomo-listen-type-03', type:'Listen and Type', area:'Listening',
     q:'Listen carefully and type the sentence exactly as you hear it.',
     audio:'The lecturer emphasised that careful observation is essential to scientific research.',
     expected:'the lecturer emphasised that careful observation is essential to scientific research.',
-    seconds:65, source:'ISOMO original practice · sentence transcription'
+    seconds:65, source:'ISOMO original practice � sentence transcription'
   },
   {
     id:'isomo-listening-detail-01', type:'Interactive Listening', area:'Listening',
     q:'A student explains that she cannot attend a morning seminar because her bus arrives late. The instructor suggests watching the recorded session and submitting questions before Friday. What does the instructor recommend?',
     opts:['Skip the seminar without following up.','Watch the recording and send questions before Friday.','Ask to cancel the course.','Attend a different university.'],
-    a:1, seconds:75, source:'ISOMO original practice · listening for action and detail'
+    a:1, seconds:75, source:'ISOMO original practice � listening for action and detail'
   },
   {
     id:'isomo-listening-purpose-02', type:'Interactive Listening', area:'Listening',
-    q:'A speaker says: “We planned to hold the event outdoors, but the weather forecast predicts heavy rain. The community hall is available, so we will move the programme there and keep the original start time.” What is the main purpose of the announcement?',
+    q:'A speaker says: "We planned to hold the event outdoors, but the weather forecast predicts heavy rain. The community hall is available, so we will move the programme there and keep the original start time." What is the main purpose of the announcement?',
     opts:['To cancel the event.','To announce a change of venue while keeping the schedule.','To postpone the event until next month.','To ask participants to bring outdoor equipment.'],
-    a:1, seconds:75, source:'ISOMO original practice · main idea and purpose'
+    a:1, seconds:75, source:'ISOMO original practice � main idea and purpose'
   },
   {
     id:'isomo-writing-01', type:'Writing Sample', area:'Writing',
     q:'Some people believe that universities should prioritise practical skills, while others value theoretical knowledge. Discuss both perspectives and explain your position.',
-    seconds:210, open:true, source:'ISOMO original practice · extended academic writing'
+    seconds:210, open:true, source:'ISOMO original practice � extended academic writing'
   },
   {
     id:'isomo-writing-02', type:'Interactive Writing', area:'Writing',
     q:'Describe one change that could improve public transport in your community. Explain why it is needed, who would benefit and one challenge that decision-makers should consider.',
-    seconds:210, open:true, source:'ISOMO original practice · problem and solution'
+    seconds:210, open:true, source:'ISOMO original practice � problem and solution'
   },
   {
     id:'isomo-speaking-01', type:'Speaking Sample', area:'Speaking',
     q:'Describe a time when you had to learn something difficult. What strategy helped you, and what would you do differently next time?',
-    seconds:150, open:true, source:'ISOMO original practice · personal experience and reflection'
+    seconds:150, open:true, source:'ISOMO original practice � personal experience and reflection'
   },
   {
     id:'isomo-speaking-02', type:'Read, Then Speak', area:'Speaking',
-    q:'“Technology makes education more accessible, but it cannot replace human interaction.” Do you agree or disagree? Explain your position with examples.',
-    seconds:150, open:true, source:'ISOMO original practice · argument and support'
+    q:'"Technology makes education more accessible, but it cannot replace human interaction." Do you agree or disagree? Explain your position with examples.',
+    seconds:150, open:true, source:'ISOMO original practice � argument and support'
   },
   {
     id:'isomo-photo-speaking-01', type:'Speak About the Photo', area:'Speaking',
     q:'Imagine a photograph showing volunteers planting young trees along a riverbank. Describe the people, their actions, the setting and the possible purpose of the activity.',
-    seconds:120, open:true, source:'ISOMO original practice · structured visual description'
+    seconds:120, open:true, source:'ISOMO original practice � structured visual description'
   },
   {
     type: 'Read and Select',
@@ -1002,7 +609,7 @@ const mockItems = [
   {
     type: 'Fill in the Blanks',
     area: 'Reading',
-    q: 'The speaker offered a comprehens___ explanation that addressed the audience’s concerns.',
+    q: 'The speaker offered a comprehens___ explanation that addressed the audience's concerns.',
     expected: 'ive',
     seconds: 20,
   },
@@ -1113,13 +720,11 @@ const expandedMockBank = buildAdaptiveMockBank(bankTopics, 200);
 const allMockItems = [...mockItems, ...expandedMockBank];
 const shufflePracticeItems = <T,>(items:T[]) => { const copy=[...items]; for(let i=copy.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[copy[i],copy[j]]=[copy[j],copy[i]];} return copy; };
 
-const targetScore = 145;
-const initialProgress: Record<string, number> = {};
 function normalizeObjectiveText(value: string) {
   return String(value || '')
     .toLowerCase()
     .normalize('NFKC')
-    .replace(/[’‘]/g, "'")
+    .replace(/['`]/g, "'")
     .replace(/[^a-z0-9'\s]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
@@ -1155,19 +760,19 @@ function estimateObjective(answer: string, item: any) {
 function estimateAbilityScore(items:any[]) {
   if(!items.length)return null;
   // Transparent percentage average of the scores earned in this ISOMO practice session.
-  // It is deliberately not mapped onto, or presented as, the official DET 10–160 scale.
+  // It is deliberately not mapped onto, or presented as, the official DET 10-160 scale.
   const scores=items.map(item=>Math.max(0,Math.min(100,Number(item.score)||0)));
   return {score:Math.round(scores.reduce((sum,value)=>sum+value,0)/scores.length),items:items.length};
 }
 
 function downloadPracticePdf(title: string, report: any) {
   const safe = (value: any) => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch] || ch));
-  const rows = (report.items || []).map((item: any, index: number) => '<tr><td>'+(index+1)+'</td><td>'+safe(item.type)+'</td><td>'+safe(item.area)+'</td><td>'+safe(item.question || '—')+'</td><td>'+safe(item.response || '—')+'</td><td>'+safe(item.expected || '—')+'</td><td>'+safe(item.score)+' / 100</td><td>'+safe(item.feedback || '—')+'</td></tr>').join('');
-  const skills = ['reading','listening','writing','speaking'].filter(k => report[k] != null).map(k => '<div class="metric"><span>'+k.toUpperCase()+' · ISOMO PRACTICE INDEX</span><b>'+safe(report[k])+' / 100</b></div>').join('');
+  const rows = (report.items || []).map((item: any, index: number) => '<tr><td>'+(index+1)+'</td><td>'+safe(item.type)+'</td><td>'+safe(item.area)+'</td><td>'+safe(item.question || '-')+'</td><td>'+safe(item.response || '-')+'</td><td>'+safe(item.expected || '-')+'</td><td>'+safe(item.score)+' / 100</td><td>'+safe(item.feedback || '-')+'</td></tr>').join('');
+  const skills = ['reading','listening','writing','speaking'].filter(k => report[k] != null).map(k => '<div class="metric"><span>'+k.toUpperCase()+' � ISOMO PRACTICE INDEX</span><b>'+safe(report[k])+' / 100</b></div>').join('');
   const practiceScale = String(report.scoringMethod || '').includes('percentage') ? 100 : 160;
-  const overall = report.overall != null ? '<div class="overall"><small>ISOMO PRACTICE INDEX · NOT A DET SCORE</small><strong>'+safe(report.overall)+'</strong><span>/ '+practiceScale+'</span></div>' : '<div class="overall"><small>ISOMO SKILL PRACTICE SCORE</small><strong>'+safe(report.score)+'</strong><span>/ 100</span></div>';
+  const overall = report.overall != null ? '<div class="overall"><small>ISOMO PRACTICE INDEX � NOT A DET SCORE</small><strong>'+safe(report.overall)+'</strong><span>/ '+practiceScale+'</span></div>' : '<div class="overall"><small>ISOMO SKILL PRACTICE SCORE</small><strong>'+safe(report.score)+'</strong><span>/ 100</span></div>';
   const feedback = [report.feedback, ...(report.strengths || []), ...(report.improvements || [])].filter(Boolean).map(safe).join('<br/>');
-  const html = '<!doctype html><html><head><meta charset="utf-8"><title>'+safe(title)+'</title><style>body{font:14px Arial,sans-serif;color:#183b3a;margin:36px}header{border-bottom:4px solid #e7a93b;padding-bottom:14px}h1{margin:0;color:#087d78;font-size:25px}header p{color:#667;margin:6px 0}.overall{background:#edf7f4;padding:18px;margin:22px 0;border-radius:10px}.overall strong{font-size:34px;margin:0 8px}.overall small{display:block;font-weight:bold;letter-spacing:1px}.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.metric{background:#f4f7f6;padding:12px;border-radius:8px}.metric span{display:block;font-size:11px;color:#667}.metric b{font-size:18px}table{width:100%;border-collapse:collapse;margin-top:20px;table-layout:fixed;font-size:10px}th,td{text-align:left;padding:7px;border-bottom:1px solid #ddd;vertical-align:top;overflow-wrap:anywhere}th{background:#087d78;color:white}.feedback{margin-top:22px;line-height:1.6}.disclaimer{margin-top:26px;color:#687;font-size:11px;border-top:1px solid #ddd;padding-top:12px}@media print{body{margin:18mm}button{display:none}}</style></head><body><header><h1>ISOMO ACADEMY · PREP CENTER</h1><p>'+safe(title)+' · '+safe(new Date(report.date || Date.now()).toLocaleString())+'</p></header>'+overall+(skills ? '<div class="metrics">'+skills+'</div>' : '')+(rows ? '<h2>Question-by-question performance</h2><table><thead><tr><th>#</th><th>Question type</th><th>Skill area</th><th>Prompt</th><th>Learner response</th><th>Expected answer</th><th>Score</th><th>Feedback</th></tr></thead><tbody>'+rows+'</tbody></table>' : '')+(feedback ? '<div class="feedback"><h2>Feedback</h2>'+feedback+'</div>' : '')+'<p class="disclaimer">This is an ISOMO-created practice index for tracking progress within this platform. It is not a DET score prediction, is not calibrated or equated to the Duolingo scoring scale, and must not be used as an admissions score. For a genuine estimated range, take the official free Duolingo Practice Test; only a certified DET produces an official result.</p><script>window.onload=()=>{window.print()}</script></body></html>';
+  const html = '<!doctype html><html><head><meta charset="utf-8"><title>'+safe(title)+'</title><style>body{font:14px Arial,sans-serif;color:#183b3a;margin:36px}header{border-bottom:4px solid #e7a93b;padding-bottom:14px}h1{margin:0;color:#087d78;font-size:25px}header p{color:#667;margin:6px 0}.overall{background:#edf7f4;padding:18px;margin:22px 0;border-radius:10px}.overall strong{font-size:34px;margin:0 8px}.overall small{display:block;font-weight:bold;letter-spacing:1px}.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.metric{background:#f4f7f6;padding:12px;border-radius:8px}.metric span{display:block;font-size:11px;color:#667}.metric b{font-size:18px}table{width:100%;border-collapse:collapse;margin-top:20px;table-layout:fixed;font-size:10px}th,td{text-align:left;padding:7px;border-bottom:1px solid #ddd;vertical-align:top;overflow-wrap:anywhere}th{background:#087d78;color:white}.feedback{margin-top:22px;line-height:1.6}.disclaimer{margin-top:26px;color:#687;font-size:11px;border-top:1px solid #ddd;padding-top:12px}@media print{body{margin:18mm}button{display:none}}</style></head><body><header><h1>ISOMO ACADEMY � PREP CENTER</h1><p>'+safe(title)+' � '+safe(new Date(report.date || Date.now()).toLocaleString())+'</p></header>'+overall+(skills ? '<div class="metrics">'+skills+'</div>' : '')+(rows ? '<h2>Question-by-question performance</h2><table><thead><tr><th>#</th><th>Question type</th><th>Skill area</th><th>Prompt</th><th>Learner response</th><th>Expected answer</th><th>Score</th><th>Feedback</th></tr></thead><tbody>'+rows+'</tbody></table>' : '')+(feedback ? '<div class="feedback"><h2>Feedback</h2>'+feedback+'</div>' : '')+'<p class="disclaimer">This is an ISOMO-created practice index for tracking progress within this platform. It is not a DET score prediction, is not calibrated or equated to the Duolingo scoring scale, and must not be used as an admissions score. For a genuine estimated range, take the official free Duolingo Practice Test; only a certified DET produces an official result.</p><script>window.onload=()=>{window.print()}</script></body></html>';
   const win = window.open('', '_blank');
   if (!win) { alert('Please allow pop-ups to create your PDF report, then choose Save as PDF in the print window.'); return; }
   win.document.open(); win.document.write(html); win.document.close();
@@ -1199,7 +804,7 @@ function App() {
     }
   }, [tab]);
   const [progress, setProgress] = useState<Record<string, any>>({});
-  const [announcements, setAnnouncements] = useState<any[]>([]);
+  const [, setAnnouncements] = useState<any[]>([]);
   const priorMarks = (progress._prior_skill_marks || {}) as Record<string, number | ''>;
   const skillAreas = ['Reading', 'Writing', 'Listening', 'Speaking', 'Literacy', 'Comprehension', 'Conversation', 'Production'];
   const detIndividualValues = ['Reading','Writing','Listening','Speaking'].map(key => Number(priorMarks[key] ?? 0));
@@ -1253,7 +858,7 @@ function App() {
   const listeningExitGuard = useRef<((next: () => void) => boolean) | null>(null);
   const [checkpointArea, setCheckpointArea] = useState('');
   const [pendingSkill, setPendingSkill] = useState<Skill | null>(null);
-  const [selectedVideo, setSelectedVideo] = useState<any>(null);
+  const [selectedVideo] = useState<any>(null);
   const [libraryQuery, setLibraryQuery] = useState('');
   const [selectedLesson, setSelectedLesson] = useState<any>(null);
   const [lessonPendingSkill, setLessonPendingSkill] = useState<Skill | null>(null);
@@ -1381,11 +986,12 @@ function App() {
   const [profileName, setProfileName] = useState('');
   const [profileSaving, setProfileSaving] = useState(false);
   const [accessStatus, setAccessStatus] = useState('checking');
-  const [selectedRole, setSelectedRole] = useState('student');
-  const [emailAuthMode, setEmailAuthMode] = useState<'login' | 'signup'>('login');
   const [authEmail, setAuthEmail] = useState('');
   const [authPassword, setAuthPassword] = useState('');
   const [authBusy, setAuthBusy] = useState(false);
+  const authLock = useRef(false);
+  const [deletedConfirmation] = useState(() => { try { return sessionStorage.getItem('isomo_deleted_confirmation') === '1'; } catch { return false; } });
+  useEffect(() => { try { sessionStorage.removeItem('isomo_deleted_confirmation'); } catch {} }, []);
   const [teacherEmails, setTeacherEmails] = useState<string[]>([]);
   const [contactTeacher, setContactTeacher] = useState('');
   const [contactSubject, setContactSubject] = useState('');
@@ -1415,41 +1021,20 @@ function App() {
     const subject = encodeURIComponent(contactSubject.trim() || 'Question from an ISOMO Prep Center student');
     const body = encodeURIComponent(contactMessage.trim() + '\\n\\nFrom: ' + (user?.name || user?.email || 'ISOMO Prep Center student') + (user?.email ? ' (' + user.email + ')' : ''));
     window.location.href = 'mailto:' + contactTeacher + '?subject=' + subject + '&body=' + body;
-    setContactNotice('Your email draft is ready in your device’s default email application. Review it and press Send there.');
+    setContactNotice('Your email draft is ready in your device's default email application. Review it and press Send there.');
   };
   const appearance = useTheme();
   const submitEmailAuth = async (event: any) => {
-    event.preventDefault();
-    const email = authEmail.trim().toLowerCase();
-    if (!email || !authPassword) { setNotice('Enter your email address and password.'); return; }
-    if (emailAuthMode === 'signup' && authPassword.length < 8) { setNotice('Choose a password with at least 8 characters.'); return; }
-    if (emailAuthMode === 'signup' && selectedRole === 'student' && !cohort) { setNotice('Choose your cohort before creating your student account.'); return; }
+    event.preventDefault(); if (authLock.current) return;
+    authLock.current=true; setAuthBusy(true); setNotice('');
+    try { await signInWithPassword(authEmail.trim().toLowerCase(),authPassword); setAuthPassword(''); }
+    catch {setNotice('Sign-in unsuccessful. Check your credentials, verify your invitation, or wait before trying again.');}
+    finally {authLock.current=false;setAuthBusy(false);}
+  };
+  const requestPasswordReset = async () => {
+    if(!authEmail.trim() || !authEmail.includes('@')) {setNotice('Enter your email address first.');return;}
     setAuthBusy(true);
-    setNotice('');
-    window.localStorage.setItem('isomo_requested_role', selectedRole);
-    try {
-      if (emailAuthMode === 'login') {
-        const { error } = await supabase.auth.signInWithPassword({ email, password: authPassword });
-        if (error) throw error;
-      } else {
-        const { data, error } = await supabase.auth.signUp({
-          email,
-          password: authPassword,
-          options: { emailRedirectTo: window.location.origin, data: { requested_role: selectedRole, requested_cohort: selectedRole === 'student' ? cohort : null, full_name: email.split('@')[0] } },
-        });
-        if (error) throw error;
-        if (!data.session) {
-          setNotice('Your account has been created. Supabase requires email verification for new accounts on this platform; please verify your address once, then return here and sign in with your password.');
-        } else {
-          setNotice('Your account is created. Your access will follow ISOMO approval rules.');
-        }
-      }
-    } catch (error: any) {
-      const message = error?.message || 'Email sign-in could not be completed. Please check your details and try again.';
-      setNotice(message.toLowerCase().includes('invalid login credentials') ? 'Email or password is incorrect. If your account was previously created using a sign-in link, use Google or contact the administrator to arrange a password setup.' : message);
-    } finally {
-      setAuthBusy(false);
-    }
+    try {await supabase.auth.resetPasswordForEmail(authEmail.trim().toLowerCase());} catch {} finally {setNotice('If an account exists for this address, a password reset link will be sent. Check your inbox.');setAuthBusy(false);}
   };
   const handleAvatarSelection = (event: any) => {
     const file = event.target.files?.[0] as File | undefined;
@@ -1484,10 +1069,11 @@ function App() {
         cacheControl: '3600',
       });
       if (uploadError) throw uploadError;
-      const publicUrl = supabase.storage.from('avatars').getPublicUrl(filePath).data.publicUrl + '?v=' + Date.now();
-      const { error: profileError } = await supabase.auth.updateUser({ data: { avatar_url: publicUrl } });
+      const { data: signed, error: signedError } = await supabase.storage.from('avatars').createSignedUrl(filePath, 3600);
+      if (signedError) throw signedError;
+      const { error: profileError } = await supabase.auth.updateUser({ data: { avatar_path: filePath, avatar_url: null } });
       if (profileError) throw profileError;
-      setUser((current: any) => current ? { ...current, picture: publicUrl } : current);
+      setUser((current: any) => current ? { ...current, picture: signed.signedUrl } : current);
       setNotice('Your profile picture has been updated.');
       cancelAvatarPreview();
     } catch (error: any) {
@@ -1499,7 +1085,7 @@ function App() {
   const removeAvatar = async () => {
     if (!user) return;
     try {
-      const { error } = await supabase.auth.updateUser({ data: { avatar_url: null } });
+      const { error } = await supabase.auth.updateUser({ data: { avatar_url: null, avatar_path: null } });
       if (error) throw error;
       await supabase.storage.from('avatars').remove([
         user.userId + '/avatar.jpg',
@@ -1573,39 +1159,64 @@ function App() {
         userId: supabaseUser.id,
         email: supabaseUser.email,
         name: supabaseUser.user_metadata?.full_name || supabaseUser.user_metadata?.name || supabaseUser.email,
-        picture: supabaseUser.user_metadata?.avatar_url,
+        picture: undefined as string | undefined,
         scope: 'email profile',
       };
       setUser(current);
       try {
         const requestedRole = window.localStorage.getItem('isomo_requested_role');
-        const accessResult = await api.get(requestedRole ? '/api/access/status?role=' + encodeURIComponent(requestedRole) : '/api/access/status');
+        const accessQuery = new URLSearchParams({ workspace: '1' });
+        if (requestedRole) accessQuery.set('role', requestedRole);
+        const accessResult = await api.get('/api/access/status?' + accessQuery);
         const access = accessResult.data;
         if (!mounted || activeAccountIdRef.current !== supabaseUser.id) return;
         window.localStorage.removeItem('isomo_requested_role');
-        setAccessStatus(access.status || 'pending');
+        setAccessStatus(access.legalRequired ? 'legal_required' : access.status || 'pending');
         setCohort(access.cohort || '');
-        setUser({ ...current, role: access.role || requestedRole || 'student' });
-        if (access.status === 'approved') {
-          const [{ data }, journey, report, profile, assigned, announcementResult] = await Promise.all([
-            api.get('/api/progress'),
-            api.get('/api/journey'),
-            api.get('/api/my-report'),
-            api.get('/api/profile'),
-            api.get('/api/assignments'),
-            api.get('/api/announcements').catch(() => ({ data: { announcements: [] } })),
-          ]);
-          if (!mounted || activeAccountIdRef.current !== supabaseUser.id) return;
-          if (data.progress) setProgress(data.progress);
-          if (mounted) setAssessmentStage(journey.data.stage || 'baseline');
-          if (mounted) setHistory((report.data.assessments || []).sort((a: any,b: any)=>b.createdAt-a.createdAt).map((x: any)=>({...x,date:new Date(x.createdAt).toISOString(),scoringMethod:x.scoringMethod || 'legacy ISOMO practice index (0–160); not calibrated to DET'})));
-          if (mounted) {
-            setCohort(profile.data.cohort || '');
-            setNeedsCohort(!profile.data.cohort && access.role !== 'admin');
-            setAssignedMaterials(assigned.data.assignments || []);
-            setAnnouncements(announcementResult.data.announcements || []);
+        setUser({ ...current, role: access.role || 'student', roles: access.roles || [], authorizedCohorts: access.authorizedCohorts || [] });
+        if (access.status === 'approved' && !access.legalRequired && !['reviewer','funder'].includes(access.role)) {
+          // Never use an arbitrary URL or user-controlled path to read another
+          // account's avatar. Older uploads used the same owner-specific path.
+          const storedPath = supabaseUser.user_metadata?.avatar_path;
+          const legacy = String(supabaseUser.user_metadata?.avatar_url || '');
+          const oldExtension = legacy.match(/\/avatar\.(jpg|png|webp)(?:\?|$)/)?.[1];
+          const path = typeof storedPath === 'string' ? storedPath : oldExtension ? supabaseUser.id + '/avatar.' + oldExtension : '';
+          if (['jpg','png','webp'].some(ext => path === supabaseUser.id + '/avatar.' + ext)) {
+            const { data: image } = await supabase.storage.from('avatars').createSignedUrl(path, 3600);
+            if (image?.signedUrl && mounted && activeAccountIdRef.current === supabaseUser.id) setUser((previous:any) => previous ? {...previous,picture:image.signedUrl} : previous);
           }
-          if (mounted) setCloudLoaded(true);
+          let workspace = access.workspace;
+          let profileCohort = access.cohort;
+          if (!workspace) {
+            const [progressResponse, journey, report, profile, assigned, announcementResult] = await Promise.all([
+              api.get('/api/progress'),
+              api.get('/api/journey'),
+              api.get('/api/my-report'),
+              api.get('/api/profile'),
+              api.get('/api/assignments'),
+              api.get('/api/announcements').catch(() => ({ data: { announcements: [] } })),
+            ]);
+            workspace = {
+              progress: progressResponse.data.progress,
+              stage: journey.data.stage,
+              assessments: report.data.assessments,
+              assignments: assigned.data.assignments,
+              announcements: announcementResult.data.announcements,
+            };
+            profileCohort = profile.data.cohort;
+          }
+          if (!mounted || activeAccountIdRef.current !== supabaseUser.id) return;
+          if (workspace.progress) setProgress(workspace.progress);
+          setAssessmentStage(workspace.stage || 'baseline');
+          setHistory((workspace.assessments || []).map((item: any) => ({
+            ...item, date: new Date(item.createdAt).toISOString(),
+            scoringMethod: item.scoringMethod || 'legacy ISOMO practice index (0-160); not calibrated to DET',
+          })).sort((a: any, b: any) => b.createdAt - a.createdAt));
+          setCohort(profileCohort || '');
+          setNeedsCohort(!profileCohort && access.role !== 'admin');
+          setAssignedMaterials(workspace.assignments || []);
+          setAnnouncements(workspace.announcements || []);
+          setCloudLoaded(true);
         }
         loadedUserId = supabaseUser.id;
       } catch (error: any) {
@@ -1787,16 +1398,6 @@ function App() {
   useEffect(() => {
     if (mock && mockSeconds === 0 && !mockDone) finishMock();
   }, [mockSeconds, mock, mockDone]);
-  const completed = skills.filter(s => (progress[s.id] || 0) >= 70).length;
-  const average = skills.length
-    ? Math.round(
-        skills.reduce((n, s) => n + (progress[s.id] || 0), 0) / skills.length
-      )
-    : 0;
-  const estimated = Math.min(
-    160,
-    Math.max(10, Math.round((85 + average * 0.75) / 5) * 5)
-  );
   const saveCohort = async () => {
     if (!cohort) return;
     try { await api.post('/api/profile', { cohort }); setNeedsCohort(false); setNotice('Welcome to ISOMO Academy. Your cohort has been saved.'); }
@@ -2078,7 +1679,7 @@ function App() {
       const score = blankScores.length ? Math.round(blankScores.reduce((sum, value) => sum + value, 0) / blankScores.length) : 0;
       setResult({
         score,
-        feedback: score === 100 ? 'All missing letter groups are correct. You used context and spelling accurately.' : `${correct} of ${expected.length} missing letter groups correct. Correct letters, in order: ${expected.join(' · ')}.`,
+        feedback: score === 100 ? 'All missing letter groups are correct. You used context and spelling accurately.' : `${correct} of ${expected.length} missing letter groups correct. Correct letters, in order: ${expected.join(' � ')}.`,
         strengths: correct ? [`You completed ${correct} blank${correct === 1 ? '' : 's'} accurately.`] : ['You attempted every blank.'],
         improvements: score === 100 ? ['Keep building speed while maintaining accuracy.'] : ['Check the word form, spelling and grammatical fit of each missing word.'],
       });
@@ -2232,7 +1833,7 @@ function App() {
     const balanced = ['Reading', 'Listening', 'Writing', 'Speaking'].flatMap(area => {
       const pool = shufflePracticeItems(allMockItems.filter(item => item.area === area));
       const requiredTypes = Array.from(new Set(pool.map(item => item.type)));
-      const required = requiredTypes.map(type => pool.find(item => item.type === type)).filter(Boolean);
+      const required = requiredTypes.map(type => pool.find(item => item.type === type)).filter((item): item is NonNullable<typeof item> => item !== undefined);
       const requiredIds = new Set(required.map(item => item.id || item.q));
       const remaining = pool.filter(item => !requiredIds.has(item.id || item.q));
       return [...required, ...remaining].slice(0, 5);
@@ -2405,7 +2006,7 @@ function App() {
       conversation:areas.listening&&areas.speaking?Math.round((areas.listening.score+areas.speaking.score)/2):null,
       production:areas.writing&&areas.speaking?Math.round((areas.writing.score+areas.speaking.score)/2):null,
     };
-    const report = {date:new Date().toISOString(),stage:assessmentType,overall,reading:areas.reading?.score??null,listening:areas.listening?.score??null,writing:areas.writing?.score??null,speaking:areas.speaking?.score??null,integrated,items:data,scoringMethod:'ISOMO percentage practice index (0–100); not calibrated to DET'};
+    const report = {date:new Date().toISOString(),stage:assessmentType,overall,reading:areas.reading?.score??null,listening:areas.listening?.score??null,writing:areas.writing?.score??null,speaking:areas.speaking?.score??null,integrated,items:data,scoringMethod:'ISOMO percentage practice index (0-100); not calibrated to DET'};
     const recommendations = ['Reading','Listening','Writing','Speaking'].map(area=>({area,score:areas[area.toLowerCase() as keyof typeof areas]?.score??0})).sort((a,b)=>a.score-b.score).slice(0,2).map(x=>x.area+': prioritise timed practice and review errors (current ISOMO practice average '+x.score+'/100).');
     api.post('/api/assessment',{stage:assessmentType,overall,reading:report.reading,listening:report.listening,writing:report.writing,speaking:report.speaking,integrated,items:data,recommendations,scoringMethod:report.scoringMethod}).catch(()=>setNotice('The assessment is complete, but its cloud report could not be saved. Please retry sync.'));
     api.post('/api/activity',{activityType:'test_completed',details:assessmentType,score:overall}).catch(()=>{});
@@ -2516,29 +2117,34 @@ function App() {
     setActive(null);
     setResult(null);
   };
-  if (!accountReady) return <div className="entry-screen"><div className="entry-card"><a href="https://www.isomo-rw.com/isomo-academy/" aria-label="Visit Isomo Academy website"><img className="entry-logo" src="https://www.isomo-rw.com/wp-content/uploads/2024/01/isomo_academy_white-logo-1024x471.png" alt="Isomo Academy"/></a><p>Preparing your learning space…</p></div></div>;
-  if (!user && !guestMode) return <div className="entry-screen"><div className="entry-card"><div className="entry-appearance"><ThemeSelector {...appearance}/></div><a href="https://www.isomo-rw.com/isomo-academy/" aria-label="Visit Isomo Academy website"><img className="entry-logo" src="https://www.isomo-rw.com/wp-content/uploads/2024/01/isomo_academy_white-logo-1024x471.png" alt="Isomo Academy"/></a><div className="eyebrow dark">ISOMO ACADEMY · DET · SAT · LEARNING</div><h1>Welcome to ISOMO Prep Center</h1><p>Your home for DET and SAT preparation, learning games, study resources and scholar community. Students and teachers can sign in using Google or an email address and password.</p><label className="profile-field-label" htmlFor="requested-role">I want to join as</label><select id="requested-role" className="teacher-input" value={selectedRole} onChange={e => setSelectedRole(e.target.value)}><option value="student">Student</option><option value="teacher">Teacher</option></select><div className="entry-options"><button className="entry-option" onClick={async () => { try { await auth.signInWithGoogle(selectedRole); } catch (error: any) { setNotice(error?.message || 'Google sign-in could not start. Please retry.'); } }}><strong>Continue with Google</strong><span>Use your Google account to sign in or request access.</span></button></div><form className="auth-form" onSubmit={submitEmailAuth}><div className="auth-mode-switch"><button type="button" className={emailAuthMode === 'login' ? 'active' : ''} onClick={() => { setEmailAuthMode('login'); setNotice(''); }}>Sign in</button><button type="button" className={emailAuthMode === 'signup' ? 'active' : ''} onClick={() => { setEmailAuthMode('signup'); setNotice(''); }}>Create account</button></div>{emailAuthMode === 'signup' && selectedRole === 'student' && <><label className="profile-field-label" htmlFor="signup-cohort">Your cohort</label><select id="signup-cohort" className="teacher-input" required value={cohort} onChange={e => setCohort(e.target.value)}><option value="">Choose your cohort</option>{['Cohort I','Cohort II','Cohort III','Cohort IV','Cohort V','Cohort VI','Cohort VII','Isomo Circles','IRIS'].map(x=><option key={x} value={x}>{x}</option>)}</select><p className="score-disclaimer">Your cohort is submitted with your access request. You will not enter the class until the administrator approves you.</p></>}<label className="profile-field-label" htmlFor="auth-email">Email address</label><input id="auth-email" className="teacher-input" type="email" autoComplete="email" required value={authEmail} onChange={e => setAuthEmail(e.target.value)} placeholder="you@example.com"/><label className="profile-field-label" htmlFor="auth-password">Password</label><input id="auth-password" className="teacher-input" type="password" autoComplete={emailAuthMode === 'login' ? 'current-password' : 'new-password'} minLength={8} required value={authPassword} onChange={e => setAuthPassword(e.target.value)} placeholder={emailAuthMode === 'signup' ? 'At least 8 characters' : 'Enter your password'}/><button className="btn primary full" type="submit" disabled={authBusy}>{authBusy ? 'Please wait…' : emailAuthMode === 'login' ? 'Sign in with email' : 'Create student / teacher account'}</button></form>{notice && <div className="note-box" role="status">{notice}</div>}<div className="entry-options"><button className="entry-option guest-option" onClick={() => { setGuestMode(true); setTab('Home'); }}><strong>Use without logging in</strong><span>Explore the public learning library. Personal progress and assessments require an approved account.</span></button></div><small>Anyone may register using a valid email address or Google account, as a student or teacher. Every non-admin account must be approved by the ISOMO administrator before lessons, assessments and personal records become available. New email accounts may require one-time email verification under the current security settings.</small></div></div>;
-  if (user && accessStatus !== 'approved') return <div className="entry-screen"><div className="entry-card"><div className="entry-appearance"><ThemeSelector {...appearance}/></div><div className="eyebrow dark">ISOMO ACCOUNT ACCESS</div><h1>{accessStatus === 'archived' ? 'Your ISOMO access has been removed' : accessStatus === 'rejected' ? 'Access not approved' : accessStatus === 'error' ? 'Approval check unavailable' : 'Your account is awaiting approval'}</h1><p>{accessStatus === 'archived' ? 'The administrator has removed this account from ISOMO. Your learning history is being retained. Contact the administrator if you need your access restored.' : accessStatus === 'rejected' ? 'Your request was not approved. Please contact the ISOMO Academy administrator if you believe this is a mistake.' : accessStatus === 'error' ? 'We could not confirm your account status. Please try again.' : 'Your sign-in was successful, but access to lessons, assessments and personal records is restricted until the ISOMO administrator approves your account.'}</p><p><strong>Signed in as:</strong> {user.email}</p>{user.role === 'student' && accessStatus !== 'archived' && accessStatus !== 'rejected' && <><label className="profile-field-label" htmlFor="pending-cohort">Requested cohort</label><select id="pending-cohort" className="teacher-input" value={cohort} onChange={e => setCohort(e.target.value)}><option value="">Choose your cohort</option>{['Cohort I','Cohort II','Cohort III','Cohort IV','Cohort V','Cohort VI','Cohort VII','Isomo Circles','IRIS'].map(x=><option key={x} value={x}>{x}</option>)}</select><button className="btn outline full" disabled={!cohort} onClick={async()=>{try{await api.post('/api/profile',{cohort});setNotice('Your cohort request has been saved for administrator review.');}catch(e:any){setNotice(e?.message||'Your cohort request could not be saved.');}}}>Save cohort request</button>{notice&&<div className="note-box">{notice}</div>}</>}<button className="btn primary full" onClick={async () => { try { const { data } = await api.get('/api/access/status?role=' + encodeURIComponent(user?.role || 'student')); setAccessStatus(data.status); if(data.cohort)setCohort(data.cohort); setUser((current:any) => current ? {...current, role:data.role} : current); if (data.status === 'approved') window.location.reload(); } catch (error:any) { setNotice(error?.message || 'Approval status could not be refreshed.'); } }}>Check approval status</button><button className="btn outline full" onClick={async () => { await auth.signOut(); setUser(null); setAccessStatus('checking'); setAccountReady(true); }}>Sign out</button></div></div>;
-  if (user && !isTeacher && needsCohort) return <div className="entry-screen"><div className="entry-card"><div className="entry-appearance"><ThemeSelector {...appearance}/></div><div className="eyebrow dark">STUDENT PROFILE · REQUIRED</div><h1>Which cohort are you part of?</h1><p>Select your programme group to help your teacher organise learning and support. Your individual records remain private to you and the authorised teacher.</p><select className="teacher-input" value={cohort} onChange={e => setCohort(e.target.value)}><option value="">Select your cohort</option>{['Cohort I','Cohort II','Cohort III','Cohort IV','Cohort V','Cohort VI','Cohort VII','Isomo Circles','IRIS'].map(x => <option key={x} value={x}>{x}</option>)}</select><button className="btn primary full" disabled={!cohort} onClick={saveCohort}>Continue to learning</button></div></div>;
+  if (!accountReady) return <div className="entry-screen"><div className="entry-card"><a href="https://www.isomo-rw.com/isomo-academy/" aria-label="Visit Isomo Academy website"><img className="entry-logo" src="https://www.isomo-rw.com/wp-content/uploads/2024/01/isomo_academy_white-logo-1024x471.png" alt="Isomo Academy"/></a><p>Preparing your learning space.</p></div></div>;
+  if (!user && !guestMode) return <div className="entry-screen"><div className="entry-card"><div className="entry-appearance"><ThemeSelector {...appearance}/></div><h1>Welcome to ISOMO Prep Center</h1><p>Sign in to your invited account with your verified email and password.</p><form className="auth-form" onSubmit={submitEmailAuth}><label className="profile-field-label" htmlFor="auth-email">Email address</label><input id="auth-email" className="teacher-input" type="email" autoComplete="email" required value={authEmail} onChange={e=>setAuthEmail(e.target.value)}/><label className="profile-field-label" htmlFor="auth-password">Password</label><input id="auth-password" className="teacher-input" type="password" autoComplete="current-password" required value={authPassword} onChange={e=>setAuthPassword(e.target.value)}/><button className="btn primary full" type="submit" disabled={authBusy}>Sign in with email</button><button className="btn outline full" type="button" disabled={authBusy} onClick={()=>void requestPasswordReset()}>Forgot password?</button></form>{notice&&<div className="note-box" role="status">{notice}</div>}<div className="entry-options"><button className="entry-option guest-option" onClick={()=>{setGuestMode(true);setTab('Home');}}><strong>Use without logging in</strong><span>Explore the published public learning library.</span></button></div><small>Accounts are created by invitation only. Contact your administrator if you need access.</small><LegalLinks/>{deletedConfirmation&&<p role="status">Your account has been deleted.</p>}</div></div>;
+  if (user && accessStatus === 'password_required') return <PasswordRequired email={user.email}/>;
+  if (user && accessStatus === 'password_signin_required') return <div className="entry-screen"><div className="entry-card"><h1>Sign in with your password</h1><p>For security, this session must begin with email and password sign-in.</p><button className="btn primary full" onClick={()=>void auth.signOut()}>Return to sign-in</button></div></div>;
+  if (user && accessStatus === 'mfa_required') return <MfaGate/>;
+  if (user && accessStatus === 'approved' && ['reviewer','funder'].includes(user.role)) return <RestrictedWorkspace roles={user.roles || []} cohorts={user.authorizedCohorts || []}/>;
+  if (user && accessStatus === 'legal_required') return <RenewAcceptance/>;
+  if (user && accessStatus !== 'approved') return <div className="entry-screen"><div className="entry-card"><div className="entry-appearance"><ThemeSelector {...appearance}/></div><div className="eyebrow dark">ISOMO ACCOUNT ACCESS</div><h1>{accessStatus === 'deletion_pending' ? 'Account deletion pending' : accessStatus === 'suspended' ? 'Your ISOMO access is suspended' : accessStatus === 'archived' ? 'Your ISOMO access has been removed' : accessStatus === 'rejected' ? 'Access not approved' : accessStatus === 'error' ? 'Approval check unavailable' : 'Your account is awaiting approval'}</h1><p>{accessStatus === 'deletion_pending' ? 'Deletion is not yet complete. Use Delete account below to confirm your identity again and retry, or contact the program team.' : accessStatus === 'suspended' ? 'Your learning records are retained. Contact the ISOMO administrator about reinstating your account.' : accessStatus === 'archived' ? 'The administrator has removed this account from ISOMO. Your learning history is being retained. Contact the administrator if you need your access restored.' : accessStatus === 'rejected' ? 'Your request was not approved. Please contact the ISOMO Academy administrator if you believe this is a mistake.' : accessStatus === 'error' ? 'We could not confirm your account status. Please try again.' : 'Your sign-in was successful, but access to lessons, assessments and personal records is restricted until the ISOMO administrator approves your account.'}</p><p><strong>Signed in as:</strong> {user.email}</p>{user.role === 'student' && accessStatus === 'pending' && <><label className="profile-field-label" htmlFor="pending-cohort">Requested cohort</label><select id="pending-cohort" className="teacher-input" value={cohort} onChange={e => setCohort(e.target.value)}><option value="">Choose your cohort</option>{['Cohort I','Cohort II','Cohort III','Cohort IV','Cohort V','Cohort VI','Cohort VII','Isomo Circles','IRIS'].map(x=><option key={x} value={x}>{x}</option>)}</select><button className="btn outline full" disabled={!cohort} onClick={async()=>{try{await api.post('/api/profile',{cohort});setNotice('Your cohort request has been saved for administrator review.');}catch(e:any){setNotice(e?.message||'Your cohort request could not be saved.');}}}>Save cohort request</button>{notice&&<div className="note-box">{notice}</div>}</>}<button className="btn primary full" onClick={async () => { try { const { data } = await api.get('/api/access/status?role=' + encodeURIComponent(user?.role || 'student')); setAccessStatus(data.status); if(data.cohort)setCohort(data.cohort); setUser((current:any) => current ? {...current, role:data.role} : current); if (data.status === 'approved') window.location.reload(); } catch (error:any) { setNotice(error?.message || 'Approval status could not be refreshed.'); } }}>Check approval status</button><button className="btn outline full" onClick={async () => { await auth.signOut(); setUser(null); setAccessStatus('checking'); setAccountReady(true); }}>Sign out</button><LegalLinks/><DeleteAccount/></div></div>;
+  if (user && !isTeacher && needsCohort) return <div className="entry-screen"><div className="entry-card"><div className="entry-appearance"><ThemeSelector {...appearance}/></div><div className="eyebrow dark">STUDENT PROFILE � REQUIRED</div><h1>Which cohort are you part of?</h1><p>Select your programme group to help your teacher organise learning and support. Your individual records remain private to you and the authorised teacher.</p><select className="teacher-input" value={cohort} onChange={e => setCohort(e.target.value)}><option value="">Select your cohort</option>{['Cohort I','Cohort II','Cohort III','Cohort IV','Cohort V','Cohort VI','Cohort VII','Isomo Circles','IRIS'].map(x => <option key={x} value={x}>{x}</option>)}</select><button className="btn primary full" disabled={!cohort} onClick={saveCohort}>Continue to learning</button></div></div>;
   return (
     <div className="shell">
-      <aside className="sidebar">
+      <aside className="sidebar" aria-label="Application navigation">
         <div className="brand">
           <img className="isomo-logo" src="https://www.isomo-rw.com/wp-content/uploads/2024/01/isomo_academy_white-logo-1024x471.png" alt="Isomo Academy" />
         </div>
-        <div className="side-navigation">
+        <nav className="side-navigation" aria-label="Application sections">
           {navGroups.map(group => <section className="side-nav-group" key={group.title}>
             <div className="side-label">{group.title}</div>
             {group.items.map(([name, Icon]) => (
               <button key={name} className={'nav-item ' + (tab === name ? 'selected' : '')} onMouseEnter={() => prefetchSection(name)} onFocus={() => prefetchSection(name)} onPointerDown={() => prefetchSection(name)} onClick={() => go(name)} aria-current={tab === name ? 'page' : undefined}>
                 <Icon size={17} strokeWidth={1.8} />
                 <span>{name}</span>
-                {name === 'Mock test' && <span className="nav-tag">45 min</span>}
+
               </button>
             ))}
           </section>)}
-        </div>
-
+        </nav>
+        <button className="btn ghost sidebar-settings" onClick={() => setSettingsOpen(true)}><Settings size={18}/> Settings</button>
       </aside>
       {mobileMenuOpen && <div className="mobile-menu-backdrop" onClick={() => setMobileMenuOpen(false)}>
         <nav className="mobile-full-menu" aria-label="All application sections" onClick={event => event.stopPropagation()}>
@@ -2546,7 +2152,7 @@ function App() {
           {navGroups.map(group => <section className="mobile-full-menu-group" key={group.title}>
             <div className="side-label">{group.title}</div>
             {group.items.map(([name, Icon]) => <button key={name} type="button" className={'nav-item ' + (tab === name ? 'selected' : '')} onFocus={() => prefetchSection(name)} onPointerDown={() => prefetchSection(name)} onClick={() => { setMobileMenuOpen(false); go(name); }} aria-current={tab === name ? 'page' : undefined}>
-              <Icon size={18} strokeWidth={1.8}/><span>{name}</span>{name === 'Mock test' && <span className="nav-tag">45 min</span>}
+              <Icon size={18} strokeWidth={1.8}/><span>{name}</span>
             </button>)}
           </section>)}
           <div className="mobile-menu-account">
@@ -2569,14 +2175,14 @@ function App() {
           if (target) { setActive(target); setAnswer(''); setChecked([]); setResult(null); setAudioUrl(''); setTab('Practice'); }
         }} />}
 
-        {studentPreview && <div className="note-box" style={{margin:'14px 24px 0',display:'flex',justifyContent:'space-between',alignItems:'center',gap:12}}><span><strong>Student preview · Read only</strong><br/>You are viewing the learner experience. Practice submissions, tests and student data changes are disabled.</span><button className="btn outline" onClick={() => { setStudentPreview(false); setTab('Teacher dashboard'); setNotice('You have returned to the teacher management portal.'); }}>Return to teacher portal</button></div>}
+        {studentPreview && <div className="note-box" style={{margin:'14px 24px 0',display:'flex',justifyContent:'space-between',alignItems:'center',gap:12}}><span><strong>Student preview � Read only</strong><br/>You are viewing the learner experience. Practice submissions, tests and student data changes are disabled.</span><button className="btn outline" onClick={() => { setStudentPreview(false); setTab('Teacher dashboard'); setNotice('You have returned to the teacher management portal.'); }}>Return to teacher portal</button></div>}
         <header className="topbar">
           <div className="mobile-brand">
             <button className="mobile-menu-trigger" type="button" onClick={() => setMobileMenuOpen(true)} aria-label="Open all sections" aria-expanded={mobileMenuOpen}><Menu size={21}/><span>Menu</span></button>
             <img className="isomo-logo mobile-logo" src="https://www.isomo-rw.com/wp-content/uploads/2024/01/isomo_academy_white-logo-1024x471.png" alt="Isomo Academy" />
             {tab === 'DET' && <div className="target-popover-wrap">
               <button className="target-popover-trigger" type="button" onClick={() => setTargetPopoverOpen(open => !open)} aria-expanded={targetPopoverOpen} aria-controls="det-target-popover"><Target size={16}/><span>Your target</span><ChevronRight size={14} className={targetPopoverOpen ? 'target-popover-chevron open' : 'target-popover-chevron'}/></button>
-              {targetPopoverOpen && <div className="target-popover" id="det-target-popover" role="dialog" aria-label="Your DET target"><strong>Your target</strong><div className="goal-number">145–160</div><p>Build the skills. Trust your preparation.</p></div>}
+              {targetPopoverOpen && <div className="target-popover" id="det-target-popover" role="dialog" aria-label="Your DET target"><strong>Your target</strong><div className="goal-number">145-160</div><p>Build the skills. Trust your preparation.</p></div>}
             </div>}
           </div>
           <div className="breadcrumb">
@@ -2590,7 +2196,7 @@ function App() {
           </div>
           <div className="top-right">
             <button className="account-button settings-launch-button" type="button" onClick={() => setSettingsOpen(true)} aria-label="Open settings" title="Settings"><Settings size={16}/> Settings</button>
-            {user ? <div className="account-actions"><button className="account-button" onClick={openProfileEditor}>Edit profile</button><button className="account-button" onClick={async () => { await auth.signOut(); setUser(null); setProgress({}); setHistory([]); setAssessmentStage('baseline'); setCloudLoaded(false); setAccountReady(true); setNeedsCohort(false); setGuestMode(false); setTab('Home'); }}>Sign out · {user.name || user.email || 'Account'}</button></div> : <button className="account-button" onClick={() => { setGuestMode(false); setAccountReady(true); }}>Choose access</button>}
+            {user ? <div className="account-actions"><button className="account-button" onClick={openProfileEditor}>Edit profile</button><button className="account-button" onClick={async () => { await auth.signOut(); setUser(null); setProgress({}); setHistory([]); setAssessmentStage('baseline'); setCloudLoaded(false); setAccountReady(true); setNeedsCohort(false); setGuestMode(false); setTab('Home'); }}>Sign out � {user.name || user.email || 'Account'}</button></div> : <button className="account-button" onClick={() => { setGuestMode(false); setAccountReady(true); }}>Choose access</button>}
             <span className="streak">
               <Sparkles size={15} /> Aim higher, every day
             </span>
@@ -2625,7 +2231,7 @@ function App() {
               <label className="profile-field-label">Cohort</label>
               <select className="teacher-input" value={cohort} onChange={e => setCohort(e.target.value)}><option value="">Select your cohort</option>{['Cohort I','Cohort II','Cohort III','Cohort IV','Cohort V','Cohort VI','Cohort VII','Isomo Circles','IRIS'].map(x => <option key={x} value={x}>{x}</option>)}</select>
               <p className="profile-help">You can also change your profile picture using the profile image in the top bar.</p>
-              <div className="avatar-preview-actions"><button className="btn outline" onClick={() => setProfileOpen(false)} disabled={profileSaving}>Cancel</button><button className="btn primary" onClick={saveProfile} disabled={profileSaving}>{profileSaving ? 'Saving…' : 'Save changes'}</button></div>
+              <div className="avatar-preview-actions"><button className="btn outline" onClick={() => setProfileOpen(false)} disabled={profileSaving}>Cancel</button><button className="btn primary" onClick={saveProfile} disabled={profileSaving}>{profileSaving ? 'Saving.' : 'Save changes'}</button></div>
             </div>
           </div>
         )}
@@ -2638,7 +2244,7 @@ function App() {
               <img className="avatar-preview-image" src={avatarPreview} alt="Selected profile preview" />
               <div className="avatar-preview-actions">
                 <button className="btn outline" type="button" onClick={cancelAvatarPreview} disabled={avatarUploading}>Cancel</button>
-                <button className="btn primary" type="button" onClick={saveAvatar} disabled={avatarUploading}>{avatarUploading ? 'Saving…' : 'Save picture'}</button>
+                <button className="btn primary" type="button" onClick={saveAvatar} disabled={avatarUploading}>{avatarUploading ? 'Saving.' : 'Save picture'}</button>
               </div>
             </div>
           </div>
@@ -2657,19 +2263,19 @@ function App() {
               <div className="eyebrow dark">YOUR STARTING POINT</div>
               <h2 id="det-baseline-title">Have you taken the Duolingo English Test?</h2>
               <p>Enter the scores from your latest official DET score report. ISOMO will use all eight subscores to identify where you should focus first. Your results are self-reported and are not independently verified.</p>
-              <div className="previous-overall-score"><span>Automatically calculated DET overall</span><strong>{detOverallCalculated ?? '—'}</strong><small>{detOverallCalculated !== null ? 'Average of Reading, Writing, Listening and Speaking, rounded to the nearest 5.' : 'Enter all four individual subscores to calculate your overall score.'}</small></div>
+              <div className="previous-overall-score"><span>Automatically calculated DET overall</span><strong>{detOverallCalculated ?? '-'}</strong><small>{detOverallCalculated !== null ? 'Average of Reading, Writing, Listening and Speaking, rounded to the nearest 5.' : 'Enter all four individual subscores to calculate your overall score.'}</small></div>
               <h3>Individual subscores</h3>
               <div className="adaptive-mark-grid">
-                {['Reading','Writing','Listening','Speaking'].map(area => <label key={area} className="adaptive-mark-field"><span>{area}</span><input type="number" min="10" max="160" step="1" inputMode="numeric" placeholder="10–160" value={priorMarks[area] ?? ''} onChange={e=>savePriorMark(area,e.target.value)} /></label>)}
+                {['Reading','Writing','Listening','Speaking'].map(area => <label key={area} className="adaptive-mark-field"><span>{area}</span><input type="number" min="10" max="160" step="1" inputMode="numeric" placeholder="10-160" value={priorMarks[area] ?? ''} onChange={e=>savePriorMark(area,e.target.value)} /></label>)}
               </div>
               <h3>Integrated subscores</h3>
               <div className="adaptive-mark-grid">
-                {['Literacy','Comprehension','Conversation','Production'].map(area => <label key={area} className="adaptive-mark-field"><span>{area}</span><input type="number" min="10" max="160" step="1" inputMode="numeric" placeholder="10–160" value={priorMarks[area] ?? ''} onChange={e=>savePriorMark(area,e.target.value)} /></label>)}
+                {['Literacy','Comprehension','Conversation','Production'].map(area => <label key={area} className="adaptive-mark-field"><span>{area}</span><input type="number" min="10" max="160" step="1" inputMode="numeric" placeholder="10-160" value={priorMarks[area] ?? ''} onChange={e=>savePriorMark(area,e.target.value)} /></label>)}
               </div>
-              <p className="score-disclaimer">Enter any scores you have; blank fields are allowed. Each entered score must be within the official 10–160 DET scale. Your overall is calculated automatically when all four individual subscores are available.</p>
+              <p className="score-disclaimer">Enter any scores you have; blank fields are allowed. Each entered score must be within the official 10-160 DET scale. Your overall is calculated automatically when all four individual subscores are available.</p>
               <div className="avatar-preview-actions">
                 <button className="btn outline" onClick={()=>saveDetBaseline(true)} disabled={detBaselineSaving}>Do this later</button>
-                <button className="btn primary" onClick={()=>saveDetBaseline(false)} disabled={detBaselineSaving}>{detBaselineSaving ? 'Saving…' : 'Save my DET results'}</button>
+                <button className="btn primary" onClick={()=>saveDetBaseline(false)} disabled={detBaselineSaving}>{detBaselineSaving ? 'Saving.' : 'Save my DET results'}</button>
               </div>
             </div>
           </div>
@@ -2681,8 +2287,8 @@ function App() {
               <div className="eyebrow dark">PRACTICE INTEGRITY REMINDER</div>
               <h2 id="integrity-title">Please follow the test rules</h2>
               <p>{integrityWarning}</p>
-              <small>Warning {warningCount} · This is an ISOMO practice simulation. No automatic cancellation.</small>
-              <button className="btn primary full" onClick={() => { warningOpenRef.current = false; setIntegrityWarning(''); }}>I understand — continue test</button>
+              <small>Warning {warningCount} � This is an ISOMO practice simulation. No automatic cancellation.</small>
+              <button className="btn primary full" onClick={() => { warningOpenRef.current = false; setIntegrityWarning(''); }}>I understand - continue test</button>
             </div>
           </div>
         )}
@@ -2698,21 +2304,21 @@ function App() {
               <form className="auth-form" onSubmit={sendTeacherEmail}>
                 <label className="profile-field-label" htmlFor="contact-teacher">Choose a teacher</label>
                 <select id="contact-teacher" className="teacher-input" value={contactTeacher} onChange={e => setContactTeacher(e.target.value)} disabled={teachersLoading || !teacherEmails.length}>
-                  {teachersLoading && <option value="">Loading teachers…</option>}
+                  {teachersLoading && <option value="">Loading teachers.</option>}
                   {!teachersLoading && !teacherEmails.length && <option value="">No approved teacher email is available yet</option>}
                   {teacherEmails.map(email => <option key={email} value={email}>{email}</option>)}
                 </select>
                 <label className="profile-field-label" htmlFor="contact-subject">Subject</label>
                 <input id="contact-subject" className="teacher-input" value={contactSubject} onChange={e => setContactSubject(e.target.value)} placeholder="What is your question about?"/>
                 <label className="profile-field-label" htmlFor="contact-message">Your question</label>
-                <textarea id="contact-message" className="teacher-input" rows={7} value={contactMessage} onChange={e => setContactMessage(e.target.value)} placeholder="Write your question or explain where you need help…" required/>
+                <textarea id="contact-message" className="teacher-input" rows={7} value={contactMessage} onChange={e => setContactMessage(e.target.value)} placeholder="Write your question or explain where you need help." required/>
                 <button className="btn primary full" type="submit" disabled={!contactTeacher || !contactMessage.trim() || teachersLoading}>Prepare email <ArrowRight size={16}/></button>
               </form>
               {contactNotice && <div className="note-box" role="status" style={{marginTop:14}}>{contactNotice}</div>}
-              <p style={{marginTop:14,color:'var(--muted)',fontSize:13}}>Your message is written in ISOMO. When you continue, your device opens its default email application with the teacher’s address, subject and message already filled in. You can review and send it there; Gmail is not required.</p>
+              <p style={{marginTop:14,color:'var(--muted)',fontSize:13}}>Your message is written in ISOMO. When you continue, your device opens its default email application with the teacher's address, subject and message already filled in. You can review and send it there; Gmail is not required.</p>
             </div>
             <div className="panel" style={{maxWidth:820,marginTop:18}}>
-              <div className="panel-head"><div><div className="eyebrow dark">DIRECT ADMIN SUPPORT</div><h3>Need help from the administrator?</h3></div><span style={{fontSize:24}}>💬</span></div>
+              <div className="panel-head"><div><div className="eyebrow dark">DIRECT ADMIN SUPPORT</div><h3>Need help from the administrator?</h3></div><span style={{fontSize:24}}>??</span></div>
               <p>Contact the ISOMO administrator directly on WhatsApp for account or platform support.</p>
               <a className="btn primary" href="whatsapp://send?phone=250798597486&text=Hello%20ISOMO%20Administrator%2C%20I%20need%20help%20with%20ISOMO%20DET%20Prep.">Message administrator on WhatsApp <ArrowRight size={16}/></a>
             </div>
@@ -2793,7 +2399,7 @@ function App() {
           <div className="page about-page">
             <div className="about-hero">
               <div className="about-mark"><img src="https://www.isomo-rw.com/wp-content/uploads/2024/01/isomo_academy_white-logo-1024x471.png" alt="ISOMO Academy"/></div>
-              <div className="eyebrow">ISOMO ACADEMY · LEARNING WITHOUT LIMITS</div>
+              <div className="eyebrow">ISOMO ACADEMY � LEARNING WITHOUT LIMITS</div>
               <h1>Welcome to ISOMO Prep Center.</h1>
               <p>A connected learning space for English proficiency, SAT readiness, purposeful practice and a supportive scholar community.</p>
               <a className="about-website-link" href="https://www.isomo-rw.com/isomo-academy/" target="_blank" rel="noreferrer">Visit ISOMO Academy <ExternalLink size={15}/></a>
@@ -2823,11 +2429,11 @@ function App() {
               <div className="adaptive-mark-grid">
                 {skillAreas.map(area => <label key={area} className="adaptive-mark-field">
                   <span>{area}</span>
-                  <input type="number" min="10" max="160" step="1" inputMode="numeric" placeholder="10–160" value={priorMarks[area] ?? ''} onChange={e=>savePriorMark(area,e.target.value)} onBlur={e=>{if(e.target.value!=='' && Number(e.target.value)<10){setNotice('DET subscores must be at least 10.');return;}persistPriorMarks();}}/>
+                  <input type="number" min="10" max="160" step="1" inputMode="numeric" placeholder="10-160" value={priorMarks[area] ?? ''} onChange={e=>savePriorMark(area,e.target.value)} onBlur={e=>{if(e.target.value!=='' && Number(e.target.value)<10){setNotice('DET subscores must be at least 10.');return;}persistPriorMarks();}}/>
                 </label>)}
               </div>
-              <p className="score-disclaimer">Individual subscores: Reading, Writing, Listening and Speaking. Integrated subscores: Literacy, Comprehension, Conversation and Production. Each is scored from 10–160.</p>
-              <div className="previous-overall-score"><span>Automatically calculated DET overall</span><strong>{detOverallCalculated ?? '—'}</strong><small>{detOverallCalculated !== null ? 'Based on the average of your four individual subscores, rounded to the nearest 5.' : 'Enter Reading, Writing, Listening and Speaking to calculate your overall score.'}</small></div>
+              <p className="score-disclaimer">Individual subscores: Reading, Writing, Listening and Speaking. Integrated subscores: Literacy, Comprehension, Conversation and Production. Each is scored from 10-160.</p>
+              <div className="previous-overall-score"><span>Automatically calculated DET overall</span><strong>{detOverallCalculated ?? '-'}</strong><small>{detOverallCalculated !== null ? 'Based on the average of your four individual subscores, rounded to the nearest 5.' : 'Enter Reading, Writing, Listening and Speaking to calculate your overall score.'}</small></div>
               <p className="score-disclaimer">Your marks are private to your account. You can update them as your performance changes.</p>
             </section>
             <section className="panel adaptive-plan-panel">
@@ -2836,7 +2442,7 @@ function App() {
               <p>{weakestArea ? 'The learning plan ranks skills using your previous marks and recorded practice results. Lower results receive more practice time; new results continuously update this recommendation.' : 'Add any previous skill marks above, then complete short practice activities. ISOMO will use both sources to build a more useful study plan.'}</p>
               <div className="adaptive-priority-list">
                 {adaptiveAreas.map((item,index)=><div className="adaptive-priority-row" key={item.area}>
-                  <div><strong>{index+1}. {item.area}</strong><small>{item.prior ? 'Previous mark: '+item.prior+'/160' : 'No previous mark'} · {item.practice ? 'Practice average: '+Math.round(item.practice)+'%' : 'No practice result yet'}</small></div>
+                  <div><strong>{index+1}. {item.area}</strong><small>{item.prior ? 'Previous mark: '+item.prior+'/160' : 'No previous mark'} � {item.practice ? 'Practice average: '+Math.round(item.practice)+'%' : 'No practice result yet'}</small></div>
                   <span>{item.score===null?'Awaiting results':Math.round(item.score)+'/100'}</span>
                   <div className="mini-track"><span style={{width:(item.score===null?0:item.score)+'%'}}/></div>
                 </div>)}
@@ -2846,8 +2452,8 @@ function App() {
             {adaptiveAreas.map(({area}) => <section key={area}>
               <div className="area-heading">
                 <h2>{area}</h2>
-                <span>{area==='Reading'?'Comprehension · Vocabulary · Accuracy':area==='Listening'?'Understanding · Detail · Interaction':area==='Writing'?'Ideas · Organisation · Language control':'Fluency · Clarity · Pronunciation'}</span>
-                {adaptiveAreas.findIndex(x=>x.area===area)===0 && adaptiveAreas.find(x=>x.area===area)?.evidence>0 && <span className="adaptive-focus-tag">Priority skill</span>}
+                <span>{area==='Reading'?'Comprehension � Vocabulary � Accuracy':area==='Listening'?'Understanding � Detail � Interaction':area==='Writing'?'Ideas � Organisation � Language control':'Fluency � Clarity � Pronunciation'}</span>
+                {adaptiveAreas.findIndex(x=>x.area===area)===0 && (adaptiveAreas.find(x=>x.area===area)?.evidence ?? 0)>0 && <span className="adaptive-focus-tag">Priority skill</span>}
               </div>
               <div className="skill-cards">
                 {skills.filter(s=>s.area===area).sort((x,y)=>(Number(progress[x.id]||0)||0)-(Number(progress[y.id]||0)||0)).map(s=>(
@@ -2859,7 +2465,7 @@ function App() {
         )}
         {!isTeacher && !guestMode && tab === 'Practice' && active?.id === 'listen-type' && (
           <div className="page narrow">
-            <button className="back-link" onClick={() => go('DET')}>← All skills</button>
+            <button className="back-link" onClick={() => go('DET')}> All skills</button>
             <div className="practice-head">
               <div className="practice-icon"><Headphones size={22} /></div>
               <div><div className="eyebrow dark">LISTENING PRACTICE</div><h1>Listen and Type</h1></div>
@@ -2879,7 +2485,7 @@ function App() {
         {!isTeacher && !guestMode && tab === 'Practice' && active && active.id !== 'listen-type' && active.id !== 'interactive-listening' && (
           <div className="page narrow">
             <button className="back-link" onClick={() => go('Skill practice')}>
-              ← All skills
+               All skills
             </button>
             <div className="practice-head">
               <div className="practice-icon">
@@ -2900,13 +2506,13 @@ function App() {
             <div className="practice-card">
               <div className="task-label">YOUR TASK</div>
               <h2>{active.task}</h2>
-              {taskSeconds > 0 && <div className="listening-stage-indicator">Time remaining · {Math.floor(taskSeconds / 60)}:{String(taskSeconds % 60).padStart(2, '0')}</div>}
+              {taskSeconds > 0 && <div className="listening-stage-indicator">Time remaining � {Math.floor(taskSeconds / 60)}:{String(taskSeconds % 60).padStart(2, '0')}</div>}
               {taskSeconds === 0 && skillTimeLimit(active.id) > 0 && <p className="hint">The practice timer has ended. You can still submit, but this response is now outside the suggested task time.</p>}
-              <div className="prompt-box">{active.id === 'interactive-speaking' ? `Interactive Speaking · Question ${interactiveTurnIndex + 1} of 6` : active.id === 'interactive-writing' && interactiveWritingStage === 1 ? interactiveWritingFollowUpPrompt : active.prompt}</div>
+              <div className="prompt-box">{active.id === 'interactive-speaking' ? `Interactive Speaking � Question ${interactiveTurnIndex + 1} of 6` : active.id === 'interactive-writing' && interactiveWritingStage === 1 ? interactiveWritingFollowUpPrompt : active.prompt}</div>
               {(active.id === 'speak-photo' || active.id === 'write-photo') && active.imageUrl && (
                 <figure className="speaking-photo-figure">
                   <img src={active.imageUrl} alt={active.imageAlt || 'Photo for the speaking task'} loading="eager" />
-                  <figcaption>Photo: Otuo-Akyampong Boakye · Wikimedia Commons · <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">CC BY-SA 4.0</a></figcaption>
+                  <figcaption>Photo: Otuo-Akyampong Boakye � Wikimedia Commons � <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">CC BY-SA 4.0</a></figcaption>
                 </figure>
               )}
 
@@ -2948,7 +2554,7 @@ function App() {
                 </div>
               ) : active.id === 'read-complete' ? (
                 <div className="cloze-answer-list" aria-label="Missing words">
-                  {(active.blankAnswers || []).map((word, index) => (
+                  {(active.blankAnswers || []).map((_word, index) => (
                     <label className="cloze-answer-item" key={index}>
                       <span>Missing word {index + 1}</span>
                       <input
@@ -2966,13 +2572,13 @@ function App() {
                 </div>
               ) : active.id === 'interactive-writing' ? (
                 <div className="interactive-writing-set">
-                  <div className="listening-stage-indicator">{interactiveWritingStage === 0 ? interactiveWritingPrepSeconds > 0 ? `Read and plan · 00:${String(interactiveWritingPrepSeconds).padStart(2, '0')}` : `First response · ${Math.floor(writingSeconds / 60)}:${String(writingSeconds % 60).padStart(2, '0')}` : `Follow-up response · ${Math.floor(writingFollowUpSeconds / 60)}:${String(writingFollowUpSeconds % 60).padStart(2, '0')}`}</div>
+                  <div className="listening-stage-indicator">{interactiveWritingStage === 0 ? interactiveWritingPrepSeconds > 0 ? `Read and plan � 00:${String(interactiveWritingPrepSeconds).padStart(2, '0')}` : `First response � ${Math.floor(writingSeconds / 60)}:${String(writingSeconds % 60).padStart(2, '0')}` : `Follow-up response � ${Math.floor(writingFollowUpSeconds / 60)}:${String(writingFollowUpSeconds % 60).padStart(2, '0')}`}</div>
                   <textarea className="answer-box" value={answer} onChange={event => setAnswer(event.target.value)} disabled={interactiveWritingStage === 0 && interactiveWritingPrepSeconds > 0} placeholder={interactiveWritingStage === 0 ? interactiveWritingPrepSeconds > 0 ? 'Read the prompt and plan your response. Writing begins when preparation ends.' : 'Write your first response. Support your position with reasons.' : 'Extend your first response with a specific example and a further explanation.'} />
-                  {interactiveWritingStage === 0 ? interactiveWritingPrepSeconds > 0 ? <button className="primary-button" onClick={() => setInteractiveWritingPrepSeconds(0)}>Start writing now</button> : <button className="primary-button" disabled={!answer.trim() || busy} onClick={advanceInteractiveWriting}>{busy ? 'Preparing your follow-up…' : 'Continue to the follow-up'}</button> : <><div className="reading-passage"><strong>Your first response</strong><p>{interactiveWritingFirstAnswer}</p></div><p className="hint">Your first response remains visible. Submit both written responses together for writing feedback.</p></>}
+                  {interactiveWritingStage === 0 ? interactiveWritingPrepSeconds > 0 ? <button className="primary-button" onClick={() => setInteractiveWritingPrepSeconds(0)}>Start writing now</button> : <button className="primary-button" disabled={!answer.trim() || busy} onClick={advanceInteractiveWriting}>{busy ? 'Preparing your follow-up.' : 'Continue to the follow-up'}</button> : <><div className="reading-passage"><strong>Your first response</strong><p>{interactiveWritingFirstAnswer}</p></div><p className="hint">Your first response remains visible. Submit both written responses together for writing feedback.</p></>}
                 </div>
               ) : active.id === 'interactive-reading' ? (
                 <div className="interactive-reading-set">
-                  <div className="listening-stage-indicator">{readingStage + 1} of 6 · {active.readingQuestions?.[readingStage]?.kind || 'Reading question'}</div>
+                  <div className="listening-stage-indicator">{readingStage + 1} of 6 � {active.readingQuestions?.[readingStage]?.kind || 'Reading question'}</div>
                   {readingStage === 3 ? (
                     <div className="reading-highlight-passage" aria-label="Select a sentence from the passage">
                       {(active.readingQuestions?.[readingStage]?.options || []).map((sentence, index) => (
@@ -2994,7 +2600,7 @@ function App() {
                 <div className="read-select-single">
                   {readSelectIndex < (active.options?.length || 0) ? (
                     <>
-                      <div className="listening-stage-indicator">Word {readSelectIndex + 1} of {active.options?.length || 0} · {readSelectSeconds}s</div>
+                      <div className="listening-stage-indicator">Word {readSelectIndex + 1} of {active.options?.length || 0} � {readSelectSeconds}s</div>
                       <div className="read-select-word">{active.options?.[readSelectIndex]}</div>
                       <p className="hint">Is this a real English word? Decide within five seconds.</p>
                       <div className="option-list">
@@ -3072,7 +2678,7 @@ function App() {
                       : submitSkill
                 }
               >
-                {busy ? 'Assessing your responses…' : active.id === 'interactive-speaking' ? (interactiveTurnIndex < 5 ? 'Save response and continue' : 'Finish conversation and assess') : active.id === 'interactive-writing' ? 'Submit both writing responses' : audioUrl && active.area === 'Speaking' ? 'Submit recording for assessment' : 'Submit for score'}{' '}
+                {busy ? 'Assessing your responses.' : active.id === 'interactive-speaking' ? (interactiveTurnIndex < 5 ? 'Save response and continue' : 'Finish conversation and assess') : active.id === 'interactive-writing' ? 'Submit both writing responses' : audioUrl && active.area === 'Speaking' ? 'Submit recording for assessment' : 'Submit for score'}{' '}
                 <ArrowRight size={16} />
               </button>
             </div>
@@ -3122,7 +2728,7 @@ function App() {
                   Continue to next skill <ArrowRight size={16} />
                 </button>
                 <p className="score-disclaimer">
-                  Practice rubric estimate only — not an official DET score.
+                  Practice rubric estimate only - not an official DET score.
                 </p>
               </div>
             )}
@@ -3139,9 +2745,10 @@ function App() {
                 different accents and develop ideas worth sharing.
               </p>
             </div>
+            <PublishedResources/>
             <div className="library-search-row">
               <label className="library-search-label" htmlFor="library-search">FIND A LESSON</label>
-              <div className="library-search-control"><Search size={17}/><input id="library-search" type="search" value={libraryQuery} onChange={e=>setLibraryQuery(e.target.value)} placeholder="Search lessons by title, topic or skill…" /></div>
+              <div className="library-search-control"><Search size={17}/><input id="library-search" type="search" value={libraryQuery} onChange={e=>setLibraryQuery(e.target.value)} placeholder="Search lessons by title, topic or skill." /></div>
               <span className="library-result-count">{internalLessons.filter((lesson:any)=>[lesson.name,lesson.kind,lesson.detail].join(' ').toLowerCase().includes(libraryQuery.trim().toLowerCase())).length} lessons</span>
             </div>
             <div className="library-feature">
@@ -3157,11 +2764,11 @@ function App() {
               </div>
             </div>
             {user && assignedMaterials.length > 0 && <div className="panel teacher-panel"><div className="eyebrow dark">ASSIGNED BY YOUR TEACHER</div><h2>Your learning assignments</h2><div className="resource-grid">{assignedMaterials.map((m: any) => <a key={m.id} className="resource-card" href={m.url} target="_blank" rel="noreferrer" onClick={() => api.post('/api/activity', { activityType: 'resource_opened', details: 'Assigned: ' + m.title }).catch(() => {})}><span className="resource-kind">{m.cohort}</span><strong>{m.title}</strong><p>{m.description}</p><span className="resource-open">Open assigned material <ExternalLink size={14}/></span></a>)}</div></div>}
-            <div className="lesson-pathway"><div className="eyebrow dark">ISOMO IN-APP LEARNING LIBRARY</div><h2>Study the lesson without leaving ISOMO.</h2><p>These original learning notes, examples and practice activities are organised around DET task types and transferable academic English skills. Source references are credited in each lesson.</p><div className="lesson-steps"><span>1 · Read the lesson</span><span>2 · Study the example</span><span>3 · Complete the practice</span><span>4 · Apply the skill in Mock Test</span></div></div>
+            <div className="lesson-pathway"><div className="eyebrow dark">ISOMO IN-APP LEARNING LIBRARY</div><h2>Study the lesson without leaving ISOMO.</h2><p>These original learning notes, examples and practice activities are organised around DET task types and transferable academic English skills. Source references are credited in each lesson.</p><div className="lesson-steps"><span>1 � Read the lesson</span><span>2 � Study the example</span><span>3 � Complete the practice</span><span>4 � Apply the skill in Mock Test</span></div></div>
             <div className="resource-grid">
               {internalLessons.filter((lesson:any)=>[lesson.name,lesson.kind,lesson.detail].join(' ').toLowerCase().includes(libraryQuery.trim().toLowerCase())).map(lesson => (
                 <Fragment key={lesson.id}>
-                  <button type="button" className="resource-card internal-resource-card" onClick={() => { setSelectedLesson(current => current?.id === lesson.id ? null : lesson); api.post('/api/activity', { activityType: 'resource_opened', details: lesson.name }).catch(() => {}); }}>
+                  <button type="button" className="resource-card internal-resource-card" onClick={() => { setSelectedLesson((current: (typeof internalLessons)[number] | null) => current?.id === lesson.id ? null : lesson); api.post('/api/activity', { activityType: 'resource_opened', details: lesson.name }).catch(() => {}); }}>
                     <span className="resource-kind">{lesson.kind}</span>
                     <strong>{lesson.name}</strong>
                     <p>{lesson.detail}</p>
@@ -3169,7 +2776,7 @@ function App() {
                   </button>
                     {selectedLesson?.id === lesson.id && <section ref={selectedLessonRef} className="panel internal-lesson-view internal-lesson-inline">
               <div className="internal-lesson-heading"><div><div className="eyebrow dark">IN-APP LESSON</div><h2>{selectedLesson.name}</h2></div><button className="btn outline" type="button" onClick={() => setSelectedLesson(null)}>Close lesson</button></div>
-              {[...(selectedLesson.images || []), ...(selectedLesson.image ? [selectedLesson.image] : [])].map((image: any, imageIndex: number) => <figure className={`internal-lesson-image ${image.isBrand ? 'isomo-brand-image' : ''}`} key={image.src}><img src={image.src} alt={image.alt} loading="lazy" /><figcaption>{image.caption}<span>{image.credit} · <a href={image.sourceUrl} target="_blank" rel="noreferrer">View original source</a></span></figcaption></figure>)}
+              {[...(selectedLesson.images || []), ...(selectedLesson.image ? [selectedLesson.image] : [])].map((image: any) => <figure className={`internal-lesson-image ${image.isBrand ? 'isomo-brand-image' : ''}`} key={image.src}><img src={image.src} alt={image.alt} loading="lazy" /><figcaption>{image.caption}<span>{image.credit} � <a href={image.sourceUrl} target="_blank" rel="noreferrer">View original source</a></span></figcaption></figure>)}
               {selectedLesson.sections.map((section: any, index: number) => <article className="internal-lesson-section" key={index}>
                 <h3>{section.heading}</h3>
                 {section.text && section.text.split('\n\n').map((paragraph: string, pIndex: number) => <p key={pIndex}>{paragraph}</p>)}
@@ -3177,8 +2784,8 @@ function App() {
               </article>)}
               <div className="internal-source-note"><strong>Source acknowledgement</strong><p>{selectedLesson.source}</p></div>
               <div className="lesson-completion-panel">
-                {progress._lessons_studied?.[selectedLesson.id] ? <p className="lesson-complete-message"><CheckCircle2 size={16}/> Teaching material studied · assessment unlocked</p> : <p>Before attempting the related assessment, study this material and confirm that you have completed it.</p>}
-                <button className="btn primary" type="button" onClick={() => markLessonStudied(selectedLesson.id)}>{progress._lessons_studied?.[selectedLesson.id] ? 'Review and confirm lesson' : 'I have studied this material — unlock assessment'}</button>
+                {progress._lessons_studied?.[selectedLesson.id] ? <p className="lesson-complete-message"><CheckCircle2 size={16}/> Teaching material studied � assessment unlocked</p> : <p>Before attempting the related assessment, study this material and confirm that you have completed it.</p>}
+                <button className="btn primary" type="button" onClick={() => markLessonStudied(selectedLesson.id)}>{progress._lessons_studied?.[selectedLesson.id] ? 'Review and confirm lesson' : 'I have studied this material - unlock assessment'}</button>
                 {lessonPendingSkill && lessonForSkill[lessonPendingSkill.id] === selectedLesson.id && <p className="lesson-next-step">Your selected assessment, {lessonPendingSkill.title}, will open after you confirm.</p>}
               </div>
               <button className="btn outline" type="button" onClick={() => { setSelectedLesson(null); setTab('Mock test'); }}>Go to full mock test</button>
@@ -3189,7 +2796,7 @@ function App() {
 
             {selectedVideo && user && !isTeacher && !guestMode && <StudySubmission key={selectedVideo.url} user={user} cohort={cohort} resourceTitle={selectedVideo.name} resourceUrl={selectedVideo.url} onSubmitted={() => setNotice('Your screenshot submission has reached the teacher dashboard.')} />}
 
-            {history.length > 0 && <div className="panel results-main" style={{marginTop:20}}><div className="eyebrow dark">PAST PRACTICE REPORTS</div><h3>Download a report for each practice</h3><div className="subscore-list">{history.map((item: any, index: number) => <div className="subscore" key={item.id || item.date || index}><span>{String(item.stage || 'Mock practice').toUpperCase()} · {new Date(item.date || Date.now()).toLocaleDateString()}</span><strong>{item.overall ?? '—'} / {String(item.scoringMethod || '').includes('percentage') ? 100 : 160}</strong><button className="btn outline" onClick={() => downloadPracticePdf('Mock practice score report', item)}>Print / Save PDF</button></div>)}</div></div>}
+            {history.length > 0 && <div className="panel results-main" style={{marginTop:20}}><div className="eyebrow dark">PAST PRACTICE REPORTS</div><h3>Download a report for each practice</h3><div className="subscore-list">{history.map((item: any, index: number) => <div className="subscore" key={item.id || item.date || index}><span>{String(item.stage || 'Mock practice').toUpperCase()} � {new Date(item.date || Date.now()).toLocaleDateString()}</span><strong>{item.overall ?? '-'} / {String(item.scoringMethod || '').includes('percentage') ? 100 : 160}</strong><button className="btn outline" onClick={() => downloadPracticePdf('Mock practice score report', item)}>Print / Save PDF</button></div>)}</div></div>}
             <div className="note-box">
               <strong>Use resources actively</strong>
               <p>
@@ -3245,7 +2852,7 @@ function App() {
                   <a href="https://testcenter.zendesk.com/hc/en-us/articles/360052828331-Test-Policies-Rules-and-Requirements" target="_blank" rel="noreferrer">Read the official DET rules <ExternalLink size={13}/></a>
                 </div>
                 <div className="mastery-gate">{skills.every(s => (progress[s.id] || 0) >= 80) ? 'All skill modules have reached the 80% mastery benchmark. You are ready for a full mock.' : 'Recommended mastery pathway: aim for at least 80% in every skill module before relying on a full mock. You can still take a diagnostic mock at any time.'}</div>
-                <button className="btn primary full" onClick={beginMock}>
+                <button className="btn primary full" onClick={() => void beginMock()}>
                   Begin 20-question practice <ArrowRight size={17} />
                 </button>
               </div>
@@ -3255,7 +2862,7 @@ function App() {
                   <div className="camera-preview-frame">
                     <video ref={cameraPreviewRef} autoPlay muted playsInline aria-label="Live local camera preview" />
                   </div>
-                  <div className="camera-preview-copy"><strong><span className="camera-live-dot" /> Camera active</strong><span>Local preview only · not recorded or uploaded</span><small>Keep your face clearly visible and stay in a quiet room.</small></div>
+                  <div className="camera-preview-copy"><strong><span className="camera-live-dot" /> Camera active</strong><span>Local preview only � not recorded or uploaded</span><small>Keep your face clearly visible and stay in a quiet room.</small></div>
                 </div>
                 <div className="mock-live-top">
                   <span className="live-label">
@@ -3281,7 +2888,7 @@ function App() {
                   <span>Difficulty {difficulty}/5</span>
                 </div>
                 <h2>{currentMock.type === 'Interactive Speaking' ? 'Listen to the question, then record your answer.' : currentMock.type === 'Interactive Writing' && mockWritingStage === 1 ? (mockWritingFollowUpPrompt || currentMock.followUpPrompt || 'Develop your first response further with a specific example.') : currentMock.q}</h2>
-                {currentMock.imageUrl && <figure className="speaking-photo-figure"><img src={currentMock.imageUrl} alt={currentMock.imageAlt || 'Photograph for this DET-style task'} loading="eager" /><figcaption>Photo: Otuo-Akyampong Boakye · Wikimedia Commons · <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">CC BY-SA 4.0</a></figcaption></figure>}
+                {currentMock.imageUrl && <figure className="speaking-photo-figure"><img src={currentMock.imageUrl} alt={currentMock.imageAlt || 'Photograph for this DET-style task'} loading="eager" /><figcaption>Photo: Otuo-Akyampong Boakye � Wikimedia Commons � <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">CC BY-SA 4.0</a></figcaption></figure>}
                 {currentMock.source && (
                   <div className="question-source-note">
                     <span>{currentMock.source}</span>
@@ -3296,7 +2903,7 @@ function App() {
                     <Volume2 size={17} /> Play audio
                   </button>
                 ))}
-                {currentMock.audio && <p className="hint">Audio is generated by your browser’s English voice; accent and pronunciation may vary by device.</p>}
+                {currentMock.audio && <p className="hint">Audio is generated by your browser's English voice; accent and pronunciation may vary by device.</p>}
                 {currentMock.area === 'Speaking' ? (
                   <div className="speaking-session-tools">
                     <p className="hint">Record your answer. Typed text is not accepted as a speaking response.</p>
@@ -3309,7 +2916,7 @@ function App() {
                   </div>
                 ) : currentMock.opts ? (
                   <div className="option-list">
-                    {currentMock.opts.map((o, i) => (
+                    {currentMock.opts.map((o: string, i: number) => (
                       <button
                         key={o}
                         className={
@@ -3342,7 +2949,7 @@ function App() {
                     className="answer-box mock-answer"
                     value={mockAnswer}
                     onChange={e => setMockAnswer(e.target.value)}
-                    placeholder={currentMock.type === 'Listen and Type' ? 'Type exactly what you hear…' : currentMock.type === 'Interactive Writing' && mockWritingStage === 1 ? 'Develop your first response with a specific example…' : 'Develop your written response here…'}
+                    placeholder={currentMock.type === 'Listen and Type' ? 'Type exactly what you hear.' : currentMock.type === 'Interactive Writing' && mockWritingStage === 1 ? 'Develop your first response with a specific example.' : 'Develop your written response here.'}
                   />
                 )}
                 <div className="mock-footer">
@@ -3356,7 +2963,7 @@ function App() {
                       busy || (currentMock.area === 'Speaking' ? !audioUrl : !mockAnswer.trim() && !mockSelected.length)
                     }
                   >
-                    {busy ? 'Assessing…' : 'Submit answer'}{' '}
+                    {busy ? 'Assessing.' : 'Submit answer'}{' '}
                     <ArrowRight size={16} />
                   </button>
                 </div>
@@ -3397,7 +3004,7 @@ function App() {
                       <strong>{history[0].overall}</strong>
                       <span>/ {String(history[0].scoringMethod || '').includes('percentage') ? 100 : 160}</span>
                       <p>
-                        ISOMO practice average · not DET-calibrated ·{' '}
+                        ISOMO practice average � not DET-calibrated �{' '}
                         {new Date(history[0].date).toLocaleDateString()}
                       </p>
                     </div>
@@ -3418,7 +3025,7 @@ function App() {
                         )
                       )}
                     </div>
-                    <p className="score-disclaimer">This is an ISOMO practice index for tracking progress in this app. New reports use a transparent 0–100 percentage average; older reports retain their original legacy index. Neither is a Duolingo English Test score prediction or calibrated to DET scoring. Use the official Duolingo Practice Test for an authentic estimated range.</p>
+                    <p className="score-disclaimer">This is an ISOMO practice index for tracking progress in this app. New reports use a transparent 0-100 percentage average; older reports retain their original legacy index. Neither is a Duolingo English Test score prediction or calibrated to DET scoring. Use the official Duolingo Practice Test for an authentic estimated range.</p>
                     {history[0].integrated && <div className="integrated-score-panel"><div className="eyebrow dark">INTEGRATED PRACTICE AVERAGES</div><div className="subscore-list">{Object.entries(history[0].integrated).filter(([,v])=>v!=null).map(([k,v])=><div className="subscore" key={k}><span>{k[0].toUpperCase()+k.slice(1)}</span><div className="mini-track"><span style={{width:(Number(v)/(String(history[0].scoringMethod || '').includes('percentage') ? 100 : 160))*100+'%'}}/></div><strong>{String(v)}</strong></div>)}</div></div>}
                   </>
                 ) : (
@@ -3429,7 +3036,7 @@ function App() {
                       Take the 20-question practice simulation to receive
                       your first report.
                     </p>
-                    <button className="btn primary" onClick={beginMock}>
+                    <button className="btn primary" onClick={() => void beginMock()}>
                       Start mock test
                     </button>
                   </div>
@@ -3454,7 +3061,7 @@ function App() {
             <div className="note-box">
               <strong>Understanding your results</strong>
               <p>
-                The official DET uses computer-adaptive item selection and specialised scoring methods. ISOMO uses an adaptive-style practice flow that adjusts the next question's difficulty, plus a transparent 0–100 percentage average for scored practice responses. Its integrated figures are simple averages of the relevant skill practice scores; ISOMO does not use calibrated item-response parameters or Duolingo's scoring engine. These results are learning indicators only, not a DET score, prediction or equivalent. For an authentic estimated range, take the official free Duolingo Practice Test.
+                The official DET uses computer-adaptive item selection and specialised scoring methods. ISOMO uses an adaptive-style practice flow that adjusts the next question's difficulty, plus a transparent 0-100 percentage average for scored practice responses. Its integrated figures are simple averages of the relevant skill practice scores; ISOMO does not use calibrated item-response parameters or Duolingo's scoring engine. These results are learning indicators only, not a DET score, prediction or equivalent. For an authentic estimated range, take the official free Duolingo Practice Test.
               </p>
             </div>
           </div>
@@ -3463,15 +3070,15 @@ function App() {
           <section className="app-exit-dialog" role="dialog" aria-modal="true" aria-labelledby="app-exit-title" onClick={event => event.stopPropagation()}>
             <div className="app-exit-icon"><Home size={25} /></div>
             <h2 id="app-exit-title">Would you like to leave ISOMO Prep Center?</h2>
-            <p>Thank you for showing up today, {user?.name?.split(' ')[0] || 'scholar'} — your visit has made an impact. Every return builds your confidence and keeps your goals within reach. Come back tomorrow to keep your learning streak alive. You can stay here or return to the home page.</p>
+            <p>Thank you for showing up today, {user?.name?.split(' ')[0] || 'scholar'} - your visit has made an impact. Every return builds your confidence and keeps your goals within reach. Come back tomorrow to keep your learning streak alive. You can stay here or return to the home page.</p>
             <button className="btn primary full" type="button" onClick={() => setExitPromptOpen(false)}>Stay in the app</button>
             <button className="btn outline full" type="button" onClick={returnHomeFromExitPrompt}><Home size={16} /> Go to home page</button>
             <button className="app-exit-leave" type="button" onClick={confirmAppExit}>Yes, leave the app</button>
           </section>
         </div>}
-        {settingsOpen && <AppSettings {...appearance} onClose={() => setSettingsOpen(false)} />}
+        {settingsOpen && <AppSettings {...appearance} authenticated={!!user} roles={user?.roles||[]} onClose={() => setSettingsOpen(false)} />}
         <FloatingFocusMusic/><footer className="footer">
-          <span>ISOMO ACADEMY · PREP CENTER</span>
+          <span>ISOMO ACADEMY � PREP CENTER</span>
           <span>Learn with purpose. Lead with confidence.</span>
           <a
             href="https://www.isomo-rw.com/isomo-academy/"
