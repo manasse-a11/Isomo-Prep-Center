@@ -21,11 +21,12 @@ insert into auth.users(id,email,email_confirmed_at) values
 select public.isomo_set_secure_password('55555555-5555-4555-8555-555555555555','Fixture password 123');
 select public.isomo_set_secure_password('66666666-6666-4666-8666-666666666666','Fixture password 456');
 select public.isomo_set_secure_password('77777777-7777-4777-8777-777777777777','Fixture password 789');
-do $$ declare weaker_rejected boolean:=false; begin
+do $ begin
  if not (select isomo_private.strong_password_hash(password_hash) from isomo_private.identity_credentials where user_id='55555555-5555-4555-8555-555555555555') then raise exception 'Password hash cost failed'; end if;
- begin update auth.users set encrypted_password=extensions.crypt('Fixture password 123',extensions.gen_salt('bf',10)) where id='55555555-5555-4555-8555-555555555555';
- exception when raise_exception then weaker_rejected:=true; end;
- if not weaker_rejected then raise exception 'Weak hash accepted'; end if;
+ update auth.users set encrypted_password=extensions.crypt('Fixture password 123',extensions.gen_salt('bf',10)) where id='55555555-5555-4555-8555-555555555555';
+ if exists(select 1 from auth.users where id='55555555-5555-4555-8555-555555555555' and nullif(encrypted_password,'') is not null) then raise exception 'Native password hash persisted'; end if;
+ update auth.users set encrypted_password=extensions.crypt('Fixture password 123',extensions.gen_salt('bf',12)) where id='55555555-5555-4555-8555-555555555555';
+ if exists(select 1 from auth.users where id='55555555-5555-4555-8555-555555555555' and nullif(encrypted_password,'') is not null) then raise exception 'Strong native password hash persisted'; end if;
  if (select count(*) from public.isomo_identity_roles where user_id='55555555-5555-4555-8555-555555555555')<>2 then raise exception 'Multi role grants lost'; end if;
  if has_function_privilege('authenticated','public.isomo_set_secure_password(uuid,text)','execute') or has_function_privilege('anon','public.isomo_verify_app_password(text,text)','execute') or has_function_privilege('authenticated','public.isomo_bind_login_session(uuid,uuid,uuid)','execute') or has_table_privilege('authenticated','public.isomo_identity_roles','insert') then raise exception 'Privileged access exposed'; end if;
  for i in 1..5 loop perform public.isomo_verify_app_password('identity-student@example.test','incorrect password'); end loop;
