@@ -30,6 +30,25 @@ jobs:
           cp tests/fixtures/supabase-schema-baseline.sql "$RUNNER_TEMP/isomo-db/supabase/migrations/20261218165849_test_baseline.sql"
           cp supabase/config.toml "$RUNNER_TEMP/isomo-db/supabase/config.toml"
           cp -r supabase/templates "$RUNNER_TEMP/isomo-db/supabase/templates"
+          # Use per-run ports and project ID to avoid collisions with other isolated jobs.
+          base=$((20000 + (GITHUB_RUN_ID % 1000)*16))
+          id="isomo-auth-$GITHUB_RUN_ID"
+          sed -i "s/^project_id = .*/project_id = \"$id\"/" "$RUNNER_TEMP/isomo-db/supabase/config.toml"
+          cat >> "$RUNNER_TEMP/isomo-db/supabase/config.toml" <<EOF
+          [api]
+          port = $((base+1))
+          [db]
+          port = $((base+2))
+          shadow_port = $((base+3))
+          [studio]
+          port = $((base+4))
+          [inbucket]
+          port = $((base+5))
+          [analytics]
+          enabled = false
+          EOF
+          echo "PGPORT=$((base+2))" >> "$GITHUB_ENV"
+          echo "ISOMO_AUTH_CONTAINER=supabase_auth_$id" >> "$GITHUB_ENV"
           cd "$RUNNER_TEMP/isomo-db"
           supabase start
       - name: Apply migrations and verify privacy in local Supabase
@@ -37,7 +56,7 @@ jobs:
         run: |
           set -euo pipefail
           if ! command -v psql; then sudo apt-get update && sudo apt-get install -y postgresql-client; fi
-          export PGHOST=127.0.0.1 PGPORT=54322 PGUSER=postgres PGPASSWORD=postgres PGDATABASE=postgres
+          export PGHOST=127.0.0.1 PGUSER=postgres PGPASSWORD=postgres PGDATABASE=postgres
           psql -v ON_ERROR_STOP=1 -f tests/fixtures/privacy-before-migration.sql
           psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261218220000_isomo_access_review.sql
           psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261219103000_legal_privacy.sql
@@ -48,7 +67,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          export PGHOST=127.0.0.1 PGPORT=54322 PGUSER=postgres PGPASSWORD=postgres PGDATABASE=postgres
+          export PGHOST=127.0.0.1 PGUSER=postgres PGPASSWORD=postgres PGDATABASE=postgres
           psql -v ON_ERROR_STOP=1 -c "insert into isomo_private.identity_invites(email,roles) values('identity-provider-admin@example.test',array['admin']);"
           cd "$RUNNER_TEMP/isomo-db"
           eval "$(supabase status -o env)"
@@ -59,7 +78,7 @@ jobs:
         if: failure()
         shell: bash
         run: |
-          docker logs supabase_auth_isomo-prep-center 2>&1 | node -e 'let s="";process.stdin.on("data",c=>s+=c);process.stdin.on("end",()=>{for(const line of s.split("\n")){try{const e=JSON.parse(line);if(e.level==="error")console.log(JSON.stringify({msg:e.msg,error:e.error,component:e.component}));}catch{}}});' || true
+          docker logs "$ISOMO_AUTH_CONTAINER" 2>&1 | node -e 'let s="";process.stdin.on("data",c=>s+=c);process.stdin.on("end",()=>{for(const line of s.split("\n")){try{const e=JSON.parse(line);if(e.level==="error")console.log(JSON.stringify({msg:e.msg,error:e.error,component:e.component}));}catch{}}});' || true
       - name: Stop disposable database
         if: always()
         working-directory: ${{ runner.temp }}/isomo-db
