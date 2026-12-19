@@ -1806,15 +1806,15 @@ function App() {
     setAssessmentStage(stage);
     if (user) api.post('/api/journey', { stage }).catch(() => setNotice('Your learning stage could not be synced. Please refresh while signed in.'));
   };
-  const saveSkillScore = (skillId: string, score: number, activityAlreadySaved = false) => {
+  const saveSkillScore = (skillId: string, score: number, options: { activityAlreadySaved?: boolean; progressAlreadySaved?: boolean } = {}) => {
     const area = skills.find(s => s.id === skillId)?.area || '';
     const checkpointUpdate = recordCheckpointSkillAttempt(progress, assessmentStage, skillId, skills.map(s => s.id));
     setProgress(p => {
       const next = { ...p, ...checkpointUpdate.progressPatch, [skillId]: Math.max(p[skillId] || 0, score), ...(area ? { _last_skill_area: area } : {}) };
-      if (!activityAlreadySaved) api.post('/api/progress', { progress: next }).catch(() => setNotice('Your practice score is saved locally, but cloud sync needs another attempt.'));
+      if (!options.progressAlreadySaved) api.post('/api/progress', { progress: next }).catch(() => setNotice('Your practice score is saved locally, but cloud sync needs another attempt.'));
       return next;
     });
-    if (!activityAlreadySaved) api.post('/api/activity', { activityType: 'skill_practice', skill: skillId, score }).catch(() => {});
+    if (!options.activityAlreadySaved) api.post('/api/activity', { activityType: 'skill_practice', skill: skillId, score }).catch(() => {});
     if (checkpointUpdate.nextJourneyStage) updateJourney(checkpointUpdate.nextJourneyStage);
   };
   const lessonForSkill: Record<string, string> = {
@@ -2864,7 +2864,7 @@ function App() {
               <div className="practice-icon"><Headphones size={22} /></div>
               <div><div className="eyebrow dark">LISTENING PRACTICE</div><h1>Listen and Type</h1></div>
             </div>
-            <ListenTypePractice onComplete={attempt => saveSkillScore('listen-type', attempt.accuracy, true)} />
+            <ListenTypePractice onComplete={attempt => saveSkillScore('listen-type', attempt.accuracy, { activityAlreadySaved: true, progressAlreadySaved: true })} />
           </div>
         )}
         {!isTeacher && !guestMode && tab === 'Practice' && active?.id === 'interactive-listening' && (
@@ -2873,7 +2873,7 @@ function App() {
               <div className="practice-icon"><Headphones size={22} /></div>
               <div><div className="eyebrow dark">LISTENING PRACTICE</div><h1>Interactive Listening</h1></div>
             </div>
-            <InteractiveListeningPractice exitGuard={listeningExitGuard} onContinue={() => go('DET', true)} onScore={score => saveSkillScore('interactive-listening', score, true)} />
+            <InteractiveListeningPractice exitGuard={listeningExitGuard} onContinue={() => go('DET', true)} onScore={score => saveSkillScore('interactive-listening', score, { activityAlreadySaved: true })} />
           </div>
         )}
         {!isTeacher && !guestMode && tab === 'Practice' && active && active.id !== 'listen-type' && active.id !== 'interactive-listening' && (
