@@ -1,0 +1,46 @@
+name: Database privacy verification
+on:
+  push:
+    branches: [codex/db-privacy-verification]
+  pull_request:
+    branches: [main]
+    paths:
+      - 'supabase/migrations/**'
+      - 'tests/fixtures/*privacy*.sql'
+      - 'tests/fixtures/supabase-schema-baseline.sql'
+      - '.github/workflows/database-privacy.yml'
+permissions:
+  contents: read
+jobs:
+  privacy-database:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Initialize isolated Supabase from schema-only fixture
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/isomo-db/supabase/migrations"
+          cp tests/fixtures/supabase-schema-baseline.sql "$RUNNER_TEMP/isomo-db/supabase/migrations/20261218165849_test_baseline.sql"
+          cp supabase/config.toml "$RUNNER_TEMP/isomo-db/supabase/config.toml"
+          cp -r supabase/templates "$RUNNER_TEMP/isomo-db/supabase/templates"
+          cd "$RUNNER_TEMP/isomo-db"
+          supabase start
+      - name: Apply migrations and verify privacy in local Supabase
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! command -v psql; then sudo apt-get update && sudo apt-get install -y postgresql-client; fi
+          export PGHOST=127.0.0.1 PGPORT=54322 PGUSER=postgres PGPASSWORD=postgres PGDATABASE=postgres
+          psql -v ON_ERROR_STOP=1 -f tests/fixtures/privacy-before-migration.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261218220000_isomo_access_review.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261219103000_legal_privacy.sql
+          psql -v ON_ERROR_STOP=1 -f tests/fixtures/privacy-after-migration.sql
+      - name: Stop disposable database
+        if: always()
+        working-directory: ${{ runner.temp }}/isomo-db
+        run: supabase stop --no-backup
