@@ -34,7 +34,7 @@ export default function SATVocabTrainer({ userId, onBack }: { userId: string; on
   const [feedback, setFeedback] = useState<{ status: 'passed' | 'delayed' | 'failed'; elapsed: number; selected: string | null } | null>(null);
   const [importText, setImportText] = useState('');
   const [importMessage, setImportMessage] = useState('');
-  const [view, setView] = useState<'dashboard' | 'dictionary'>('dashboard');
+  const [view, setView] = useState<'dashboard' | 'dictionary' | 'flashcards'>('dashboard');
   const [dictionaryQuery, setDictionaryQuery] = useState('');
   const [dictionaryLetter, setDictionaryLetter] = useState('*');
   const startedAt = useRef(0);

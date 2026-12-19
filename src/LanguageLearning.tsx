@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { api } from './lib';
-import { Award, BookOpen, Check, CheckCircle2, ChevronRight, Download, Flame, Languages, RotateCcw, Volume2, PenLine, MessageCircle, AlertCircle } from 'lucide-react';
+import { Award, BookOpen, CheckCircle2, ChevronRight, Download, Flame, Languages, RotateCcw, Volume2, PenLine, MessageCircle, AlertCircle } from 'lucide-react';
 import './LanguageLearning.css';
 
 type Lang = 'rw' | 'sw' | 'fr' | 'es' | 'zh-Hans';
@@ -127,7 +127,7 @@ function makeLevels(index:any,language:any,code:Lang):Level[]{
  const translations=new Map<string,{translation:string;romanization:string;machine:boolean}>();
  for(const row of language.rows||[])if(row[0]&&row[1])translations.set(row[0],{translation:String(row[1]),romanization:String(row[2]||''),machine:Boolean(row[3])});
  const rank=new Map(categoryOrder.map((v,i)=>[v,i]));
- const entries:Entry[]=(index.rows||[]).map((row:any):Entry|null=>{const t=translations.get(row[0]);return t?{slug:String(row[0]),english:String(row[1]),pos:String(row[2]||''),category:String(row[3]||'grammar'),...t}:null;}).filter((x:Entry|null):x is Entry=>Boolean(x)&&(code!=='zh-Hans'||Boolean(x.romanization.trim())));
+ const entries:Entry[]=(index.rows||[]).map((row:any):Entry|null=>{const t=translations.get(row[0]);return t?{slug:String(row[0]),english:String(row[1]),pos:String(row[2]||''),category:String(row[3]||'grammar'),...t}:null;}).filter((x:Entry|null):x is Entry=>x!==null&&(code!=='zh-Hans'||Boolean(x.romanization.trim())));
  entries.sort((a:Entry,b:Entry)=>(rank.get(a.category)??999)-(rank.get(b.category)??999));
  const seenTranslations=new Set<string>();
  const uniqueEntries=entries.filter(entry=>{const key=entry.translation.trim().toLocaleLowerCase();if(!key||seenTranslations.has(key))return false;seenTranslations.add(key);return true;});
@@ -218,7 +218,6 @@ export default function LanguageLearning({userId}:{userId:string}){
  const answer=(choice:string)=>{if(selected||!current)return;setSelected(choice);const right=choice===shown(current,language);setFeedback(right?'correct':'wrong');if(right)setCorrectCount(v=>v+1);};
  const next=()=>{if(!level)return;if(question<19){setQuestion(v=>v+1);setSelected(null);setFeedback(null);return;}const total=correctCount+(feedback==='correct'?0:0);const score=Math.round((total/20)*100);const key=levelKey(level.number);setAttempts(prev=>({...prev,[key]:[...(prev[key]||[]),{score,correct:total,total:20,date:new Date().toISOString()}]}));setFinished(true);};
  const leave=()=>{setActiveLevel(null);setFinished(false);setSelected(null);setFeedback(null);};
- const latest=(n:number)=>{const a=attempts[levelKey(n)]||[];return a[a.length-1];};
  const best=(n:number)=>Math.max(0,...(attempts[levelKey(n)]||[]).map(x=>x.score));
  const downloadLevel=(n:number)=>{const l=levels[n-1];if(!l)return;const rows=language==='zh-Hans'?[['English','Pinyin'],...l.words.map(w=>[w.english,w.romanization])]:[['English',lang.name],...l.words.map(w=>[w.english,w.translation])];const csv=rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n');const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='ISOMO-'+language+'-level-'+n+'-vocabulary.csv';a.click();URL.revokeObjectURL(url);};
  const grammar=sentenceLessons[language];

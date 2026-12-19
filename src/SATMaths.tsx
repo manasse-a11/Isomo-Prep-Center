@@ -24,14 +24,8 @@ const skills:Skill[] = [
  {id:'triangles',domain:'Geometry & Trigonometry',title:'Similar triangles and special right triangles',level:'Intermediate',lesson:['Similar triangles have equal corresponding angles and proportional corresponding side lengths. Set up ratios in matching order and keep the same orientation.','The 45°–45°–90° triangle has side ratio 1:1:√2. The 30°–60°–90° triangle has side ratio 1:√3:2. These relationships can replace repeated use of trigonometric calculations.'],example:'A 6-foot object casts a 4-foot shadow. At the same time, a tree casts a 14-foot shadow. Similar triangles give tree height / 14 = 6 / 4, so the tree is 21 feet tall.',question:{prompt:'A 30°–60°–90° triangle has a shorter leg of 7. What is the length of its hypotenuse?',choices:['7','7√2','7√3','14'],answer:3,explanation:'In a 30°–60°–90° triangle, the hypotenuse is twice the shorter leg: 2 × 7 = 14.'},video:'https://www.youtube.com/results?search_query=Khan+Academy+similar+triangles+special+right+triangles'}
 
 ];
-type FocusTrack = { id:string; name:string; style:string; videoId:string; description:string };
-const focusTracks:FocusTrack[] = [
- {id:'lofi',name:'Soft Lo-fi Study Beats',style:'Lo-fi · mellow beats',videoId:'pe0UjxjNfLY',description:'Gentle instrumental beats for steady study.'},
- {id:'handpan',name:'Handpan & Flute',style:'Handpan · ambient',videoId:'p4mYhEGC7Z4',description:'Slow handpan and flute textures.'},
- {id:'piano',name:'Felt Piano & Cello',style:'Piano · strings',videoId:'65J3eJH_yMY',description:'Quiet, lyric-free piano and cello.'},
- {id:'ambient',name:'Rainy Deep Focus',style:'Ambient · rain',videoId:'xJmw-kzd9uo',description:'Soft rain ambience for calm reading.'},
- {id:'chill',name:'Chill Instrumental',style:'Lo-fi · instrumental',videoId:'PSvcVB8uV0g',description:'Slow instrumental background music.'},
-];
+
+
 export default function SATMaths({userId,onBack}:{userId:string;onBack:()=>void}) {
  const storagePrefix='isomo_sat_maths_'+userId+'_';
  const [active,setActive]=useState<string|null>(null);
@@ -39,7 +33,7 @@ export default function SATMaths({userId,onBack}:{userId:string;onBack:()=>void}
  const [answers,setAnswers]=useState<Record<string,number>>(()=>{try{return JSON.parse(localStorage.getItem(storagePrefix+'answers')||'{}');}catch{return {};}});
  const [submitted,setSubmitted]=useState<Record<string,boolean>>(()=>{try{return JSON.parse(localStorage.getItem(storagePrefix+'submitted')||'{}');}catch{return {};}});
  const [cloudReady,setCloudReady]=useState(false);
- const [syncStatus,setSyncStatus]=useState<'syncing'|'saved'|'offline'>('syncing');
+ const [,setSyncStatus]=useState<'syncing'|'saved'|'offline'>('syncing');
  const syncQueue=useRef<Promise<void>>(Promise.resolve());
  useEffect(()=>{
   let live=true;

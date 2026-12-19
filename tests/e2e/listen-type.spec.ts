@@ -121,8 +121,9 @@ test('approved learner completes dictation with real audio and reviews saved pra
   expect(await audio?.evaluate((element: HTMLAudioElement) => element.paused)).toBe(true);
   expect(microphoneRequests).toBe(0);
 
-  await page.getByRole('button', { name: 'Open all sections' }).click();
-  await page.locator('.mobile-full-menu .nav-item').filter({ hasText: 'My dashboard' }).click();
+  const menuTrigger = page.getByRole('button', { name: 'Open all sections' });
+  if (await menuTrigger.isVisible()) { await menuTrigger.click(); await page.locator('.mobile-full-menu .nav-item').filter({ hasText: 'My dashboard' }).click(); }
+  else await page.locator('.sidebar .nav-item').filter({ hasText: 'My dashboard' }).click();
   await expect(page.getByRole('heading', { name: 'Listen and Type practice history' })).toBeVisible();
   await expect(page.getByText('A2 · 100% accuracy', { exact: true })).toBeVisible();
 });

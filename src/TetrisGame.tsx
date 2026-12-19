@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
-import { ArrowLeft, Pause, Play, RotateCw, RotateCcw, Check, Undo2, Volume2, VolumeX, Sparkles, Trophy, HelpCircle, X, Palette } from 'lucide-react';
+import { ArrowLeft, Pause, Play, RotateCw, RotateCcw, Undo2, Volume2, VolumeX, Sparkles, HelpCircle, X, Palette } from 'lucide-react';
 
 type Cell = string | null;
 type Shape = number[][];
@@ -51,7 +51,7 @@ export default function TetrisGame({userId,onBack,onStudySkill}:{userId:string;o
   const feedback=useCallback((kind:'place'|'clear'|'error'='place')=>{
     if(typeof navigator!=='undefined'&&'vibrate'in navigator)navigator.vibrate(kind==='clear'?[25,35,55]:kind==='place'?12:30);
     if(!sound)return;
-    try{const AC=window.AudioContext||(window as any).webkitAudioContext;if(!AC)return;const ctx=audioRef.current??new AC();audioRef.current=ctx;const osc=ctx.createOscillator(),gain=ctx.createGain();osc.type='sine';osc.frequency.value=kind==='clear'?kind==='place'?740:520:kind==='place'?520:150;gain.gain.setValueAtTime(.0001,ctx.currentTime);gain.gain.exponentialRampToValueAtTime(kind==='clear'?.075:.045,ctx.currentTime+.012);gain.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+(kind==='clear'?.28:.12));osc.connect(gain);gain.connect(ctx.destination);osc.start();osc.stop(ctx.currentTime+(kind==='clear'?.3:.14));}catch{}
+    try{const AC=window.AudioContext||(window as any).webkitAudioContext;if(!AC)return;const ctx=audioRef.current??new AC();audioRef.current=ctx;const osc=ctx.createOscillator(),gain=ctx.createGain();osc.type='sine';osc.frequency.value=kind==='clear'?740:kind==='place'?520:150;gain.gain.setValueAtTime(.0001,ctx.currentTime);gain.gain.exponentialRampToValueAtTime(kind==='clear'?.075:.045,ctx.currentTime+.012);gain.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+(kind==='clear'?.28:.12));osc.connect(gain);gain.connect(ctx.destination);osc.start();osc.stop(ctx.currentTime+(kind==='clear'?.3:.14));}catch{}
   },[sound]);
   const updateBest=useCallback((n:number)=>setBest(old=>{const v=Math.max(old,n);localStorage.setItem('isomo_tetris_best_'+userId,String(v));return v;}),[userId]);
   const canPlaceAny=(b:Cell[][],list:Piece[])=>list.some(p=>p.shape.some((row,y)=>row.some((v,x)=>v&&Array.from({length:SIZE},(_,r)=>r).some(r=>Array.from({length:SIZE},(_,c)=>c).some(c=>fits(b,p.shape,c-x,r-y))))));
@@ -67,7 +67,7 @@ export default function TetrisGame({userId,onBack,onStudySkill}:{userId:string;o
     const cleared=new Set<string>();
     fullRows.forEach(r=>Array.from({length:SIZE},(_,c)=>cleared.add(r+','+c)));
     fullCols.forEach(c=>Array.from({length:SIZE},(_,r)=>cleared.add(r+','+c)));
-    const lines=fullRows.length+fullCols.length, cellsCleared=cleared.size;
+    const lines=fullRows.length+fullCols.length;
     const nextCombo=lines?combo+1:0, gained=p.shape.flat().filter(Boolean).length*5+(lines?lines*100+Math.max(0,lines-1)*50+(combo?combo*40:0):0);
     const nextScore=score+gained,nextPlaced=placed+1;
     const remaining=pieces.filter((_,i)=>i!==index);

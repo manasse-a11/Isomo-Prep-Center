@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from './lib';
-import { ArrowLeft, BookOpen, Calculator, Clock3, Trophy, Target, Zap, RotateCcw, CheckCircle2, XCircle, Lightbulb, BarChart3 } from 'lucide-react';
+import { ArrowLeft, BookOpen, Calculator, Clock3, Trophy, Target, Zap, RotateCcw, CheckCircle2, XCircle, BarChart3 } from 'lucide-react';
 
 type Section='Reading & Writing'|'Math';
 type Question={id:string;section:Section;domain:string;skill:string;difficulty:'Easy'|'Medium'|'Hard';prompt:string;passage?:string;choices:string[];answer:number;explanation:string};
@@ -76,9 +76,9 @@ export default function SATQuest({onBack,userId,skillFocus}:{onBack:()=>void;use
  const stats=statsState.key===storageKey?statsState.value:loadStats(storageKey);
  const setStats=(update:Stats|((old:Stats)=>Stats))=>setStatsState(current=>{const old=current.key===storageKey?current.value:loadStats(storageKey);const next=typeof update==='function'?update(old):update;return {key:storageKey,value:{...next,updatedAt:Date.now()}}});
  const current=questions[index];
- const score=answers.reduce((n,a,i)=>n+(a===questions[i]?.answer?1:0),0);
+ const score=answers.reduce<number>((n,a,i)=>n+(a===questions[i]?.answer?1:0),0);
  const sectionStats=(s:Section)=>{const qs=questions.filter(q=>q.section===s);const right=qs.filter(q=>answers[questions.indexOf(q)]===q.answer).length;return {right,total:qs.length,pct:qs.length?Math.round(right/qs.length*100):0};};
- const finish=useCallback((finalAnswers:(number|null)[]=answers)=>{if(recorded.current)return;recorded.current=true;const total=finalAnswers.length,right=finalAnswers.reduce((n,a,i)=>n+(a===questions[i]?.answer?1:0),0);const rw=questions.map((q,i)=>({q,a:finalAnswers[i]})).filter(x=>x.q.section==='Reading & Writing');const math=questions.map((q,i)=>({q,a:finalAnswers[i]})).filter(x=>x.q.section==='Math');const rwRight=rw.filter(x=>x.a===x.q.answer).length;const mathRight=math.filter(x=>x.a===x.q.answer).length;const sections=new Set(questions.map(q=>q.section));const attempt:Attempt={date:Date.now(),score:right,total,section:sections.size>1?'Both':questions[0]?.section||'Both',rwRight,rwTotal:rw.length,mathRight,mathTotal:math.length};setStats(old=>{const domains={...old.domains};questions.forEach((q,i)=>{const d=domains[q.domain]||{right:0,total:0};d.total++;if(finalAnswers[i]===q.answer)d.right++;domains[q.domain]=d;});return {...old,attempts:old.attempts+1,correct:old.correct+right,best:Math.max(old.best,Math.round(right/Math.max(1,total)*100)),domains,history:[attempt,...(old.history||[])].slice(0,10)};});setScreen('result');},[answers,questions,storageKey]);
+ const finish=useCallback((finalAnswers:(number|null)[]=answers)=>{if(recorded.current)return;recorded.current=true;const total=finalAnswers.length,right=finalAnswers.reduce<number>((n,a,i)=>n+(a===questions[i]?.answer?1:0),0);const rw=questions.map((q,i)=>({q,a:finalAnswers[i]})).filter(x=>x.q.section==='Reading & Writing');const math=questions.map((q,i)=>({q,a:finalAnswers[i]})).filter(x=>x.q.section==='Math');const rwRight=rw.filter(x=>x.a===x.q.answer).length;const mathRight=math.filter(x=>x.a===x.q.answer).length;const sections=new Set(questions.map(q=>q.section));const attempt:Attempt={date:Date.now(),score:right,total,section:sections.size>1?'Both':questions[0]?.section||'Both',rwRight,rwTotal:rw.length,mathRight,mathTotal:math.length};setStats(old=>{const domains={...old.domains};questions.forEach((q,i)=>{const d=domains[q.domain]||{right:0,total:0};d.total++;if(finalAnswers[i]===q.answer)d.right++;domains[q.domain]=d;});return {...old,attempts:old.attempts+1,correct:old.correct+right,best:Math.max(old.best,Math.round(right/Math.max(1,total)*100)),domains,history:[attempt,...(old.history||[])].slice(0,10)};});setScreen('result');},[answers,questions,storageKey]);
  useEffect(()=>{if(statsState.key===storageKey)localStorage.setItem(storageKey,JSON.stringify(statsState.value));},[statsState,storageKey]);
  useEffect(()=>{
   let live=true;setCloudReady(false);
@@ -104,6 +104,7 @@ export default function SATQuest({onBack,userId,skillFocus}:{onBack:()=>void;use
   syncQueue.current=syncQueue.current.catch(()=>{}).then(async()=>{
    const {data}=await api.get('/api/progress');const progress={...(data?.progress||{})};
    const all={...(progress.satQuest||{}),[userId]:snapshot};
+   if(!live) return;
    await api.post('/api/progress',{progress:{...progress,satQuest:all}});
   }).catch(()=>{});
   return()=>{live=false;};

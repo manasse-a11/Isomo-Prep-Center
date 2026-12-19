@@ -118,8 +118,9 @@ test('learner resumes a conversation, submits a spoken summary and sees the resu
   await page.getByRole('button', { name: 'Load saved recording' }).click();
   await expect(page.getByLabel('Play your saved summary')).toBeVisible();
 
-  await page.getByRole('button', { name: 'Open all sections' }).click();
-  await page.locator('.mobile-full-menu .nav-item').filter({ hasText: 'My dashboard' }).click();
+  const menuTrigger = page.getByRole('button', { name: 'Open all sections' });
+  if (await menuTrigger.isVisible()) { await menuTrigger.click(); await page.locator('.mobile-full-menu .nav-item').filter({ hasText: 'My dashboard' }).click(); }
+  else await page.locator('.sidebar .nav-item').filter({ hasText: 'My dashboard' }).click();
   await expect(page.getByRole('heading', { name: 'Interactive Listening practice history' })).toBeVisible();
   await expect(page.getByText(/3\/3 parts · Complete · Comprehension 100% · Summary pending assessment/)).toBeVisible();
 

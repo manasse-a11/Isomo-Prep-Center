@@ -1,5 +1,5 @@
 import {useState} from 'react';
-import {ArrowLeft,BookOpen,Calculator,Clock,ExternalLink,PlayCircle,Target} from 'lucide-react';
+import {ArrowLeft,BookOpen,Calculator,Clock,PlayCircle,Target} from 'lucide-react';
 import SATQuest from './SATQuest';
 import './SATVideoLibrary.css';
 type Skill={name:string;desc:string;ids:string[];lesson:string[]};

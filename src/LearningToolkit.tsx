@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Activity, BookOpen, Brain, CalendarCheck, CheckCircle2, Download, Languages, MonitorDown, RotateCcw, Settings2, Target, Volume2 } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { CalendarCheck, Download, MonitorDown, Target } from 'lucide-react';
 import { api } from './lib';
 
 type Props = { user:any; progress:Record<string,number>; history:any[]; onPractice:(skill?:string)=>void };

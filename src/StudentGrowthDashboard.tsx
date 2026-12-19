@@ -2,7 +2,7 @@ import {useEffect,useMemo,useState} from 'react';
 import {api} from './lib';
 import type { ListenTypeAttempt } from './ListenTypePractice';
 import { ListeningResultLine, type ListeningReport } from './InteractiveListeningPractice';
-import {Activity,Award,Bell,BookOpen,CalendarCheck,Compass,Flame,Plus,Sprout,Target,Trophy,Trash2} from 'lucide-react';
+import {Activity,Bell,BookOpen,Compass,Flame,Plus,Sprout,Target,Trophy,Trash2} from 'lucide-react';
 const skills=[['read-select','Read and Select','Reading'],['fill-blanks','Fill in the Blanks','Reading'],['read-complete','Read and Complete','Reading'],['interactive-reading','Interactive Reading','Reading'],['listen-type','Listen and Type','Listening'],['interactive-listening','Interactive Listening','Listening'],['write-photo','Write About the Photo','Writing'],['interactive-writing','Interactive Writing','Writing'],['speak-photo','Speak About the Photo','Speaking'],['read-speak','Read, Then Speak','Speaking'],['interactive-speaking','Interactive Speaking','Speaking'],['writing-sample','Writing Sample','Writing'],['speaking-sample','Speaking Sample','Speaking']] as const;
 const day=()=>new Date().toLocaleDateString('en-CA');
 const read=(k:string,d:any)=>{try{return JSON.parse(localStorage.getItem(k)||'null')??d}catch{return d}};

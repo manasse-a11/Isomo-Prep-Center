@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ArrowLeft, ArrowRight, ExternalLink, Image as ImageIcon } from 'lucide-react';
 
 type OfficialPhoto = {

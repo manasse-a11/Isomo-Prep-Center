@@ -1,9 +1,8 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
-import { ArrowLeft, RotateCcw, Volume2, VolumeX, Pause, Play, HelpCircle, X, Sparkles, Trophy } from 'lucide-react';
+import { ArrowLeft, RotateCcw, Volume2, VolumeX, Pause, Play, HelpCircle, X } from 'lucide-react';
 
 type Tile={id:number;kind:number;special?:'row'|'column'|'bomb'};
 const ICONS=['🍓','🍋','🍇','🍊','🍏','🫐'];
-const COLORS=['#ff7193','#ffd34e','#b28aff','#ff9b55','#8edb70','#72c8ff'];
 const N=8, TARGETS=[900,1500,2200,3000,4000,5200];
 const makeTile=(id:number):Tile=>({id,kind:Math.floor(Math.random()*ICONS.length)});
 const findMatches=(b:Tile[][])=>{

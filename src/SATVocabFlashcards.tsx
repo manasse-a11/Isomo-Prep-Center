@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, RotateCcw, Shuffle, Layers3, Check, Clock3 } from 'lucide-react';
+import { ArrowLeft, RotateCcw, Layers3, Check } from 'lucide-react';
 
 type Card={word:string;pos:string;meaning:string;example:string;clue:string};
 type Review={interval:number;ease:number;due:number;reviews:number;lapses:number;last:'again'|'hard'|'good'|'easy'|null};

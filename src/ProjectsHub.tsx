@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { api } from './lib';
 import {
-  ArrowLeft, ArrowRight, CalendarDays, CheckCircle2, Circle, ClipboardList,
+  ArrowLeft, ArrowRight, CheckCircle2, Circle, ClipboardList,
   FolderKanban, Plus, Users, X, MessageSquare, UserPlus, BookOpen, Search,
-  FlaskConical, Target, Sparkles, Clock3, TrendingUp, LayoutGrid, Filter, Brain, Globe2, ChartNoAxesCombined, Wrench, Laptop, Sprout, Lightbulb, Palette, Heart, Wheat
+  FlaskConical, Target, Sparkles, TrendingUp, LayoutGrid, Filter, Brain, Globe2, ChartNoAxesCombined, Wrench, Laptop, Sprout, Lightbulb, Palette, Heart, Wheat
 } from 'lucide-react';
 import './ProjectsHub.css';
 

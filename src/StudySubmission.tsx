@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Clock3, ImagePlus, Send, CheckCircle2 } from 'lucide-react';
+import { Clock3, ImagePlus, Send } from 'lucide-react';
 import { api, supabase } from './lib';
 
 type Props = { user:any; cohort:string; resourceTitle:string; resourceUrl:string; onSubmitted?:()=>void };
