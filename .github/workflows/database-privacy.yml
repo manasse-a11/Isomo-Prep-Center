@@ -42,7 +42,7 @@ jobs:
           shadow_port = $((base+3))
           [studio]
           port = $((base+4))
-          [inbucket]
+          [local_smtp]
           port = $((base+5))
           [analytics]
           enabled = false

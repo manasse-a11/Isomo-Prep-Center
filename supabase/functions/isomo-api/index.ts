@@ -801,7 +801,7 @@ Deno.serve(async (req: Request) => {
       const target = isAdmin ? String(body.cohort || "") : ownCohort;
       if (!cohorts.includes(target) || (!isAdmin && body.cohort && body.cohort !== ownCohort) || !await hasCohort(user.id,target)) return fail("Your cohort chat is not available for this account.",403);
       const message = String(body.message || "").trim();
-      if (!message || message.length > 2000) return fail("Write a message of 1-2000 characters.");
+      if (!message || message.length > 2000) return fail("Write a message of 1–2000 characters.");
       const { data, error } = await adminDb.from("isomo_chat_messages").insert({cohort:target,user_id:user.id,sender_name:String(user.user_metadata?.full_name || user.user_metadata?.name || user.email || "Scholar").slice(0,120),message}).select("id,cohort,user_id,sender_name,message,created_at").single();
       if (error) throw error;
       return json({message:data});

@@ -1840,7 +1840,7 @@ body, .shell { background: var(--surface); color: var(--ink); }
 .auth-form .btn { margin-top:8px; }
 
 
-/* ISOMO Academy visual identity refresh - aligned to the public Academy site */
+/* ISOMO Academy visual identity refresh — aligned to the public Academy site */
 :root {
   font-family: 'Open Sans', sans-serif;
   color: var(--isomo-ink);
@@ -2296,7 +2296,7 @@ h1,h2,h3,h4,h5,h6,
 .isomo-focus-panel{position:absolute;right:0;bottom:66px}
 
 
-/* ISOMO learning interface - editorial, calm and deliberately non-generic */
+/* ISOMO learning interface — editorial, calm and deliberately non-generic */
 :root {
   font-family: 'Source Sans 3', sans-serif;
   color: var(--isomo-ink);
@@ -2945,7 +2945,7 @@ a svg,
 }
 
 
-/* Homepage editorial layout - deliberately avoids duplicating navigation destinations. */
+/* Homepage editorial layout — deliberately avoids duplicating navigation destinations. */
 .isomo-home-page .hero{min-height:340px!important;margin-bottom:34px!important}
 .home-story{position:relative;margin:0 0 36px;padding:38px 40px 30px;border:1px solid var(--line);border-radius:22px;background:linear-gradient(135deg,var(--surface) 0%,var(--raised) 100%);overflow:hidden}
 .home-story:after{content:"";position:absolute;right:-95px;top:-115px;width:300px;height:300px;border:1px solid var(--line);border-radius:50%;box-shadow:0 0 0 32px var(--shadow),0 0 0 66px var(--shadow);pointer-events:none}

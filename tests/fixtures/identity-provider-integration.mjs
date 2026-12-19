@@ -22,6 +22,7 @@ function totp(secret){
  const digest=createHmac('sha1',Buffer.from(bytes)).update(counter).digest();const o=digest[digest.length-1]&15;
  return String((digest.readUInt32BE(o)&0x7fffffff)%1000000).padStart(6,'0');
 }
+await post('/auth/v1/signup',{email:'uninvited-provider@example.test',password},anon,anon,false);
 const invitation=await generate('invite');const invited=await verify(invitation,'invite');const uid=invited.user.id;
 assert(invited.user.email_confirmed_at);await verify(invitation,'invite',false);
 assert.equal(await rpc('isomo_active_session',{},anon,invited.access_token),false,'Invite session must not grant app access');

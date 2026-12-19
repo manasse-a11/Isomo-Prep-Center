@@ -79,7 +79,7 @@ if (!rootElement) {
       <StrictMode>
         <AppCrashBoundary>
           <>
-            <Suspense fallback={<main className="app-loading" role="status">Loading ISOMO learning workspace.</main>}><App /></Suspense>
+            <Suspense fallback={<main className="app-loading" role="status">Loading ISOMO learning workspace…</main>}><App /></Suspense>
             <PWAInstall />
           </>
         </AppCrashBoundary>

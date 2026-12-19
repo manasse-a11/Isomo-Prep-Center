@@ -1,6 +1,6 @@
 # ISOMO Prep Center Privacy Policy
 
-Version 2026-12-19.1 - Draft for qualified legal and data-protection review. Effective date: [to be confirmed].
+Version 2026-12-19.1 — Draft for qualified legal and data-protection review. Effective date: [to be confirmed].
 
 ## 1. Who is responsible
 ISOMO Prep Center provides educational preparation. The proposed data controller is [verified legal organization name], with contact [verified privacy contact] and [verified address]. These details and any processor agreements must be confirmed before publication.
@@ -57,4 +57,4 @@ We will identify the version and effective date of this notice. Material updates
 Privacy and data-rights contact: [verified privacy contact]. Data protection officer or responsible person: [verified details, if applicable]. Use the established program contact for support until publication details are confirmed. Individuals may also contact the appropriate supervisory authority, including Rwanda's Data Protection and Privacy Office at https://dpo.gov.rw/ where applicable.
 
 ## 19. Publication review
-This is a proposed notice, not a verified compliance statement. Before publication, confirm the operator, data inventory, lawful bases, children's safeguards, retention schedule, processor contracts, cross-border transfers, incident reporting, and statutory obligations under Rwanda's Law No. 058/2021 relating to the protection of personal data and privacy and any other applicable laws. Obtain qualified legal and data-protection review.
+This is a proposed notice, not a verified compliance statement. Before publication, confirm the operator, data inventory, lawful bases, children’s safeguards, retention schedule, processor contracts, cross-border transfers, incident reporting, and statutory obligations under Rwanda's Law No. 058/2021 relating to the protection of personal data and privacy and any other applicable laws. Obtain qualified legal and data-protection review.

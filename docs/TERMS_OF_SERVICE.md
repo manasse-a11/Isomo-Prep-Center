@@ -1,6 +1,6 @@
 # ISOMO Prep Center Terms of Service
 
-Version 2026-12-19.1 - Draft for qualified legal review. Effective date: [to be confirmed].
+Version 2026-12-19.1 — Draft for qualified legal review. Effective date: [to be confirmed].
 
 ## 1. Introduction and acceptance
 ISOMO Prep Center is a free educational preparation and learning platform. These terms explain the conditions for using its public resources and registered learning services. Read these terms and the separate Privacy Policy before requesting an account. Continued access after a material update may require renewed acceptance.
