@@ -193,3 +193,144 @@
 .theme-check { position: absolute; top: 5px; right: 5px; color: var(--app-teal); }
 .entry-appearance { margin: 0 0 24px auto; max-width: 260px; }
 .theme-save-message { color: var(--app-gold); font-size: 12px; line-height: 1.4; }
+
+
+/* ISOMO Prep Center — unified navigation, touch targets and interaction polish. */
+@media (min-width: 781px) {
+  .sidebar {
+    inset: 16px auto 16px 16px;
+    width: 236px;
+    height: auto;
+    padding: 22px 14px;
+    border: 1px solid color-mix(in srgb, var(--line) 82%, transparent);
+    border-radius: 22px;
+    background: color-mix(in srgb, var(--surface) 88%, transparent);
+    -webkit-backdrop-filter: blur(18px) saturate(1.15);
+    backdrop-filter: blur(18px) saturate(1.15);
+    box-shadow: 0 16px 44px var(--shadow);
+    overflow: hidden;
+  }
+  .sidebar .side-navigation {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+  .main { margin-left: 268px; }
+  .topbar {
+    background: color-mix(in srgb, var(--surface) 88%, transparent);
+    -webkit-backdrop-filter: blur(16px);
+    backdrop-filter: blur(16px);
+  }
+}
+.sidebar .brand { padding: 0 8px 25px; }
+.sidebar .isomo-logo { max-width: 100%; height: auto; }
+.sidebar .nav-item {
+  min-height: 48px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid transparent;
+  transition: transform .18s cubic-bezier(.2,.8,.2,1), background-color .18s ease,
+    border-color .18s ease, box-shadow .18s ease, color .18s ease;
+}
+.sidebar .nav-item:hover {
+  transform: translateX(3px);
+  border-color: var(--line);
+  box-shadow: 0 5px 16px var(--shadow);
+}
+.sidebar .nav-item:active { transform: translateX(1px) scale(.98); }
+.sidebar .nav-item.selected {
+  border-color: color-mix(in srgb, var(--app-teal) 35%, transparent);
+  box-shadow: inset 3px 0 var(--app-teal), 0 5px 18px var(--shadow);
+}
+.mobile-full-menu .nav-item {
+  min-height: 48px;
+  width: 100%;
+  transition: transform .18s ease, background-color .18s ease, box-shadow .18s ease;
+}
+.mobile-full-menu .nav-item:active { transform: scale(.98); }
+
+:where(button, .btn, input, select, textarea, [role="button"]) {
+  scroll-margin-block: 12px;
+}
+:where(button, .btn, input, select, textarea) { min-height: 48px; }
+:where(input[type="checkbox"], input[type="radio"], input[type="range"]) { min-height: 0; }
+:where(button, .btn, a, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--focus) 17%, transparent);
+}
+:where(button, .btn, a) { -webkit-tap-highlight-color: transparent; }
+:where(button, .btn) { transition: transform .18s ease, background-color .18s ease, border-color .18s ease, box-shadow .18s ease, color .18s ease; }
+:where(button:not(:disabled), .btn:not(:disabled)):active { transform: scale(.96); }
+:where(button:disabled, .btn:disabled, [aria-disabled="true"]) {
+  opacity: .58;
+  cursor: not-allowed;
+  box-shadow: none;
+  transform: none;
+}
+:where(.btn.primary, .submit-btn, .primary-button, button.primary) {
+  min-height: 48px;
+  font-weight: 750;
+  box-shadow: 0 5px 14px color-mix(in srgb, var(--shadow) 75%, transparent);
+}
+:where(.btn.primary, .submit-btn, .primary-button, button.primary):hover:not(:disabled) {
+  filter: brightness(1.06);
+  box-shadow: 0 8px 20px var(--shadow);
+  transform: translateY(-1px);
+}
+:where(.btn.outline, .btn.secondary, .btn.ghost, button.secondary, button.ghost) {
+  background: transparent;
+  border: 1px solid var(--line);
+  color: var(--ink);
+}
+:where(.btn.outline, .btn.secondary, .btn.ghost, button.secondary, button.ghost):hover:not(:disabled) {
+  background: var(--soft);
+  border-color: var(--outline);
+}
+:where(button[aria-busy="true"], button.is-loading, .btn[aria-busy="true"], .btn.is-loading) {
+  pointer-events: none;
+  opacity: .82;
+  cursor: progress;
+}
+:where(button[aria-busy="true"], button.is-loading, .btn[aria-busy="true"], .btn.is-loading)::after {
+  content: "";
+  display: inline-block;
+  width: 15px;
+  height: 15px;
+  margin-inline-start: 9px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: isomo-button-spin .7s linear infinite;
+  vertical-align: middle;
+}
+@keyframes isomo-button-spin { to { transform: rotate(360deg); } }
+
+/* Quiet glass treatment: surfaces remain readable in all three themes. */
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :is(.panel, .practice-card, .result-card, .lesson-pathway, .entry-card,
+      .teacher-section-nav, .mobile-full-menu, .settings-panel, .modal-card) {
+    background: color-mix(in srgb, var(--surface) 94%, transparent);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    border-color: color-mix(in srgb, var(--line) 88%, transparent);
+  }
+}
+:is(.panel, .practice-card, .result-card, .lesson-pathway, .entry-card) {
+  box-shadow: 0 8px 26px var(--shadow);
+}
+@media (max-width: 780px) {
+  .topbar {
+    background: color-mix(in srgb, var(--surface) 94%, transparent);
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+  }
+  .mobile-menu-trigger { min-height: 48px; padding-inline: 13px; border-radius: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sidebar .nav-item, .mobile-full-menu .nav-item, :where(button, .btn) {
+    transition: none !important;
+    animation: none !important;
+  }
+}
