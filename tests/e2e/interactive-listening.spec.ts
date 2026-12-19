@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { fixtureSession } from './fixture-session';
 import { scenarios } from '../../supabase/functions/isomo-api/interactiveListeningBank.mjs';
 import { handleInteractiveListening, listeningReport } from '../../supabase/functions/isomo-api/interactiveListening.mjs';
 import { createInteractiveListeningDb } from '../fixtures/interactiveListeningDb.mjs';
@@ -16,12 +17,7 @@ test('learner resumes a conversation, submits a spoken summary and sees the resu
   const teacher = { ...student, id: 'b0ffaf52-759a-45e2-b915-1d10345052cb', email: 'teacher@example.test', user_metadata: { full_name: 'Listening Teacher' } };
   const scenario = scenarios.find(item => item.id === 'equipment-loan')!;
   let role: 'student' | 'teacher' = 'student';
-  await page.addInitScript(({ student, teacher }) => {
-    const active = localStorage.getItem('e2e-teacher') ? teacher : student;
-    const session = { access_token: 'test-token', refresh_token: 'test-refresh', token_type: 'bearer',
-      expires_at: Math.floor(Date.now() / 1000) + 3600, expires_in: 3600, user: active };
-    for (const project of ['test-project', 'isomo-e2e']) localStorage.setItem('sb-' + project + '-auth-token', JSON.stringify(session));
-  }, { student, teacher });
+  await page.route('**/api/session', route => route.fulfill({ json: fixtureSession(role === 'student' ? student : teacher) }));
   await page.route('**/auth/v1/user', route => route.fulfill({ json: role === 'student' ? student : teacher }));
   await page.route('**/functions/v1/isomo-api/**', async route => {
     const request = route.request();
@@ -125,7 +121,6 @@ test('learner resumes a conversation, submits a spoken summary and sees the resu
   await expect(page.getByText(/3\/3 parts · Complete · Comprehension 100% · Summary pending assessment/)).toBeVisible();
 
   role = 'teacher';
-  await page.evaluate(() => localStorage.setItem('e2e-teacher','yes'));
   await page.reload({ waitUntil: 'domcontentloaded' });
   const teacherOverview = page.locator('#teacher-overview');
   await teacherOverview.getByRole('combobox').selectOption('Cohort I');

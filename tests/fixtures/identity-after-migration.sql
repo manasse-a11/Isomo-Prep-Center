@@ -21,7 +21,7 @@ insert into auth.users(id,email,email_confirmed_at) values
 select public.isomo_set_secure_password('55555555-5555-4555-8555-555555555555','Fixture password 123');
 select public.isomo_set_secure_password('66666666-6666-4666-8666-666666666666','Fixture password 456');
 select public.isomo_set_secure_password('77777777-7777-4777-8777-777777777777','Fixture password 789');
-do $ begin
+do $$ begin
  if not (select isomo_private.strong_password_hash(password_hash) from isomo_private.identity_credentials where user_id='55555555-5555-4555-8555-555555555555') then raise exception 'Password hash cost failed'; end if;
  update auth.users set encrypted_password=extensions.crypt('Fixture password 123',extensions.gen_salt('bf',10)) where id='55555555-5555-4555-8555-555555555555';
  if exists(select 1 from auth.users where id='55555555-5555-4555-8555-555555555555' and nullif(encrypted_password,'') is not null) then raise exception 'Native password hash persisted'; end if;

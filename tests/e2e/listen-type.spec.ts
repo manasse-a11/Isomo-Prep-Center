@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { fixtureSession } from './fixture-session';
 import { questions } from '../../supabase/functions/isomo-api/listenTypeBank.mjs';
 import { handleListenType } from '../../supabase/functions/isomo-api/listenTypeApi.mjs';
 import { createListenTypeDb } from '../fixtures/listenTypeDb.mjs';
@@ -18,24 +19,13 @@ test('approved learner completes dictation with real audio and reviews saved pra
   let submitRequests = 0;
   let microphoneRequests = 0;
   await page.exposeFunction('recordMediaRequest', () => { microphoneRequests++; });
-  await page.addInitScript(({ user }) => {
+  await page.addInitScript(() => {
     navigator.mediaDevices.getUserMedia = () => {
       void (window as typeof window & { recordMediaRequest: () => void }).recordMediaRequest();
       return Promise.reject(new Error('Unexpected media permission request'));
     };
-    const session = {
-      access_token: 'test-token',
-      refresh_token: 'test-refresh',
-      token_type: 'bearer',
-      expires_at: Math.floor(Date.now() / 1000) + 3_600,
-      expires_in: 3_600,
-      user,
-    };
-    for (const project of ['isomo-e2e', 'test-project']) {
-      localStorage.setItem('sb-' + project + '-auth-token', JSON.stringify(session));
-    }
-  }, { user });
-
+  });
+  await page.route('**/api/session', route => route.fulfill({ json: fixtureSession(user) }));
   await page.route('**/auth/v1/user', route => route.fulfill({ json: user }));
   await page.route('**/functions/v1/isomo-api/**', async route => {
     const request = route.request();
