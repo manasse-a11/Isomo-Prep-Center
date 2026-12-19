@@ -52,7 +52,7 @@ export default function SATCenter({userId,onBack,scores,onSaveScores}:{userId:st
         <label><span>Math</span><input type="number" min="200" max="800" step="1" inputMode="numeric" placeholder="200–800" value={draft.math} onChange={e=>update('math',e.target.value)} onBlur={()=>{if(draft.math!==''&&!valid(draft.math))setMessage('Math must be between 200 and 800.')}}/></label>
       </div>
       <div className="sat-previous-total"><span>Automatic overall SAT score</span><strong>{overall??'—'}<small> / 1600</small></strong><p>{overall!==null?'Reading & Writing + Math':'Enter both section scores to calculate your total.'}</p></div>
-      <div className="sat-previous-save"><button className="btn primary" onClick={save} disabled={saving}><Save size={15}/>{saving?'Saving…':'Save previous scores'}</button>{message&&<span role="status">{message}</span>}</div>
+      <div className="sat-previous-save"><button className="btn primary" onClick={save} disabled={saving} aria-busy={saving}><Save size={15}/>{saving?'Saving…':'Save previous scores'}</button>{message&&<span role="status">{message}</span>}</div>
     </section>
     <div className="sat-center-grid">
       <button className="sat-center-card sat-card-blue" onClick={()=>setSection('quest')}>
