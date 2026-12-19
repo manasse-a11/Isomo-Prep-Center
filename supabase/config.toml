@@ -9,7 +9,8 @@ jwt_expiry = 600
 minimum_password_length = 12
 
 [auth.email]
-enable_signup = false
+# Provider must stay enabled; global [auth].enable_signup=false blocks registration.
+enabled = true
 enable_confirmations = true
 max_frequency = "1m0s"
 otp_length = 6
