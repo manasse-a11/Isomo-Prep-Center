@@ -32,7 +32,9 @@ The existing app has student and teacher workflows, not a separate RCIL reviewer
 
 The existing `backend/` AppDeploy code is legacy; current Vercel and Supabase Edge routes are the deployment target. Do not expose legacy backend routes as an alternative authorization path. Do not deploy any part of the new auth flow before the migration, provider settings, templates and notification configuration are ready.
 
-Local validation: TypeScript, automated Node tests and production build ran successfully. The Supabase CLI/Postgres/Docker executables were unavailable here, so the database fixture, gateway/provider session binding and real mail/MFA flows must still pass in isolated CI/staging before release.
+Validation: local TypeScript, automated Node tests and production build passed. The disposable Supabase GitHub Actions run 50523572759 passed the privacy/identity SQL fixtures and real provider invitation, recovery, session-binding, TOTP and refresh checks. Hosted SMTP, actual notification delivery, staging deployment and coordinated production cutover remain required.
 
 ## Free-plan redesign (release decision)
 Production must remain untouched until the isolated DB fixture and provider end-to-end validation pass. The application gateway uses only existing Supabase Auth and Postgres primitives, not a paid hook. Database rate limits are fixed five-minute windows: 20 login, 10 password setup, 60 session requests per server-derived IP per window; global caps bound aggregate load. Account lockout persists across IPs. A temporary lock is cleared only by expiry or a successful verified recovery. The rollout revokes all prior sessions.
+
+Verification run: https://github.com/manasse-a11/Isomo-Prep-Center/actions/runs/50523572759
