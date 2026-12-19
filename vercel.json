@@ -3,7 +3,8 @@
   "git": {
     "deploymentEnabled": {
       "codex/listen-and-type": false,
-      "codex/interactive-listening": false
+      "codex/interactive-listening": false,
+      "codex/identity-free-plan-verification": false
     }
   }
 }

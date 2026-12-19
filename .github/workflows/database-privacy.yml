@@ -1,12 +1,13 @@
 name: Database privacy verification
 on:
   push:
-    branches: [codex/db-privacy-verification]
+    branches: [codex/db-privacy-verification, codex/identity-free-plan-verification]
   pull_request:
     branches: [main]
     paths:
       - 'supabase/migrations/**'
       - 'tests/fixtures/*privacy*.sql'
+      - 'tests/fixtures/*identity*.sql'
       - 'tests/fixtures/supabase-schema-baseline.sql'
       - '.github/workflows/database-privacy.yml'
 permissions:
@@ -40,6 +41,8 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261218220000_isomo_access_review.sql
           psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261219103000_legal_privacy.sql
           psql -v ON_ERROR_STOP=1 -f tests/fixtures/privacy-after-migration.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261219190000_identity_access_hardening.sql
+          psql -v ON_ERROR_STOP=1 -f tests/fixtures/identity-after-migration.sql
       - name: Stop disposable database
         if: always()
         working-directory: ${{ runner.temp }}/isomo-db
