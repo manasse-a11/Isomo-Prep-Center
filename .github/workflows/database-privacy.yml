@@ -8,6 +8,7 @@ on:
       - 'supabase/migrations/**'
       - 'tests/fixtures/*privacy*.sql'
       - 'tests/fixtures/*identity*.sql'
+      - 'tests/fixtures/identity-provider-integration.mjs'
       - 'tests/fixtures/supabase-schema-baseline.sql'
       - '.github/workflows/database-privacy.yml'
 permissions:
@@ -43,6 +44,17 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f tests/fixtures/privacy-after-migration.sql
           psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261219190000_identity_access_hardening.sql
           psql -v ON_ERROR_STOP=1 -f tests/fixtures/identity-after-migration.sql
+      - name: Verify real provider invitation, recovery and TOTP session binding
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PGHOST=127.0.0.1 PGPORT=54322 PGUSER=postgres PGPASSWORD=postgres PGDATABASE=postgres
+          psql -v ON_ERROR_STOP=1 -c "insert into isomo_private.identity_invites(email,roles) values('identity-provider-admin@example.test',array['admin']);"
+          cd "$RUNNER_TEMP/isomo-db"
+          eval "$(supabase status -o env)"
+          export API_URL ANON_KEY SERVICE_ROLE_KEY
+          cd "$GITHUB_WORKSPACE"
+          node tests/fixtures/identity-provider-integration.mjs
       - name: Stop disposable database
         if: always()
         working-directory: ${{ runner.temp }}/isomo-db

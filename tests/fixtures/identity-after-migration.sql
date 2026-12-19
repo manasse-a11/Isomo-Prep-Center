@@ -46,7 +46,7 @@ insert into auth.sessions(id,user_id,created_at) values
  ('66666666-6666-4666-8666-666666666661','66666666-6666-4666-8666-666666666666',now()),
  ('77777777-7777-4777-8777-777777777771','77777777-7777-4777-8777-777777777777',now());
 -- Simulate provider sessions; only service-side verified tickets may bind them.
-do $ declare t uuid; i uuid; u uuid; email text; pw text; begin
+do $$ declare t uuid; i uuid; u uuid; email text; pw text; begin
   for i,u,email,pw in values
    ('55555555-5555-4555-8555-555555555551'::uuid,'55555555-5555-4555-8555-555555555555'::uuid,'identity-student@example.test','Fixture password 123'),
    ('55555555-5555-4555-8555-555555555552'::uuid,'55555555-5555-4555-8555-555555555555'::uuid,'identity-student@example.test','Fixture password 123'),
@@ -60,7 +60,7 @@ do $ declare t uuid; i uuid; u uuid; email text; pw text; begin
   end loop;
   for k in 1..20 loop if not public.isomo_rate_limit_auth(repeat('a',64),'login') then raise exception 'Unexpected rate limit'; end if; end loop;
   if public.isomo_rate_limit_auth(repeat('a',64),'login') then raise exception 'Rate limit bypass'; end if;
-end $;
+end $$;
 insert into auth.sessions(id,user_id,created_at) values('55555555-5555-4555-8555-555555555559','55555555-5555-4555-8555-555555555555',now());
 insert into public.isomo_published_resources(title,url,published) values('Published','https://example.test/published',true),('Draft','https://example.test/draft',false);
 set local role anon;
@@ -68,7 +68,7 @@ do $$ begin if (select count(*) from public.isomo_published_resources)<>1 then r
 reset role;
 set local role authenticated;
 select set_config('request.jwt.claims','{"sub":"55555555-5555-4555-8555-555555555555","role":"authenticated","session_id":"55555555-5555-4555-8555-555555555559","aal":"aal1","amr":[{"method":"otp"}]}',true);
-do $ begin if public.isomo_active_session() or exists(select 1 from public.isomo_profiles) then raise exception 'Unbound native session accessed records'; end if; end $;
+do $$ begin if public.isomo_active_session() or exists(select 1 from public.isomo_profiles) then raise exception 'Unbound native session accessed records'; end if; end $$;
 select set_config('request.jwt.claims','{"sub":"55555555-5555-4555-8555-555555555555","role":"authenticated","session_id":"55555555-5555-4555-8555-555555555551","aal":"aal1","amr":[{"method":"password"}]}',true);
 do $$ begin
  if (select count(*) from public.isomo_profiles)<>1 then raise exception 'Student RLS cross-account leak or own access denied'; end if;
