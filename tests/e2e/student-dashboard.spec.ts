@@ -19,7 +19,7 @@ async function openDashboard(page:any,mode:'populated'|'empty'|'failure'='popula
  await expect(page.getByRole('heading',{name:/Learn with purpose/i})).toBeVisible();
  const mobile=page.getByRole('button',{name:'Open Progress',exact:true});
  if(await mobile.isVisible()) await mobile.click();
- else await page.getByRole('button',{name:'My dashboard',exact:true}).click();
+ else {await page.getByRole('button',{name:'Open all sections',exact:true}).click();await page.locator('.mobile-full-menu').getByRole('button',{name:'My dashboard',exact:true}).click();}
  await expect(page.getByRole('heading',{name:'My Dashboard',exact:true})).toBeVisible();
 }
 test('student dashboard shows real course verification, revision priority and writing metrics at 360px',async({page},testInfo)=>{
