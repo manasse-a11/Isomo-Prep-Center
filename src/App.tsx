@@ -1273,6 +1273,10 @@ function App() {
   const [readSelectResponses, setReadSelectResponses] = useState<(boolean | null)[]>(Array(6).fill(null));
   const [readSelectSeconds, setReadSelectSeconds] = useState(5);
   const [taskSeconds, setTaskSeconds] = useState(0);
+  const writingAttemptStart = useRef(0);
+  const mockItemStart = useRef(0);
+  const countWrittenWords = (value:string) => (value.match(/[\p{L}\p{N}]+(?:['’\-][\p{L}\p{N}]+)*/gu)||[]).length;
+  const recordWritingPractice = (value:string, seconds:number) => { const words=countWrittenWords(value); if(words&&user?.userId&&!studentPreview) api.post('/api/activity',{activityType:'writing_practice',skill:'Writing',words,seconds:Math.max(0,Math.min(86400,seconds))}).catch(()=>setNotice('Your writing result was saved, but writing statistics could not sync.')); };
   const [interactiveTurnIndex, setInteractiveTurnIndex] = useState(0);
   const [interactiveResponses, setInteractiveResponses] = useState<string[]>(Array(6).fill(''));
   const [interactivePrompts, setInteractivePrompts] = useState<string[]>([interactiveSpeakingPrompt(0), '', '', '', '', '']);
@@ -1847,6 +1851,7 @@ function App() {
     setReadSelectResponses(s.id === 'read-select' ? Array(6).fill(null) : []);
     setReadSelectSeconds(5);
     setTaskSeconds(skillTimeLimit(s.id));
+    writingAttemptStart.current=Date.now()+(s.id==="interactive-writing"?30000:0);
     setInteractiveTurnIndex(0);
     setInteractiveResponses(Array(6).fill(''));
     setInteractivePrompts([interactiveSpeakingPrompt(0), '', '', '', '', '']);
@@ -2039,8 +2044,9 @@ function App() {
     if (!active) return;
     if (active.id === 'interactive-writing') {
       const combinedResponse = `First response:\n${interactiveWritingFirstAnswer}\n\nFollow-up response:\n${answer}`;
+      const elapsed = Math.max(0, Math.round((Date.now()-writingAttemptStart.current)/1000));
       const evaluation = await assess('writing', `${active.prompt}\n\nFollow-up: ${interactiveWritingFollowUpPrompt || active.followUpPrompt || 'Develop your response further with a specific example.'}`, combinedResponse);
-      if (evaluation) saveSkillScore(active.id, evaluation.score);
+      if (evaluation) { saveSkillScore(active.id, evaluation.score); recordWritingPractice(interactiveWritingFirstAnswer+' '+answer, elapsed); }
       return;
     }
     if (active.id === 'read-select') {
@@ -2118,12 +2124,13 @@ function App() {
       });
       saveSkillScore(active.id, score);
     } else {
+      const elapsed=writingAttemptStart.current?Math.max(0,Math.round((Date.now()-writingAttemptStart.current)/1000)):0;
       const evaluation = await assess(
         active.area === 'Writing' ? 'writing' : 'speaking',
         active.prompt,
         answer
       );
-      if (evaluation) saveSkillScore(active.id, evaluation.score);
+      if (evaluation) { saveSkillScore(active.id, evaluation.score); if(active.area==='Writing')recordWritingPractice(answer,elapsed); }
     }
   };
   const startRecording = async () => {
@@ -2242,6 +2249,7 @@ function App() {
     setMock(true);
     setMockDone(false);
     setMockIndex(0);
+    mockItemStart.current=Date.now();
     setMockSeconds(2700);
     setMockScores([]);
     setDifficulty(2);
@@ -2263,6 +2271,7 @@ function App() {
   const currentMock = sessionItems[mockIndex];
   const submitMock = async () => {
     if (!currentMock) return;
+    const writingElapsed = mockItemStart.current ? Math.max(0,Math.round((Date.now()-mockItemStart.current)/1000)) : 0;
     if (currentMock.type === 'Interactive Writing' && mockWritingStage === 0) {
       if (!mockAnswer.trim()) { setNotice('Write your first response before continuing to the follow-up.'); return; }
       const firstResponse = mockAnswer.trim();
@@ -2353,6 +2362,7 @@ function App() {
       expected: expectedForReport,
       feedback: feedbackForReport,
       criteria: criteriaForReport,
+      ...(currentMock.area==="Writing" && writingElapsed>0?{writingSeconds:writingElapsed}:{}),
     };
     const updated = [...mockScores, itemScore];
     setMockScores(updated);
@@ -2387,7 +2397,7 @@ function App() {
     if (mockIndex >= sessionItems.length - 1) {
       setMockScores(updated);
       finishMock(updated);
-    } else setMockIndex(i => i + 1);
+    } else {mockItemStart.current=Date.now();setMockIndex(i => i + 1);}
   };
   const finishMock = (scores = mockScores) => {
     setMockDone(true); setMock(false);
@@ -2566,7 +2576,7 @@ function App() {
           setProgress(next);
           api.post('/api/progress', { progress: next }).catch(() => setNotice('Checkpoint passed, but cloud progress sync needs another attempt.'));
           setCheckpointArea(''); setPendingSkill(null);
-          if (target) { setActive(target); setAnswer(''); setChecked([]); setResult(null); setAudioUrl(''); setTab('Practice'); }
+          if (target) { writingAttemptStart.current=Date.now()+(target.id==='interactive-writing'?30000:0); setActive(target); setAnswer(''); setChecked([]); setResult(null); setAudioUrl(''); setTab('Practice'); }
         }} />}
 
         {studentPreview && <div className="note-box" style={{margin:'14px 24px 0',display:'flex',justifyContent:'space-between',alignItems:'center',gap:12}}><span><strong>Student preview · Read only</strong><br/>You are viewing the learner experience. Practice submissions, tests and student data changes are disabled.</span><button className="btn outline" onClick={() => { setStudentPreview(false); setTab('Teacher dashboard'); setNotice('You have returned to the teacher management portal.'); }}>Return to teacher portal</button></div>}
@@ -2719,7 +2729,7 @@ function App() {
           </div>
         )}
         {isTeacher && tab === 'Teacher dashboard' && <TeacherDashboard user={user} progress={{}} onViewAsStudent={() => { setStudentPreview(true); setTab('Home'); setNotice('You are viewing the student experience in read-only preview mode. No student scores or activity will be changed.'); }} />}
-        {!isTeacher && !guestMode && tab === 'My dashboard' && <StudentGrowthDashboard key={user?.userId || 'guest'} progress={progress} history={history} user={user} onPractice={() => go('DET')} onSAT={() => go('SAT World')} onNavigate={(name:string)=>go(name)} />}
+        {!isTeacher && !guestMode && tab === 'My dashboard' && <StudentGrowthDashboard key={user?.userId || 'guest'} progress={progress} history={history} user={user} stage={assessmentStage} onPractice={() => go('DET')} onSAT={() => go('SAT World')} onNavigate={(name:string)=>go(name)} />}
         {!isTeacher && !guestMode && tab === 'Study Coach' && <AIStudyCoach user={user} priorMarks={priorMarks} progress={progress} onPractice={(skill?:string)=>{const s=skills.find(x=>x.area.toLowerCase()===String(skill||'').toLowerCase());if(s)startSkill(s);else go('Skill practice')}} />}
         {!isTeacher && !guestMode && tab === 'Study toolkit' && <LearningToolkit key={user?.userId || 'guest'} user={user} progress={progress} history={history} onPractice={(skill?:string)=>{if(skill){const s=skills.find(x=>x.area.toLowerCase()===skill.toLowerCase());if(s)startSkill(s);else go('Skill practice')}else go('Skill practice')}} />}
         {!isTeacher && tab === 'Home' && (
