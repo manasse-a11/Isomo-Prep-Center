@@ -7,8 +7,8 @@ ISOMO learner and institutional access is free. The application must not add sub
 ## Repository and deployment
 
 - Source repository: https://github.com/manasse-a11/Isomo-Prep-Center
-- Production application: https://isomo-prep-center-x68t.vercel.app
-- Vercel project: `isomo-prep-center-x68t` (team: `manasse-cpus-projects`)
+- Production application: https://isomo-det-prep.vercel.app
+- Vercel project: `isomo-det-prep` (team: `manasse-a11`; https://vercel.com/manasse-a11/isomo-det-prep)
 - Production branch: `main`
 - Frontend framework: React, TypeScript and Vite
 - Data and authentication: Supabase

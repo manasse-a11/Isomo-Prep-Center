@@ -2,6 +2,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { buildDocumentPayload, buildTaskPayload, buildTaskProgress, isUuid } from "./dms-validation.mjs";
 import { fetchAllPages } from "./fetchAllPages.mjs";
+import { languageCourseProgress, normalizeCourse, writingTotals } from './dashboardMetrics.mjs';
 import { handleListenType, listenTypeAttempt } from './listenTypeApi.mjs';
 import { handleInteractiveListening, listeningReport } from './interactiveListening.mjs';
 const cors = {
@@ -193,6 +194,69 @@ Deno.serve(async (req: Request) => {
     }
     const isAdmin = access.requested_role === "admin";
     const isTeacher = isAdmin || access.requested_role === "teacher";
+    if (route === '/api/student-dashboard' && req.method === 'GET') {
+      if (access.requested_role !== 'student') return fail('Student access required.',403);
+      const [courses, submissions, assessments, writing, owned, memberships, languages] = await Promise.all([
+        fetchAllPages((offset,size)=>adminDb.from('isomo_learner_courses').select('id,pathway,title,milestone,due_date,outcomes,feedback,revision_requested,portfolio_title,portfolio_url,word_target,destination,updated_at').eq('student_id',user.id).order('id').range(offset,offset+size-1)),
+        fetchAllPages((offset,size)=>adminDb.from('isomo_study_submissions').select('id,skill,resource_title,status,teacher_feedback,submitted_at,reviewed_at').eq('student_id',user.id).order('id').range(offset,offset+size-1)),
+        fetchAllPages((offset,size)=>adminDb.from('isomo_assessments').select('id,items').eq('userId',user.id).order('id').range(offset,offset+size-1)),
+        fetchAllPages((offset,size)=>adminDb.from('isomo_activity').select('id,details').eq('userId',user.id).eq('activityType','writing_practice').order('id').range(offset,offset+size-1)),
+        fetchAllPages((offset,size)=>adminDb.from('isomo_projects').select('id,title').eq('owner_id',user.id).order('id').range(offset,offset+size-1)),
+        fetchAllPages((offset,size)=>adminDb.from('isomo_project_members').select('project_id').eq('user_id',user.id).neq('role','teacher').order('project_id').range(offset,offset+size-1)),
+        adminDb.from('isomo_language_progress').select('progress').eq('user_id',user.id).maybeSingle(),
+      ]);
+      if(languages.error) throw languages.error;
+      const projectIds=[...new Set([...owned.map(p=>p.id),...memberships.map(m=>m.project_id)])];
+      const projectDeadlines=[];
+      for (let i=0;i<projectIds.length;i+=100) {
+        const ids=projectIds.slice(i,i+100);
+        const [projects,tasks]=await Promise.all([
+          fetchAllPages((offset,size)=>adminDb.from('isomo_projects').select('id,title').in('id',ids).order('id').range(offset,offset+size-1)),
+          fetchAllPages((offset,size)=>adminDb.from('isomo_project_tasks').select('id,project_id,title,due_date,assignee_id').in('project_id',ids).neq('status','done').not('due_date','is',null).or(`assignee_id.is.null,assignee_id.eq.${user.id}`).order('id').range(offset,offset+size-1)),
+        ]);
+        const titles=new Map(projects.map(p=>[p.id,p.title]));
+        projectDeadlines.push(...tasks.filter(t=>titles.has(t.project_id)).map(t=>({id:t.id,title:t.title,project:titles.get(t.project_id),due_date:t.due_date})));
+      }
+      return json({courses,submissions,projectDeadlines,languageCourses:languageCourseProgress(languages.data?.progress),writing:writingTotals(assessments,writing)});
+    }
+    if (route === '/api/student-dashboard/courses' && ['GET','POST'].includes(req.method)) {
+      if (!isTeacher) return fail('Teacher access required.',403);
+      const studentId = req.method === 'GET' ? url.searchParams.get('studentId') : body.studentId;
+      if (!isUuid(studentId)) return fail('Choose a valid learner.');
+      const {data:target,error:targetError}=await adminDb.from('isomo_access_requests').select('user_id,status,requested_role').eq('user_id',studentId).maybeSingle();
+      if(targetError) throw targetError;
+      if (!target || target.status!=='approved' || target.requested_role!=='student') return fail('Learner access denied.',403);
+      if (!isAdmin) {
+        const memberships=await fetchAllPages((offset,size)=>adminDb.from('isomo_members').select('classCode').eq('userId',studentId).order('classCode').range(offset,offset+size-1));
+        let authorized=false;
+        for(let i=0;i<memberships.length;i+=100) {
+          const {data,error}=await adminDb.from('isomo_classes').select('code').eq('ownerId',user.id).in('code',memberships.slice(i,i+100).map(m=>m.classCode)).limit(1);
+          if(error) throw error;
+          if(data?.length){authorized=true;break;}
+        }
+        if(!authorized) return fail('This learner has not joined a class you own.',403);
+      }
+      if(req.method==='GET') {
+        const courses=await fetchAllPages((offset,size)=>adminDb.from('isomo_learner_courses').select('*').eq('student_id',studentId).order('id').range(offset,offset+size-1));
+        return json({courses});
+      }
+      const id=body.id;
+      if (id && !isUuid(id)) return fail('Invalid course.');
+      if (body.delete===true) {
+        if(!id) return fail('Choose a course.');
+        const {error}=await adminDb.from('isomo_learner_courses').delete().eq('id',id).eq('student_id',studentId);
+        if(error) throw error;
+        return json({saved:true});
+      }
+      const course=normalizeCourse(body.course||{});
+      if(!course) return fail('Provide a pathway, course, unique outcomes, and valid dates, target and portfolio link.');
+      const row={...course,student_id:studentId,updated_at:new Date().toISOString()};
+      const query=id ? adminDb.from('isomo_learner_courses').update(row).eq('id',id).eq('student_id',studentId) : adminDb.from('isomo_learner_courses').insert(row);
+      const {data,error}=await query.select().maybeSingle();
+      if(error) throw error;
+      if(!data) return fail('Course not found.',404);
+      return json({course:data});
+    }
     if (route === "/api/language-progress" && req.method === "GET") {
       const { data, error } = await adminDb.from("isomo_language_progress")
         .select("progress,updated_at").eq("user_id",user.id).maybeSingle();
@@ -411,14 +475,15 @@ Deno.serve(async (req: Request) => {
       return json({saved:true});
     }
     if (route === "/api/activity" && req.method === "POST") {
-      const allowed = ["skill_practice","resource_opened","test_started","test_completed","recommendation_viewed"];
+      const allowed = ["skill_practice","resource_opened","test_started","test_completed","recommendation_viewed","writing_practice"];
       if (!allowed.includes(body.activityType)) return fail("Invalid activity type.");
+      if (body.activityType === 'writing_practice' && (access.requested_role !== 'student' || !Number.isInteger(body.words) || body.words<1 || body.words>100000 || !Number.isFinite(body.seconds) || body.seconds<0 || body.seconds>86400)) return fail('Invalid writing activity.');
       const { error } = await supabase.from("isomo_activity").insert({
         id:user.id+"_"+now.toString(36)+"_"+crypto.randomUUID().slice(0,6),
         userId:user.id, name:user.user_metadata?.full_name || user.email || "Student",
         activityType:body.activityType, skill:String(body.skill||"").slice(0,80),
         score:typeof body.score==="number"?Math.max(0,Math.min(100,body.score)):null,
-        details:String(body.details||"").slice(0,240), createdAt:now
+        details:body.activityType==='writing_practice' ? JSON.stringify({words:body.words,seconds:body.seconds}) : String(body.details||"").slice(0,240), createdAt:now
       });
       if (error) throw error;
       return json({saved:true});
