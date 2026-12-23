@@ -32,6 +32,49 @@ Deno.serve(async (req: Request) => {
   const adminDb = createClient(Deno.env.get("SUPABASE_URL") || "", serviceKey, {
     auth: { persistSession: false, autoRefreshToken: false }
   });
+  // Drain a small bounded batch of durable background work. A job is only
+  // acknowledged after its database write succeeds; retries are idempotent.
+  const processBackgroundQueue = async () => {
+    const { data: jobs, error: claimError } = await adminDb.rpc("isomo_claim_jobs", {
+      p_queue: "isomo_background",
+      p_limit: 5,
+      p_visibility_seconds: 60
+    });
+    if (claimError) {
+      console.error("ISOMO background queue claim failed:", claimError.message);
+      return;
+    }
+    for (const job of jobs || []) {
+      try {
+        const message = job.message || {};
+        if (message.job_type !== "analytics_event") {
+          if (Number(job.read_ct) >= 5) {
+            await adminDb.rpc("isomo_archive_job", { p_queue: "isomo_background", p_msg_id: job.msg_id });
+          }
+          continue;
+        }
+        const event = message.payload || {};
+        if (!event.id || !event.userId || !event.activityType) throw new Error("Invalid analytics event payload");
+        const { error: saveError } = await adminDb.from("isomo_activity")
+          .upsert(event, { onConflict: "id", ignoreDuplicates: true });
+        if (saveError) throw saveError;
+        const { error: ackError } = await adminDb.rpc("isomo_ack_job", {
+          p_queue: "isomo_background",
+          p_msg_id: job.msg_id
+        });
+        if (ackError) throw ackError;
+      } catch (jobError) {
+        console.error("ISOMO background job failed:", job.msg_id, jobError?.message || jobError);
+        if (Number(job.read_ct) >= 5) {
+          const { error: archiveError } = await adminDb.rpc("isomo_archive_job", {
+            p_queue: "isomo_background",
+            p_msg_id: job.msg_id
+          });
+          if (archiveError) console.error("ISOMO failed job archive error:", archiveError.message);
+        }
+      }
+    }
+  };
   const body = req.method === "POST" ? await req.json().catch(() => ({})) : {};
   const now = Date.now();
   const configuredAdminEmail = String(Deno.env.get("ISOMO_ADMIN_EMAIL") || "manasse@icircles.rw").trim().toLowerCase();
@@ -46,7 +89,7 @@ Deno.serve(async (req: Request) => {
   const ensureAccess = async () => {
     const roleHint = url.searchParams.get("role");
     const { data: existing, error: lookupError } = await adminDb.from("isomo_access_requests")
-      .select("requested_role,status,reviewed_at,reviewed_by").eq("user_id",user.id).maybeSingle();
+      .select("email,requested_role,status,reviewed_at,reviewed_by").eq("user_id",user.id).maybeSingle();
     if (lookupError) throw lookupError;
     const role = adminEmail ? "admin" : roleHint === "teacher" ? "teacher" : roleHint === "student" ? "student" : existing?.requested_role && existing.requested_role !== "admin" ? existing.requested_role : (user.user_metadata?.requested_role === "teacher" ? "teacher" : "student");
     // Every non-admin account, regardless of email domain or sign-in method, requires explicit administrator approval.
@@ -58,11 +101,48 @@ Deno.serve(async (req: Request) => {
       reviewed_at:status === "approved" ? existing?.reviewed_at || new Date().toISOString() : null,
       reviewed_by:status === "approved" ? existing?.reviewed_by || (role === "admin" ? user.id : null) : null
     };
-    const { error } = await adminDb.from("isomo_access_requests").upsert(row,{onConflict:"user_id"});
-    if (error) throw error;
+    // Avoid rewriting the access row on every authenticated request. Under load,
+    // repeated no-op upserts create needless WAL, index work, and row churn.
+    const needsWrite = !existing
+      || String(existing.email || "").trim().toLowerCase() !== row.email
+      || existing.requested_role !== row.requested_role
+      || existing.status !== row.status
+      || existing.reviewed_at !== row.reviewed_at
+      || existing.reviewed_by !== row.reviewed_by;
+    if (needsWrite) {
+      const { error } = await adminDb.from("isomo_access_requests").upsert(row,{onConflict:"user_id"});
+      if (error) throw error;
+    }
     return { status, requested_role:role };
   };
   try {
+    if (route === "/api/ai/rate-limit" && req.method === "POST") {
+      const bucket = body.bucket === "assessment" || body.bucket === "chat" ? body.bucket : null;
+      if (!bucket) return fail("A valid AI rate-limit bucket is required.");
+      const access = await ensureAccess();
+      if (access.status !== "approved") {
+        return fail("AI features are available after your ISOMO account is approved.",403);
+      }
+      const requestLimit = bucket === "assessment" ? 10 : 12;
+      const { data, error } = await adminDb.rpc("consume_isomo_ai_rate_limit", {
+        p_user_id:user.id,
+        p_bucket:bucket,
+        p_limit:requestLimit,
+        p_window_seconds:60
+      });
+      if (error) throw error;
+      const result = Array.isArray(data) ? data[0] : data;
+      if (!result) return fail("The shared AI rate limiter returned no result.",500);
+      const allowed = result.allowed === true;
+      const resetAt = result.reset_at || null;
+      const retryAfter = resetAt ? Math.max(1,Math.ceil((new Date(resetAt).getTime()-Date.now())/1000)) : 60;
+      return json({
+        status:access.status,
+        allowed,
+        remaining:Number(result.remaining || 0),
+        resetAt
+      },allowed ? 200 : 429,allowed ? {} : {"Retry-After":String(retryAfter)});
+    }
     if (route === "/api/access/status" && req.method === "GET") {
       const access = await ensureAccess();
       const requestedCohort = String(user.user_metadata?.requested_cohort || "").trim();
@@ -478,15 +558,26 @@ Deno.serve(async (req: Request) => {
       const allowed = ["skill_practice","resource_opened","test_started","test_completed","recommendation_viewed","writing_practice"];
       if (!allowed.includes(body.activityType)) return fail("Invalid activity type.");
       if (body.activityType === 'writing_practice' && (access.requested_role !== 'student' || !Number.isInteger(body.words) || body.words<1 || body.words>100000 || !Number.isFinite(body.seconds) || body.seconds<0 || body.seconds>86400)) return fail('Invalid writing activity.');
-      const { error } = await supabase.from("isomo_activity").insert({
+      const event = {
         id:user.id+"_"+now.toString(36)+"_"+crypto.randomUUID().slice(0,6),
         userId:user.id, name:user.user_metadata?.full_name || user.email || "Student",
         activityType:body.activityType, skill:String(body.skill||"").slice(0,80),
         score:typeof body.score==="number"?Math.max(0,Math.min(100,body.score)):null,
         details:body.activityType==='writing_practice' ? JSON.stringify({words:body.words,seconds:body.seconds}) : String(body.details||"").slice(0,240), createdAt:now
+      };
+      const { error: queueError } = await adminDb.rpc("isomo_enqueue_job", {
+        p_queue:"isomo_background", p_job_type:"analytics_event",
+        p_payload:event, p_user_id:user.id
       });
-      if (error) throw error;
-      return json({saved:true});
+      if (queueError) {
+        // Preserve the original synchronous write path if queue infrastructure
+        // is temporarily unavailable; never lose a learner activity record.
+        const { error } = await supabase.from("isomo_activity").insert(event);
+        if (error) throw error;
+        return json({saved:true,queued:false});
+      }
+      EdgeRuntime.waitUntil(processBackgroundQueue());
+      return json({saved:true,queued:true});
     }
     if (route === "/api/assessment" && req.method === "POST") {
       if (!["baseline","midline","endline","practice"].includes(body.stage)) return fail("Invalid assessment stage.");
