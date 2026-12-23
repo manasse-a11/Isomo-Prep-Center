@@ -58,25 +58,30 @@ const rootElement = document.getElementById('root');
 if (!rootElement) {
   document.body.innerHTML = '<main style="font:16px system-ui;padding:24px">ISOMO could not start: the page root is missing. Please reload.</main>';
 } else {
-  try {
-    createRoot(rootElement, {
-      onUncaughtError: Sentry.reactErrorHandler(),
-      onCaughtError: Sentry.reactErrorHandler(),
-      onRecoverableError: Sentry.reactErrorHandler(),
-    }).render(
-      <StrictMode>
-        <AppCrashBoundary>
-          <>
-            <Suspense fallback={<main className="app-loading" role="status">Loading ISOMO learning workspace…</main>}><App /></Suspense>
-            <PWAInstall />
-            <GlobalThemeControl />
-          </>
-        </AppCrashBoundary>
-      </StrictMode>
-    );
-    window.__ISOMO_APP_STARTED__?.();
-  } catch (error) {
-    console.error('ISOMO startup failure:', error);
-    rootElement.innerHTML = '<main style="font:16px system-ui;padding:24px">ISOMO could not start. Reload the app and try again.</main>';
-  }
+  // Keep the elastic startup screen visible long enough to be perceived on fast refreshes.
+  // On slower connections, module loading already provides most or all of this time.
+  const startupVisibleFor = 1100;
+  window.setTimeout(() => {
+    try {
+      createRoot(rootElement, {
+        onUncaughtError: Sentry.reactErrorHandler(),
+        onCaughtError: Sentry.reactErrorHandler(),
+        onRecoverableError: Sentry.reactErrorHandler(),
+      }).render(
+        <StrictMode>
+          <AppCrashBoundary>
+            <>
+              <Suspense fallback={<main className="app-loading" role="status">Loading ISOMO learning workspace…</main>}><App /></Suspense>
+              <PWAInstall />
+              <GlobalThemeControl />
+            </>
+          </AppCrashBoundary>
+        </StrictMode>
+      );
+      window.__ISOMO_APP_STARTED__?.();
+    } catch (error) {
+      console.error('ISOMO startup failure:', error);
+      rootElement.innerHTML = '<main style="font:16px system-ui;padding:24px">ISOMO could not start. Reload the app and try again.</main>';
+    }
+  }, startupVisibleFor);
 }
