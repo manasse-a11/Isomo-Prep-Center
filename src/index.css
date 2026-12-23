@@ -2727,8 +2727,38 @@ a svg,
   .mobile-brand { display:flex; align-items:center; gap:10px; min-width:0; }
   .mobile-menu-trigger { display:inline-flex; flex:0 0 auto; }
   .mobile-logo { max-width:112px; height:auto; }
-  .mobile-menu-backdrop { display:flex; position:fixed; inset:0; z-index:80; align-items:stretch; background:var(--scrim); }
-  .mobile-full-menu { width:min(86vw,340px); max-height:100dvh; overflow-y:auto; padding:16px 14px calc(22px + env(safe-area-inset-bottom)); background:var(--isomo-deep); color:var(--on-feature); box-shadow:12px 0 35px var(--shadow); }
+  /* The menu is a detached floating panel, not a full-screen scrim or drawer overlay. */
+  .mobile-menu-backdrop {
+    display:block;
+    position:fixed;
+    inset:0;
+    z-index:120;
+    background:transparent;
+    pointer-events:none;
+  }
+  .mobile-full-menu {
+    position:fixed;
+    top:max(68px, calc(env(safe-area-inset-top) + 60px));
+    left:max(12px, env(safe-area-inset-left));
+    width:min(340px, calc(100vw - 24px));
+    max-height:calc(100dvh - max(84px, calc(env(safe-area-inset-top) + 76px)));
+    overflow-y:auto;
+    overscroll-behavior:contain;
+    padding:16px 14px calc(22px + env(safe-area-inset-bottom));
+    border:1px solid var(--line);
+    border-radius:20px;
+    background:color-mix(in srgb, var(--surface) 96%, transparent);
+    color:var(--ink);
+    box-shadow:0 18px 48px var(--shadow);
+    -webkit-backdrop-filter:blur(18px) saturate(1.15);
+    backdrop-filter:blur(18px) saturate(1.15);
+    pointer-events:auto;
+    animation:mobile-menu-float-in .18s ease-out both;
+  }
+  @keyframes mobile-menu-float-in {
+    from { opacity:0; transform:translateY(-7px) scale(.985); }
+    to { opacity:1; transform:translateY(0) scale(1); }
+  }
   .mobile-full-menu-head { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:5px 4px 15px; margin-bottom:10px; border-bottom:1px solid var(--app-teal); font:700 17px 'Lora',Georgia,serif; }
   .mobile-full-menu-head button { display:grid; place-items:center; width:36px; height:36px; border:1px solid var(--app-teal); border-radius:5px; background:transparent; color:var(--on-feature); }
   .mobile-full-menu-group { margin:0 0 15px; }
