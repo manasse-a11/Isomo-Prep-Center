@@ -1,4 +1,4 @@
-import './sentry';
+import { Sentry } from './sentry';
 import { StrictMode, Suspense, Component, type ErrorInfo, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App';
@@ -14,10 +14,6 @@ class AppCrashBoundary extends Component<{ children: ReactNode }, { error: strin
   }
   componentDidCatch(error: unknown, info: ErrorInfo) {
     console.error('ISOMO rendering error:', error, info.componentStack);
-    // Preserve the existing crash screen while reporting the original React error.
-    import('./sentry').then(({ Sentry }) => {
-      Sentry.captureException(error, { extra: { componentStack: info.componentStack } });
-    }).catch(() => {});
   }
   render() {
     if (this.state.error) {
@@ -63,7 +59,11 @@ if (!rootElement) {
   document.body.innerHTML = '<main style="font:16px system-ui;padding:24px">ISOMO could not start: the page root is missing. Please reload.</main>';
 } else {
   try {
-    createRoot(rootElement).render(
+    createRoot(rootElement, {
+      onUncaughtError: Sentry.reactErrorHandler(),
+      onCaughtError: Sentry.reactErrorHandler(),
+      onRecoverableError: Sentry.reactErrorHandler(),
+    }).render(
       <StrictMode>
         <AppCrashBoundary>
           <>
