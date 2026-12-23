@@ -3374,30 +3374,35 @@ button, input, select, textarea { accent-color: var(--app-teal); }
 }
 
 
-/* Section navigation: soft spring bounce when the active destination changes. */
+/* Navigation responds to pointer movement, not only to the selected destination. */
 .nav-item {
   transform-origin: 50% 55%;
   transition: background-color .2s ease, color .2s ease, transform .22s cubic-bezier(.2,.8,.2,1), box-shadow .2s ease;
 }
-.nav-item:active {
-  transform: scale(.94);
-}
 .nav-item.selected {
-  animation: isomo-section-nav-bounce .62s cubic-bezier(.2,1.45,.35,1) both;
   box-shadow: inset 0 0 0 1px color-mix(in srgb,var(--on-feature) 8%,transparent);
 }
 .mobile-full-menu .nav-item.selected {
   box-shadow: inset 0 0 0 1px color-mix(in srgb,var(--app-teal) 20%,transparent), 0 5px 14px color-mix(in srgb,var(--app-teal) 12%,transparent);
 }
+@media (hover:hover) and (pointer:fine) {
+  .nav-item:hover { animation: isomo-section-nav-bounce .58s cubic-bezier(.2,1.45,.35,1) both; }
+}
+@media (hover:none), (pointer:coarse) {
+  .nav-item:active {
+    animation: isomo-section-nav-bounce .58s cubic-bezier(.2,1.45,.35,1) both;
+    background: var(--app-teal-soft);
+  }
+}
 @keyframes isomo-section-nav-bounce {
   0% { transform: translateY(0) scale(1); }
-  28% { transform: translateY(-5px) scale(1.035,1.055); }
-  48% { transform: translateY(1px) scale(.985,.97); }
-  68% { transform: translateY(-2px) scale(1.012,1.02); }
+  26% { transform: translateY(-5px) scale(1.045,1.06); }
+  45% { transform: translateY(1px) scale(.98,.965); }
+  66% { transform: translateY(-2px) scale(1.018,1.025); }
   84% { transform: translateY(0) scale(.997,1.004); }
   100% { transform: translateY(0) scale(1); }
 }
 @media (prefers-reduced-motion:reduce) {
-  .nav-item.selected { animation:none!important; }
+  .nav-item:hover,.nav-item:active { animation:none!important; }
   .nav-item { transition:none!important; }
 }
