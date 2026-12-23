@@ -1,3 +1,4 @@
+import './sentry';
 import { StrictMode, Suspense, Component, type ErrorInfo, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App';
@@ -13,6 +14,10 @@ class AppCrashBoundary extends Component<{ children: ReactNode }, { error: strin
   }
   componentDidCatch(error: unknown, info: ErrorInfo) {
     console.error('ISOMO rendering error:', error, info.componentStack);
+    // Preserve the existing crash screen while reporting the original React error.
+    import('./sentry').then(({ Sentry }) => {
+      Sentry.captureException(error, { extra: { componentStack: info.componentStack } });
+    }).catch(() => {});
   }
   render() {
     if (this.state.error) {
