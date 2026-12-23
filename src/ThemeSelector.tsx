@@ -1,4 +1,4 @@
-import { Check, Moon, Sun, Sunrise } from 'lucide-react';
+import { Moon, Sun, Sunrise } from 'lucide-react';
 import type { Theme } from './useTheme';
 
 const options = [
@@ -14,16 +14,25 @@ export type ThemeSelectorProps = {
 };
 
 export default function ThemeSelector({ theme, selectTheme, saveFailed }: ThemeSelectorProps) {
-  return <>
-    <div className="theme-options" role="group" aria-label="Appearance">
-      {options.map(({ value, label, Icon }) => (
-        <button key={value} type="button" className="theme-option" aria-pressed={theme === value} onClick={() => selectTheme(value)}>
-          <span className="theme-preview" data-preview={value} aria-hidden="true"><Icon size={19}/></span>
-          <span>{label}</span>
-          {theme === value && <Check className="theme-check" size={14} aria-hidden="true"/>}
-        </button>
-      ))}
+  const currentIndex = options.findIndex(option => option.value === theme);
+  const current = options[currentIndex] ?? options[0];
+  const next = options[(currentIndex + 1) % options.length];
+  const Icon = current.Icon;
+
+  return (
+    <div className="theme-control-wrap">
+      <button
+        type="button"
+        className="theme-cycle-button"
+        aria-label={`Current theme: ${current.label}. Switch to ${next.label} theme.`}
+        title={`Theme: ${current.label} · Click to switch to ${next.label}`}
+        onClick={() => selectTheme(next.value)}
+      >
+        <span className="theme-cycle-icon" aria-hidden="true"><Icon size={18} /></span>
+        <span className="theme-cycle-label">{current.label}</span>
+        <span className="theme-cycle-hint" aria-hidden="true">↻</span>
+      </button>
+      {saveFailed && <span className="theme-save-message" role="status">Theme is saved on this device; account sync will retry when online.</span>}
     </div>
-    {saveFailed && <p className="theme-save-message" role="status">Appearance is saved on this device. Select it again to retry syncing to your account.</p>}
-  </>;
+  );
 }
