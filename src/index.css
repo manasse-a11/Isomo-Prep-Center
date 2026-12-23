@@ -3321,7 +3321,12 @@ button, input, select, textarea { accent-color: var(--app-teal); }
 
 /* Stronger liquid ripple: layered expanding wave rings with a pronounced water-surface pulse. */
 .mobile-full-menu {
-  overflow:hidden!important;
+  /* Keep the floating panel fully reachable while preserving its ripple layers. */
+  overflow-y:auto!important;
+  overflow-x:hidden!important;
+  overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;
+  scrollbar-gutter:stable;
   transform-style:preserve-3d;
 }
 .mobile-full-menu::before {
