@@ -102,7 +102,26 @@ export function useTheme() {
       store(guestKey, value);
       setGuest(value);
     }
+    window.dispatchEvent(new CustomEvent<Theme>('isomo:theme-change', { detail: value }));
   }
+
+  // Keep the app-wide floating control and the entry-screen control in sync.
+  useEffect(() => {
+    const syncTheme = (event: Event) => {
+      const value = (event as CustomEvent<Theme>).detail;
+      if (value !== 'light' && value !== 'mild' && value !== 'dark') return;
+      if (account) {
+        store(accountKey(account.id), value);
+        setPending({ id: account.id, theme: value });
+        setSaveFailed(false);
+      } else {
+        store(guestKey, value);
+        setGuest(value);
+      }
+    };
+    window.addEventListener('isomo:theme-change', syncTheme);
+    return () => window.removeEventListener('isomo:theme-change', syncTheme);
+  }, [account]);
 
   return { theme, selectTheme, saveFailed };
 }
