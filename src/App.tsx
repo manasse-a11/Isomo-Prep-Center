@@ -1485,7 +1485,7 @@ function App() {
       const { error: uploadError } = await supabase.storage.from('avatars').upload(filePath, avatarFile, {
         upsert: true,
         contentType: avatarFile.type,
-        cacheControl: '3600',
+        cacheControl: '86400',
       });
       if (uploadError) throw uploadError;
       const publicUrl = supabase.storage.from('avatars').getPublicUrl(filePath).data.publicUrl + '?v=' + Date.now();
