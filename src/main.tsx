@@ -2,6 +2,8 @@ import { StrictMode, Suspense, Component, type ErrorInfo, type ReactNode } from 
 import { createRoot } from 'react-dom/client';
 import App from './App';
 import PWAInstall from './PWAInstall';
+import ThemeSelector from './ThemeSelector';
+import { useTheme } from './useTheme';
 import './index.css';
 
 class AppCrashBoundary extends Component<{ children: ReactNode }, { error: string | null }> {
@@ -18,6 +20,11 @@ class AppCrashBoundary extends Component<{ children: ReactNode }, { error: strin
     }
     return this.props.children;
   }
+}
+
+function GlobalThemeControl() {
+  const appearance = useTheme();
+  return <div className="global-theme-control"><ThemeSelector {...appearance} /></div>;
 }
 
 function CrashScreen({ message }: { message: string }) {
@@ -57,6 +64,7 @@ if (!rootElement) {
           <>
             <Suspense fallback={<main className="app-loading" role="status">Loading ISOMO learning workspace…</main>}><App /></Suspense>
             <PWAInstall />
+            <GlobalThemeControl />
           </>
         </AppCrashBoundary>
       </StrictMode>
