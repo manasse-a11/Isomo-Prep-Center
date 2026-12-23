@@ -3144,3 +3144,55 @@ button, input, select, textarea { accent-color: var(--app-teal); }
 .mini-track > span, .mock-progress > span, .result-track > span, .skill-progress > span {
   background: var(--app-teal);
 }
+
+
+/* Fluid, water-like entrance for the detached mobile navigation panel. */
+@media (max-width:780px) {
+  .mobile-full-menu {
+    transform-origin: top left;
+    isolation:isolate;
+    overflow-x:hidden;
+    animation:mobile-menu-water-arrive .72s cubic-bezier(.16,1.18,.32,1) both;
+    will-change:transform,opacity,clip-path;
+  }
+  .mobile-full-menu::before {
+    content:"";
+    position:absolute;
+    z-index:-1;
+    pointer-events:none;
+    left:-34%;
+    top:-38%;
+    width:92%;
+    aspect-ratio:1;
+    border-radius:46% 54% 62% 38% / 44% 42% 58% 56%;
+    background:radial-gradient(ellipse at 65% 58%,color-mix(in srgb,var(--app-teal) 15%,transparent),transparent 68%);
+    opacity:0;
+    animation:mobile-menu-water-ripple .9s ease-out both;
+  }
+  .mobile-full-menu > * {
+    animation:mobile-menu-item-rise .48s cubic-bezier(.2,.8,.2,1) both;
+  }
+  .mobile-full-menu > *:nth-child(1) { animation-delay:.06s; }
+  .mobile-full-menu > *:nth-child(2) { animation-delay:.11s; }
+  .mobile-full-menu > *:nth-child(3) { animation-delay:.16s; }
+  .mobile-full-menu > *:nth-child(4) { animation-delay:.21s; }
+  .mobile-full-menu > *:nth-child(5) { animation-delay:.26s; }
+  @keyframes mobile-menu-water-arrive {
+    0% { opacity:0; transform:translate3d(-24px,-9px,0) scale(.88,.94); clip-path:inset(0 0 96% 0 round 48% 28% 40% 24%); border-radius:42% 58% 34% 66% / 38% 30% 70% 62%; }
+    48% { opacity:1; transform:translate3d(3px,2px,0) scale(1.025,.985); clip-path:inset(0 0 0 0 round 24px); border-radius:17px 25px 22px 20px; }
+    72% { transform:translate3d(-1px,0,0) scale(.992,1.008); border-radius:22px 18px 24px 20px; }
+    100% { opacity:1; transform:translate3d(0,0,0) scale(1); clip-path:inset(0 0 0 0 round 20px); border-radius:20px; }
+  }
+  @keyframes mobile-menu-water-ripple {
+    0% { opacity:0; transform:translate(-15%,12%) scale(.25) rotate(-18deg); }
+    35% { opacity:.9; }
+    100% { opacity:0; transform:translate(28%,5%) scale(1.8) rotate(18deg); }
+  }
+  @keyframes mobile-menu-item-rise {
+    from { opacity:0; transform:translate3d(-7px,8px,0); }
+    to { opacity:1; transform:translate3d(0,0,0); }
+  }
+}
+@media (prefers-reduced-motion:reduce) {
+  .mobile-full-menu,.mobile-full-menu::before,.mobile-full-menu > * { animation:none!important; will-change:auto; }
+}
