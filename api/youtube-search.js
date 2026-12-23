@@ -1,5 +1,4 @@
 export default async function handler(req, res) {
-  res.setHeader('Cache-Control', 's-maxage=300, stale-while-revalidate=600');
   if (req.method !== 'GET') {
     res.setHeader('Allow', 'GET');
     return res.status(405).json({ error: 'Method not allowed.' });
@@ -30,6 +29,7 @@ export default async function handler(req, res) {
       channelTitle: item.snippet.channelTitle,
       thumbnail: item.snippet.thumbnails?.medium?.url || item.snippet.thumbnails?.default?.url || ''
     }));
+    res.setHeader('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=600');
     return res.status(200).json({ items });
   } catch {
     return res.status(502).json({ error: 'Could not reach YouTube. Please try again shortly.' });
