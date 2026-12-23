@@ -334,3 +334,32 @@
     animation: none !important;
   }
 }
+
+
+/* One persistent, app-wide theme switcher. Each press cycles Light → Mild → Dark. */
+.theme-control-wrap { display: inline-flex; flex-direction: column; align-items: flex-end; gap: 5px; }
+.theme-cycle-button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-width: 104px; min-height: 44px; padding: 0 13px;
+  border: 1px solid var(--outline); border-radius: 999px;
+  color: var(--ink); background: color-mix(in srgb, var(--surface) 92%, transparent);
+  box-shadow: 0 8px 24px var(--shadow); backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px); font: inherit; font-size: 13px; font-weight: 750;
+  cursor: pointer; transition: transform .18s ease, background .18s ease, border-color .18s ease;
+}
+.theme-cycle-button:hover { background: var(--soft); border-color: var(--focus); transform: translateY(-1px); }
+.theme-cycle-button:active { transform: scale(.97); }
+.theme-cycle-button:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+.theme-cycle-icon { display: grid; place-items: center; }
+.theme-cycle-hint { opacity: .62; font-size: 17px; line-height: 1; }
+.global-theme-control {
+  position: fixed; z-index: 1500; top: max(14px, env(safe-area-inset-top)); right: max(14px, env(safe-area-inset-right));
+  pointer-events: none;
+}
+.global-theme-control .theme-control-wrap { pointer-events: auto; }
+.global-theme-control .theme-save-message { max-width: 230px; padding: 7px 10px; border-radius: 9px; background: var(--surface); box-shadow: 0 4px 16px var(--shadow); text-align: right; }
+.entry-appearance .theme-cycle-button { box-shadow: none; }
+@media (max-width: 780px) {
+  .global-theme-control { top: max(10px, env(safe-area-inset-top)); right: max(10px, env(safe-area-inset-right)); }
+  .global-theme-control .theme-cycle-button { min-height: 42px; min-width: 94px; padding: 0 11px; }
+}
