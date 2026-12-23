@@ -1,7 +1,5 @@
 type ChatMessage = { role: 'user' | 'model'; parts: { text: string }[] };
 
-const limits = new Map<string, { count: number; resetAt: number }>();
-
 function reply(res: any, status: number, body: Record<string, unknown>) {
   res.status(status).setHeader('Content-Type', 'application/json; charset=utf-8').json(body);
 }
@@ -35,16 +33,24 @@ export default async function handler(req: any, res: any) {
     if (!functionUrl) {
       return reply(res, 503, { error: 'Study Coach access could not be verified. Please try again later.' });
     }
-    const access = await fetch(functionUrl.replace(/\/$/, '') + '/api/access/status', {
-      headers: { apikey: supabaseAnonKey, Authorization: 'Bearer ' + accessToken },
+    const access = await fetch(functionUrl.replace(/\/$/, '') + '/api/ai/rate-limit', {
+      method: 'POST',
+      headers: { apikey: supabaseAnonKey, Authorization: 'Bearer ' + accessToken, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ bucket: 'chat' }),
       signal: AbortSignal.timeout(12_000),
     });
+    const accessData = await access.json().catch(() => null);
+    if (access.status === 429) {
+      return reply(res, 429, { error: 'You have reached the short-term AI message limit. Please wait a minute and try again.' });
+    }
     if (!access.ok) {
       return reply(res, 503, { error: 'Study Coach access could not be verified. Please try again later.' });
     }
-    const accessData = await access.json().catch(() => null);
     if (accessData?.status !== 'approved') {
       return reply(res, 403, { error: 'Study Coach access is available after your ISOMO account is approved.' });
+    }
+    if (accessData?.allowed !== true) {
+      return reply(res, 429, { error: 'You have reached the short-term AI message limit. Please wait a minute and try again.' });
     }
 
     if (!geminiKey) {
@@ -53,15 +59,6 @@ export default async function handler(req: any, res: any) {
         needsSetup: true,
       });
     }
-
-    const now = Date.now();
-    const previous = limits.get(user.id);
-    if (previous && previous.resetAt > now && previous.count >= 12) {
-      return reply(res, 429, { error: 'You have reached the short-term AI message limit. Please wait a minute and try again.' });
-    }
-    limits.set(user.id, previous && previous.resetAt > now
-      ? { count: previous.count + 1, resetAt: previous.resetAt }
-      : { count: 1, resetAt: now + 60_000 });
 
     const body = typeof req.body === 'string' ? JSON.parse(req.body) : req.body || {};
     const messages = Array.isArray(body.messages) ? body.messages : [];
