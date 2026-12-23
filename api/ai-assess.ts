@@ -1,5 +1,4 @@
 type AssessmentBody = { kind?: string; prompt?: string; response?: string; audio?: string; mimeType?: string; conversationTurn?: number; conversationHistory?: {prompt?:string;transcript?:string}[]; generateFollowUp?: boolean };
-const limits = new Map<string,{count:number;resetAt:number}>();
 const summaryWeights = { understanding: .15, coverage: .20, accuracy: .25, coherence: .10, details: .10, delivery: .10, language: .10 };
 function reply(res:any,status:number,body:Record<string,unknown>){res.status(status).setHeader('Content-Type','application/json; charset=utf-8').json(body);}
 function cleanArray(value:any){return Array.isArray(value)?value.filter((x:any)=>typeof x==='string').slice(0,4).map((x:any)=>x.slice(0,240)):[];}
@@ -29,14 +28,17 @@ export default async function handler(req:any,res:any){
   const user=await identity.json();if(!user?.id)return reply(res,401,{error:'Your account could not be verified.'});
   const functionUrl=process.env.VITE_SUPABASE_FUNCTION_URL;
   if(!functionUrl)return reply(res,503,{error:'Assessment access could not be verified. Please try again later.'});
-  const access=await fetch(functionUrl.replace(/\/$/,'')+'/api/access/status',{headers:{apikey:supabaseAnonKey,Authorization:'Bearer '+accessToken}});
-  if(!access.ok)return reply(res,503,{error:'Assessment access could not be verified. Please try again later.'});
+  const access=await fetch(functionUrl.replace(/\/$/,'')+'/api/ai/rate-limit',{
+   method:'POST',
+   headers:{apikey:supabaseAnonKey,Authorization:'Bearer '+accessToken,'Content-Type':'application/json'},
+   body:JSON.stringify({bucket:'assessment'})
+  });
   const accessData=await access.json().catch(()=>null);
+  if(access.status===429)return reply(res,429,{error:'You have reached the short-term assessment limit. Please wait a minute and retry.'});
+  if(!access.ok)return reply(res,503,{error:'Assessment access could not be verified. Please try again later.'});
   if(accessData?.status!=='approved')return reply(res,403,{error:'Assessment access is available after your ISOMO account is approved.'});
+  if(accessData?.allowed!==true)return reply(res,429,{error:'You have reached the short-term assessment limit. Please wait a minute and retry.'});
   if(!geminiKey)return reply(res,503,{error:'The response assessor is not configured. Your answer has not been marked.'});
-  const now=Date.now(),previous=limits.get(user.id);
-  if(previous&&previous.resetAt>now&&previous.count>=10)return reply(res,429,{error:'You have reached the short-term assessment limit. Please wait a minute and retry.'});
-  limits.set(user.id,previous&&previous.resetAt>now?{count:previous.count+1,resetAt:previous.resetAt}:{count:1,resetAt:now+60000});
   const body=(typeof req.body==='string'?JSON.parse(req.body):req.body||{}) as AssessmentBody;
   const kind=body.kind==='listening-summary'?'listening-summary':body.kind==='writing'?'writing':'speaking';
   const prompt=String(body.prompt||'').slice(0,4000);
