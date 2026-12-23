@@ -3461,3 +3461,112 @@ button, input, select, textarea { accent-color: var(--app-teal); }
 @supports not ((backdrop-filter:blur(1px))) {
   :is(.mobile-full-menu,.sidebar) { background:var(--surface)!important; }
 }
+
+
+/* ISOMO living controls: tactile feedback for every checkbox, radio and range control. */
+:where(input[type="checkbox"],input[type="radio"]) {
+  accent-color:var(--app-teal);
+  cursor:pointer;
+  transition:transform .2s cubic-bezier(.2,1.6,.35,1),filter .2s ease,box-shadow .2s ease;
+}
+:where(input[type="checkbox"],input[type="radio"]):hover:not(:disabled) {
+  transform:scale(1.12);
+  filter:drop-shadow(0 2px 5px color-mix(in srgb,var(--app-teal) 38%,transparent));
+}
+:where(input[type="checkbox"],input[type="radio"]):active:not(:disabled) { transform:scale(.88); }
+:where(input[type="checkbox"],input[type="radio"]):checked { animation:isomo-control-pop .34s cubic-bezier(.18,1.65,.35,1); }
+@keyframes isomo-control-pop {
+  0% { transform:scale(.78); }
+  55% { transform:scale(1.24); }
+  78% { transform:scale(.94); }
+  100% { transform:scale(1); }
+}
+:where(input[type="range"]) {
+  accent-color:var(--app-teal);
+  cursor:pointer;
+  transition:filter .2s ease;
+}
+:where(input[type="range"]):hover { filter:drop-shadow(0 2px 7px color-mix(in srgb,var(--app-teal) 38%,transparent)); }
+:where(input[type="range"])::-webkit-slider-thumb { transition:transform .18s cubic-bezier(.2,1.6,.35,1),box-shadow .18s ease; }
+:where(input[type="range"]):hover::-webkit-slider-thumb { transform:scale(1.2); box-shadow:0 0 0 7px color-mix(in srgb,var(--app-teal) 15%,transparent); }
+:where(input[type="range"])::-moz-range-thumb { transition:transform .18s cubic-bezier(.2,1.6,.35,1),box-shadow .18s ease; }
+:where(input[type="range"]):hover::-moz-range-thumb { transform:scale(1.2); box-shadow:0 0 0 7px color-mix(in srgb,var(--app-teal) 15%,transparent); }
+:where(input[type="checkbox"],input[type="radio"],input[type="range"]):disabled { cursor:not-allowed; filter:none; opacity:.55; }
+:where(input[type="checkbox"],input[type="radio"],input[type="range"]):focus-visible {
+  outline:3px solid var(--focus);
+  outline-offset:4px;
+  box-shadow:0 0 0 7px color-mix(in srgb,var(--focus) 15%,transparent);
+}
+/* Switch-shaped controls keep their semantic checkbox behavior and keyboard support. */
+:where(.app-settings-toggle,.setting-row) > input[type="checkbox"],
+:where(.app-settings-toggle,.setting-row) input[type="checkbox"] {
+  appearance:none;
+  -webkit-appearance:none;
+  position:relative;
+  flex:0 0 48px;
+  width:48px;
+  height:28px;
+  min-width:48px;
+  min-height:28px;
+  margin:0;
+  border:1px solid var(--outline);
+  border-radius:999px;
+  background:var(--raised);
+  box-shadow:inset 0 1px 3px var(--shadow);
+  cursor:pointer;
+  transition:background .24s ease,border-color .24s ease,box-shadow .24s ease,transform .2s cubic-bezier(.2,1.6,.35,1);
+}
+:where(.app-settings-toggle,.setting-row) > input[type="checkbox"]::before,
+:where(.app-settings-toggle,.setting-row) input[type="checkbox"]::before {
+  content:"";
+  position:absolute;
+  top:3px;
+  left:3px;
+  width:20px;
+  height:20px;
+  border-radius:50%;
+  background:var(--muted);
+  box-shadow:0 2px 5px var(--shadow),inset 0 1px 0 color-mix(in srgb,white 35%,transparent);
+  transition:transform .26s cubic-bezier(.2,1.55,.35,1),background .2s ease,box-shadow .2s ease;
+}
+:where(.app-settings-toggle,.setting-row) > input[type="checkbox"]:checked,
+:where(.app-settings-toggle,.setting-row) input[type="checkbox"]:checked {
+  background:var(--app-teal);
+  border-color:var(--app-teal);
+  box-shadow:inset 0 1px 3px color-mix(in srgb,var(--ink) 18%,transparent),0 0 0 4px color-mix(in srgb,var(--app-teal) 12%,transparent);
+  animation:isomo-switch-on .38s cubic-bezier(.18,1.55,.35,1);
+}
+:where(.app-settings-toggle,.setting-row) > input[type="checkbox"]:checked::before,
+:where(.app-settings-toggle,.setting-row) input[type="checkbox"]:checked::before {
+  transform:translateX(20px);
+  background:white;
+  box-shadow:0 2px 7px color-mix(in srgb,var(--ink) 24%,transparent);
+}
+:where(.app-settings-toggle,.setting-row) > input[type="checkbox"]:hover:not(:disabled),
+:where(.app-settings-toggle,.setting-row) input[type="checkbox"]:hover:not(:disabled) {
+  transform:scale(1.06);
+  box-shadow:0 0 0 5px color-mix(in srgb,var(--app-teal) 13%,transparent);
+}
+:where(.app-settings-toggle,.setting-row) > input[type="checkbox"]:active:not(:disabled),
+:where(.app-settings-toggle,.setting-row) input[type="checkbox"]:active:not(:disabled) { transform:scale(.94); }
+:where(.app-settings-toggle,.setting-row) > input[type="checkbox"]:disabled,
+:where(.app-settings-toggle,.setting-row) input[type="checkbox"]:disabled { opacity:.48; cursor:not-allowed; }
+@keyframes isomo-switch-on {
+  0% { transform:scale(.94); }
+  55% { transform:scale(1.08); }
+  100% { transform:scale(1); }
+}
+@media (prefers-reduced-motion:reduce) {
+  :where(input[type="checkbox"],input[type="radio"],input[type="range"]),
+  :where(input[type="checkbox"],input[type="radio"],input[type="range"])::before,
+  :where(input[type="range"])::-webkit-slider-thumb,
+  :where(input[type="range"])::-moz-range-thumb {
+    animation:none!important;
+    transition:none!important;
+  }
+}
+:root[data-reduce-motion="true"] :where(input[type="checkbox"],input[type="radio"],input[type="range"]),
+:root[data-reduce-motion="true"] :where(input[type="checkbox"],input[type="radio"],input[type="range"])::before {
+  animation:none!important;
+  transition:none!important;
+}
