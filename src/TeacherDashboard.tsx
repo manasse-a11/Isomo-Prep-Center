@@ -23,6 +23,7 @@ export default function TeacherDashboard({ user, onViewAsStudent }: Props) {
   const [recordBusy, setRecordBusy] = useState(false);
   const [showTrash, setShowTrash] = useState(false);
   const [submissions, setSubmissions] = useState<any[]>([]);
+  const [cohortSubmissionCounts, setCohortSubmissionCounts] = useState<Record<string,number>>({});
   const [submissionFeedback, setSubmissionFeedback] = useState<Record<string,string>>({});
   const [title, setTitle] = useState('');
   const [url, setUrl] = useState('');
@@ -59,7 +60,26 @@ export default function TeacherDashboard({ user, onViewAsStudent }: Props) {
   const reviewAccess = async (userId: string, decision: 'approved'|'rejected'|'archived') => { if (decision === 'archived' && !window.confirm('Move this student to Trash? They will disappear from the class dashboard, lose app access, and all their data will remain available if restored.')) return; const selectedCohort=requestedCohorts[userId]; if(decision==='approved'&&!cohorts.includes(selectedCohort)){setMessage('Select a cohort before approving this student.');return;} setBusy(true); try { await api.post('/api/admin/access-requests', { userId, decision, ...(decision==='approved'?{cohort:selectedCohort}:{}) }); setMessage(decision === 'archived' ? 'Student moved to Trash. Their records are preserved.' : decision === 'approved' ? 'Student approved into '+selectedCohort+'. Their previous records are available again.' : 'Access request rejected.'); await Promise.all([loadAccessRequests(),loadOverview()]); } catch (error:any) { setMessage(error?.message || 'The account could not be updated.'); } finally { setBusy(false); } };
   const permanentlyDeleteStudent = async (userId:string) => { if (!window.confirm('Permanently delete this student and their ISOMO records? This cannot be undone.')) return; setBusy(true); try { await api.post('/api/admin/access-requests',{userId,decision:'purged'}); setAccessRequests(rows=>rows.filter(r=>r.user_id!==userId)); setMessage('Student and their stored ISOMO records were permanently deleted.'); await loadOverview(); } catch(error:any) { setMessage(error?.message || 'The student could not be permanently deleted.'); } finally { setBusy(false); } };
   const emptyTrash = async () => { const trashed=accessRequests.filter((r:any)=>r.requested_role==='student'&&r.status==='archived'); if(!trashed.length)return; if(!window.confirm('Empty Trash permanently? This will delete '+trashed.length+' student account(s) and their saved ISOMO records. This cannot be undone.'))return; setBusy(true); let deleted=0; try { for(const r of trashed){ await api.post('/api/admin/access-requests',{userId:r.user_id,decision:'purged'}); deleted++; } setAccessRequests(rows=>rows.filter(r=>!trashed.some(t=>t.user_id===r.user_id))); setMessage('Trash emptied. '+deleted+' student account(s) and their stored records were permanently deleted.'); await loadOverview(); } catch(error:any) { setMessage(deleted+' student account(s) permanently deleted. The remaining items are still in Trash. '+(error?.message||'')); await loadAccessRequests(); } finally { setBusy(false); } };
-  useEffect(() => { if (isTeacher && (isAdmin || cohortFilter !== 'All cohorts')) { loadOverview(); if (cohortFilter !== 'All cohorts') loadSubmissions(); else setSubmissions([]); } else { setOverview(null); setSubmissions([]); } if (isAdmin) loadAccessRequests(); }, [user?.userId, isAdmin, isTeacher, cohortFilter]);
+  const loadCohortSubmissionCounts = async () => {
+    if (!isAdmin) return;
+    try {
+      const entries = await Promise.all(cohorts.map(async name => {
+        const { data } = await api.get('/api/study-submissions?cohort=' + encodeURIComponent(name));
+        return [name, (data.submissions || []).filter((row:any) => !['reviewed','needs_revision'].includes(row.status)).length] as const;
+      }));
+      setCohortSubmissionCounts(Object.fromEntries(entries));
+    } catch { /* Keep the last successful counts; the dashboard remains usable if a refresh fails. */ }
+  };
+  useEffect(() => {
+    if (isTeacher && (isAdmin || cohortFilter !== 'All cohorts')) { loadOverview(); if (cohortFilter !== 'All cohorts') loadSubmissions(); else setSubmissions([]); }
+    else { setOverview(null); setSubmissions([]); }
+    if (isAdmin) { loadAccessRequests(); loadCohortSubmissionCounts(); }
+  }, [user?.userId, isAdmin, isTeacher, cohortFilter]);
+  useEffect(() => {
+    if (!isAdmin) return;
+    const timer = window.setInterval(() => { loadAccessRequests(); loadCohortSubmissionCounts(); }, 60000);
+    return () => window.clearInterval(timer);
+  }, [isAdmin]);
 
   const openStudentEditor = async (student:any) => {
     setRecordBusy(true); setEditingRecord(student); setRecordJson(''); setRecordCohort(student.cohort||'');
@@ -143,7 +163,7 @@ export default function TeacherDashboard({ user, onViewAsStudent }: Props) {
       <div className="teacher-cohort-switcher-copy"><span className="eyebrow dark">COHORT WORKSPACES</span><strong>View one cohort at a time</strong><small>Student lists, growth data, submissions and activity follow the selected cohort.</small></div>
       <div className="teacher-cohort-tabs">
         {isAdmin&&<button type="button" className={cohortFilter==='All cohorts'?'active':''} aria-pressed={cohortFilter==='All cohorts'} onClick={()=>setCohortFilter('All cohorts')}>All cohorts</button>}
-        {cohorts.map(name=><button type="button" key={name} className={cohortFilter===name?'active':''} aria-pressed={cohortFilter===name} onClick={()=>setCohortFilter(name)}>{name}</button>)}
+        {cohorts.map(name=>{const requestCount=isAdmin?accessRequests.filter((r:any)=>r.requested_role==='student'&&r.status==='pending'&&(r.cohort===name||r.requested_cohort===name)).length:0;const submissionCount=isAdmin?(cohortSubmissionCounts[name]||0):0;const total=requestCount+submissionCount;return <button type="button" key={name} className={cohortFilter===name?'active':''} aria-pressed={cohortFilter===name} onClick={()=>setCohortFilter(name)}>{name}{total>0&&<span className="teacher-cohort-badge" aria-label={requestCount+' new requests and '+submissionCount+' new submissions'}>{total}</span>}</button>;})}
       </div>
       {!isAdmin&&cohortFilter==='All cohorts'&&<small className="teacher-cohort-hint">Choose one of your assigned cohorts to load its records.</small>}
     </section>
