@@ -2740,7 +2740,7 @@ function App() {
         {!isTeacher && !guestMode && tab === 'Study toolkit' && <LearningToolkit key={user?.userId || 'guest'} user={user} progress={progress} history={history} onPractice={(skill?:string)=>{if(skill){const s=skills.find(x=>x.area.toLowerCase()===skill.toLowerCase());if(s)startSkill(s);else go('Skill practice')}else go('Skill practice')}} />}
         {!isTeacher && tab === 'Home' && (
           <div className="page isomo-home-page">
-            <section className="hero" style={{minHeight:300,marginBottom:26}}>
+            <section className="hero isomo-home-hero" style={{minHeight:300,marginBottom:26}}>
               <div className="hero-copy">
                 <div className="eyebrow"><span></span> ISOMO PREP CENTER</div>
                 <h1>Learn with purpose.<br/><em>Grow with confidence.</em></h1>
@@ -2808,14 +2808,7 @@ function App() {
               </div>
               <div className="home-community-note"><strong>Learning is a shared effort.</strong><span>Every question, contribution and act of encouragement helps build a stronger learning community.</span></div>
             </section>
-            <section className="home-isomo-discover" aria-labelledby="home-isomo-discover-title">
-              <div className="home-section-heading"><div><div className="eyebrow dark">GET TO KNOW OUR COMMUNITY</div><h2 id="home-isomo-discover-title">Discover the wider ISOMO story.</h2><p>Explore the programmes, people and opportunities that shape the ISOMO learning community.</p></div></div>
-              <div className="home-discover-grid">
-                <a className="home-discover-card" href="https://www.isomo-rw.com/isomo-academy/" target="_blank" rel="noreferrer"><span>01 / ACADEMIC PREPARATION</span><strong>ISOMO Academy</strong><p>Explore academic preparation, leadership development and holistic scholar support.</p><em>Visit official website <ExternalLink size={13}/></em></a>
-                <a className="home-discover-card" href="https://www.isomo-rw.com/university-access/" target="_blank" rel="noreferrer"><span>02 / GLOBAL OPPORTUNITIES</span><strong>University Access</strong><p>Learn about college counseling and pathways to universities and scholarships.</p><em>Visit official website <ExternalLink size={13}/></em></a>
-                <a className="home-discover-card" href="https://www.isomo-rw.com/isomo-circles/" target="_blank" rel="noreferrer"><span>03 / LEARNING COMMUNITIES</span><strong>ISOMO Circles</strong><p>Discover high-school learning communities focused on excellence, language and readiness.</p><em>Visit official website <ExternalLink size={13}/></em></a>
-              </div>
-            </section>
+
           </div>
         )}
         {!isTeacher && !guestMode && tab === 'SAT World' && user && <SATCenter key={user.userId} userId={user.userId} scores={progress._sat_previous_scores || {readingWriting:'',math:''}} onSaveScores={saveSatPreviousScores} onBack={()=>go('Home')}/>}
