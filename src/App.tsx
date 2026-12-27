@@ -1392,7 +1392,7 @@ function App() {
   const [authEmail, setAuthEmail] = useState('');
   const [authPassword, setAuthPassword] = useState('');
   const [authBusy, setAuthBusy] = useState(false);
-  const [verificationEmail, setVerificationEmail] = useState('');
+  const [verificationEmail, setVerificationEmail] = useState(() => window.localStorage.getItem('isomo_pending_verification_email') || '');
   const [verificationDeadline, setVerificationDeadline] = useState(0);
   const [verificationCooldown, setVerificationCooldown] = useState(0);
   const [teacherEmails, setTeacherEmails] = useState<string[]>([]);
@@ -1455,6 +1455,8 @@ function App() {
       if (emailAuthMode === 'login') {
         const { error } = await supabase.auth.signInWithPassword({ email, password: authPassword });
         if (error) throw error;
+        window.localStorage.removeItem('isomo_pending_verification_email');
+        setVerificationEmail('');
       } else {
         const { data, error } = await supabase.auth.signUp({
           email,
@@ -1464,6 +1466,7 @@ function App() {
         if (error) throw error;
         if (!data.session) {
           setVerificationEmail(email);
+          window.localStorage.setItem('isomo_pending_verification_email', email);
           const deadline = Date.now() + 60000;
           setVerificationDeadline(deadline);
           setVerificationCooldown(60);
@@ -1480,6 +1483,7 @@ function App() {
         const wait = waitMatch ? Math.max(1, Number(waitMatch[1])) : 60;
         const deadline = Date.now() + wait * 1000;
         setVerificationEmail(email);
+        window.localStorage.setItem('isomo_pending_verification_email', email);
         setVerificationDeadline(deadline);
         setVerificationCooldown(wait);
         window.localStorage.setItem('isomo_verification_resend_at:' + email, String(deadline));
