@@ -22,11 +22,13 @@ export default function AppSettings({ onClose, ...appearance }: Props) {
   const [soundEffects, setSoundEffects] = useState(() => localStorage.getItem('isomo_sound_effects') !== 'false');
   const [appLanguage, setAppLanguage] = useState<AppLanguage>(() => (localStorage.getItem('isomo_app_language') as AppLanguage)||'en');
   const [translateReady,setTranslateReady]=useState(false);
+  const [translateFailed,setTranslateFailed]=useState(false);
   useEffect(() => {
     document.documentElement.dataset.textSize = textSize;
     document.documentElement.dataset.density = density;
     document.documentElement.dataset.reduceMotion = String(reduceMotion);
     document.documentElement.dataset.highContrast = String(highContrast);
+    document.documentElement.dataset.soundEffects = String(soundEffects);
     try {
       localStorage.setItem('isomo_text_size', textSize);localStorage.setItem('isomo_density', density);
       localStorage.setItem('isomo_reduce_motion', String(reduceMotion));localStorage.setItem('isomo_high_contrast', String(highContrast));
@@ -36,12 +38,31 @@ export default function AppSettings({ onClose, ...appearance }: Props) {
   useEffect(()=>{
     const init=()=>{if(!window.google?.translate?.TranslateElement)return;new window.google.translate.TranslateElement({pageLanguage:'en',includedLanguages:'rw,sw,fr,es,zh-CN',autoDisplay:false,layout:window.google.translate.TranslateElement.InlineLayout.SIMPLE},'isomo-google-translate');setTranslateReady(true);const saved=localStorage.getItem('isomo_app_language')||'en';if(saved!=='en')window.setTimeout(()=>{const combo=document.querySelector<HTMLSelectElement>('.goog-te-combo');if(combo){combo.value=saved;combo.dispatchEvent(new Event('change'));}},900);};
     window.googleTranslateElementInit=init;
+    const onScriptError=()=>setTranslateFailed(true);
     if(window.google?.translate?.TranslateElement){init();return;}
     let script=document.querySelector<HTMLScriptElement>('script[data-isomo-translate]');
-    if(!script){script=document.createElement('script');script.src='https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit';script.async=true;script.dataset.isomoTranslate='true';document.head.appendChild(script);}
-    else script.addEventListener('load',init);
-    return()=>{if(script)script.removeEventListener('load',init);};
+    if(!script){script=document.createElement('script');script.src='https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit';script.async=true;script.dataset.isomoTranslate='true';script.addEventListener('error',onScriptError,{once:true});document.head.appendChild(script);}
+    else {script.addEventListener('load',init);script.addEventListener('error',onScriptError,{once:true});}
+    return()=>{if(script){script.removeEventListener('load',init);script.removeEventListener('error',onScriptError);}};
   },[]);
+  const previewSound = (enabled:boolean) => {
+    if (!enabled) return;
+    try {
+      const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
+      if (!AudioContextClass) return;
+      const context = new AudioContextClass();
+      const oscillator = context.createOscillator();
+      const gain = context.createGain();
+      oscillator.type = 'sine';
+      oscillator.frequency.setValueAtTime(660, context.currentTime);
+      gain.gain.setValueAtTime(0.0001, context.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.045, context.currentTime + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0001, context.currentTime + 0.11);
+      oscillator.connect(gain); gain.connect(context.destination);
+      oscillator.start(); oscillator.stop(context.currentTime + 0.12);
+      oscillator.onended = () => { void context.close(); };
+    } catch {}
+  };
   const changeLanguage=(code:AppLanguage)=>{
     setAppLanguage(code);try{localStorage.setItem('isomo_app_language',code);}catch{}
     const apply=()=>{const combo=document.querySelector<HTMLSelectElement>('.goog-te-combo');if(combo){combo.value=code==='en'?'':code;combo.dispatchEvent(new Event('change'));}};
@@ -56,11 +77,11 @@ export default function AppSettings({ onClose, ...appearance }: Props) {
         <section className="app-settings-section"><h3><Sun size={16}/> Appearance</h3><ThemeSelector {...appearance}/></section>
         <section className="app-settings-section"><h3><Languages size={16}/> App language</h3><p>Translate the app interface and visible learning content. Translation quality may vary; specialist study content should be checked against trusted references.</p>
           <label className="app-settings-field"><span>Display language</span><select value={appLanguage} onChange={e=>changeLanguage(e.target.value as AppLanguage)}>{languageOptions.map(l=><option key={l.code} value={l.code}>{l.flag} {l.label} · {l.native}</option>)}</select></label>
-          <div id="isomo-google-translate" className="isomo-google-translate" aria-live="polite"></div><small className="translate-status">{translateReady?'Translation service ready.':'Connecting translation service…'} English is the original app language.</small>
+          <div id="isomo-google-translate" className="isomo-google-translate" aria-live="polite"></div><small className="translate-status">{translateReady?'Translation service ready.':translateFailed?'Translation service could not load. Check your connection or browser content-blocking settings.':'Connecting translation service…'} English is the original app language.</small>
         </section>
         <section className="app-settings-section"><h3><Type size={16}/> Reading comfort</h3><label className="app-settings-field"><span>Text size</span><select value={textSize} onChange={e=>setTextSize(e.target.value)}><option value="small">Small</option><option value="normal">Normal</option><option value="large">Large</option></select></label><label className="app-settings-field"><span>Page spacing</span><select value={density} onChange={e=>setDensity(e.target.value)}><option value="comfortable">Comfortable</option><option value="compact">Compact</option></select></label></section>
         <section className="app-settings-section"><h3><Accessibility size={16}/> Accessibility</h3><label className="app-settings-toggle"><span><strong>Reduce motion</strong><small>Limit animations and transitions.</small></span><input type="checkbox" checked={reduceMotion} onChange={e=>setReduceMotion(e.target.checked)}/></label><label className="app-settings-toggle"><span><strong>Higher contrast</strong><small>Strengthen text and interface contrast.</small></span><input type="checkbox" checked={highContrast} onChange={e=>setHighContrast(e.target.checked)}/></label></section>
-        <section className="app-settings-section"><h3><Volume2 size={16}/> Sound & focus</h3><label className="app-settings-toggle"><span><strong>Sound effects</strong><small>Preference for app interface sounds where supported.</small></span><input type="checkbox" checked={soundEffects} onChange={e=>setSoundEffects(e.target.checked)}/></label><button className="app-settings-action" onClick={openMusic}><Music2 size={16}/> Open Focus Music library</button></section>
+        <section className="app-settings-section"><h3><Volume2 size={16}/> Sound & focus</h3><label className="app-settings-toggle"><span><strong>Sound effects</strong><small>Play a short confirmation tone when this setting is changed.</small></span><input type="checkbox" checked={soundEffects} onChange={e=>{const next=e.target.checked;setSoundEffects(next);previewSound(next);}}/></label><button className="app-settings-action" onClick={openMusic}><Music2 size={16}/> Open Focus Music library</button></section>
         <section className="app-settings-section"><h3><Layout size={16}/> Workspace</h3><div className="app-settings-note"><Eye size={16}/><span>Compact spacing reduces the amount of space used by cards and sections. Your choice is saved on this device.</span></div></section>
       </div>
       <footer className="app-settings-footer"><button className="app-settings-reset" onClick={reset}><RotateCcw size={15}/> Reset settings</button><button className="app-settings-done" onClick={onClose}>Done</button></footer>
