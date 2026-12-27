@@ -15,7 +15,11 @@ const SEARCHES = [
   'Isomo Circles students activities',
   'Isomo scholars university campus',
   'Isomo scholars community activities',
+  'Isomo students group learning',
+  'Isomo Academy events students',
+  'Isomo scholars education activities',
 ];
+const MEDIA_SEARCHES = ['students', 'scholars', 'classroom', 'learning', 'community', 'cohort', 'university', 'activities', 'ISOMO'];
 
 function plainText(value: string) {
   return value.replace(/<[^>]*>/g, '').replace(/&#8217;|&#8216;/g, "'").replace(/&amp;/g, '&').trim();
@@ -29,7 +33,7 @@ function trustedImage(value: unknown): string | null {
 }
 function isRealPhoto(photo: Pick<OfficialPhoto, 'image' | 'alt' | 'title'>): boolean {
   const description = `${photo.image} ${photo.alt} ${photo.title}`.toLowerCase();
-  return !/(partnership|partners|sponsor|logo|brandmark|wordmark|banner|badge|certificate|brochure|flyer|icon|thumbnail-placeholder)/i.test(description);
+  return !/(partnership|partners|sponsor|logo|brandmark|wordmark|banner|badge|certificate|brochure|flyer|icon|thumbnail-placeholder|(^|[\\/_ -])rise([\\/_ .-]|$))/i.test(description) && !/\\.svg(?:$|[?#])/i.test(photo.image);
 }
 function pageImages(page: any, label: string, url: string): OfficialPhoto[] {
   const result: OfficialPhoto[] = [];
@@ -68,6 +72,22 @@ export default function IsomoPhotoGallery() {
           const pages = await response.json();
           return pages.flatMap((item: any) => pageImages(item, page.label, page.url));
         });
+        const mediaRequests = MEDIA_SEARCHES.map(async term => {
+          const response = await fetch(`${API}/media?search=${encodeURIComponent(term)}&media_type=image&per_page=50`, { headers: { Accept: 'application/json' } });
+          if (!response.ok) return [];
+          const mediaItems = await response.json();
+          return mediaItems.flatMap((media: any) => {
+            const image = trustedImage(media?.media_details?.sizes?.large?.source_url || media?.media_details?.sizes?.medium_large?.source_url || media?.source_url);
+            if (!image) return [];
+            const title = plainText(media?.title?.rendered || 'ISOMO community');
+            const alt = plainText(media?.alt_text || title);
+            const width = Number(media?.media_details?.width || 0);
+            const height = Number(media?.media_details?.height || 0);
+            if ((width && width < 480) || (height && height < 300)) return [];
+            const photo = { image, alt, title, url: media?.link || 'https://www.isomo-rw.com/', label: /university|campus/i.test(`${title} ${alt}`) ? 'UNIVERSITY ACCESS' : /circles/i.test(`${title} ${alt}`) ? 'ISOMO CIRCLES' : 'ISOMO ACADEMY' };
+            return isRealPhoto(photo) ? [photo] : [];
+          });
+        });
         const postRequests = SEARCHES.map(async term => {
           const response = await fetch(`${API}/posts?search=${encodeURIComponent(term)}&per_page=8&_embed=1`, { headers: { Accept: 'application/json' } });
           if (!response.ok) return [];
@@ -81,7 +101,7 @@ export default function IsomoPhotoGallery() {
             return isRealPhoto(photo) ? [photo] : [];
           });
         });
-        const groups = await Promise.all([...pageRequests, ...postRequests]);
+        const groups = await Promise.all([...pageRequests, ...mediaRequests, ...postRequests]);
         const collected = groups.flat();
         const seen = new Set<string>();
         const unique = collected.filter(photo => {
@@ -90,7 +110,7 @@ export default function IsomoPhotoGallery() {
           seen.add(photo.image);
           return true;
         });
-        if (!cancelled) setPhotos(unique.slice(0, 18));
+        if (!cancelled) setPhotos(unique.slice(0, 24));
       } catch {
         if (!cancelled) setPhotos([]);
       } finally {
