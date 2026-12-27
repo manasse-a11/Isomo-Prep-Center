@@ -1,6 +1,6 @@
 /* ISOMO appearance tokens. Components use the same roles in all three modes. */
 :root {
-  --app-bg: #FEFCE8;
+  --app-bg: #FFFFFF;
   --surface: #F8FAFC;
   --raised: #FFFFFF;
   --soft: #F1F5F9;
@@ -65,7 +65,7 @@
 }
 
 :root[data-theme="mild"] {
-  --app-bg: #F1F5F9;
+  --app-bg: #FEFCE8;
   --surface: #F8FAFC;
   --raised: #FFFFFF;
   --soft: #E2E8F0;
@@ -188,7 +188,7 @@
   border-radius: 7px;
 }
 .theme-preview[data-preview="light"] { background: #FFFFFF; color: #2563EB; }
-.theme-preview[data-preview="mild"] { background: #F1F5F9; color: #2563EB; }
+.theme-preview[data-preview="mild"] { background: #FEFCE8; color: #2563EB; }
 .theme-preview[data-preview="dark"] { background: #1E293B; color: #60A5FA; }
 .theme-check { position: absolute; top: 5px; right: 5px; color: var(--app-teal); }
 .entry-appearance { margin: 0 0 24px auto; max-width: 260px; }
