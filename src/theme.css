@@ -135,27 +135,27 @@ button, .btn, [role="button"] {
   --muted: #64748B;
   --line: #E2E8F0;
   --outline: #64748B;
-  --primary: #2563EB;
-  --primary-hover: #1D4ED8;
+  --primary: #EA580C;
+  --primary-hover: #C2410C;
   --on-primary: #FFFFFF;
-  --focus: #2563EB;
-  --feature: #1E40AF;
-  --feature-end: #1D4ED8;
+  --focus: #F97316;
+  --feature: #9A3412;
+  --feature-end: #EA580C;
   --on-feature: #faf2dd;
   --on-feature-muted: #e3dcc6;
   --on-feature-accent: #e0dc9d;
-  --feature-border: #93C5FD;
-  --app-teal: #2563EB;
-  --app-teal-soft: #FDE68A;
-  --app-gold: #64748B;
-  --app-gold-soft: #FEF3C7;
-  --app-blue: #2563EB;
-  --app-blue-soft: #DBEAFE;
+  --feature-border: #FDBA74;
+  --app-teal: #EA580C;
+  --app-teal-soft: #FFEDD5;
+  --app-gold: #9A3412;
+  --app-gold-soft: #FED7AA;
+  --app-blue: #EA580C;
+  --app-blue-soft: #FFEDD5;
   --app-red: #87403a;
   --app-red-soft: #f1dfd8;
   --app-violet: #654d75;
   --app-violet-soft: #eae0e8;
-  --shadow: #1E3A8A20;
+  --shadow: #9A341220;
   color-scheme: light;
 }
 
@@ -250,7 +250,7 @@ button, .btn, [role="button"] {
   border-radius: 7px;
 }
 .theme-preview[data-preview="light"] { background: #FFF9E6; color: #2563EB; }
-.theme-preview[data-preview="mild"] { background: #FDE68A; color: #2563EB; }
+.theme-preview[data-preview="mild"] { background: #FDE68A; color: #EA580C; }
 .theme-preview[data-preview="dark"] { background: #0D3C6A; color: #38BDF8; }
 .theme-check { position: absolute; top: 5px; right: 5px; color: var(--app-teal); }
 .entry-appearance { margin: 0 0 24px auto; max-width: 260px; }
