@@ -2455,8 +2455,7 @@ function App() {
       ? [{ title: 'EXPLORE', items: [['Home', Home], ['Learning library', Library], ['About', Info]] as const }]
       : [
           { title: 'START HERE', items: [['Home', Home], ['My dashboard', BarChart3]] as const },
-          { title: 'LEARNING PROGRAMMES', items: [['DET', BookOpen], ['SAT World', GraduationCap], ['Language Learning', Languages], ['Fluency Studio', Sparkles]] as const },
-          { title: 'PRACTICE & DISCOVER', items: [['Learning library', Library], ['Study toolkit', Sparkles], ['Game Zone', Gamepad2], ['Projects', FolderKanban]] as const },
+          { title: 'LEARNING & PRACTICE', items: [['Fluency Studio', Sparkles], ['Learning library', Library], ['Study toolkit', Sparkles], ['Projects', FolderKanban]] as const },
           { title: 'YOUR COMMUNITY', items: [['Cohort photos', Images], ['Cohort chat', MessageCircle], ['Contact teacher', ExternalLink]] as const },
           { title: 'PROGRESS & SUPPORT', items: [['Results', BarChart3], ['Study Coach', GeminiMark], ['About', Info]] as const },
         ];
