@@ -1475,7 +1475,7 @@ function App() {
       }
     } catch (error: any) {
       const message = error?.message || 'Email sign-in could not be completed. Please check your details and try again.';
-      const waitMatch = message.match(/after\\s+(\\d+)\\s+seconds?/i);
+      const waitMatch = message.match(/after\s+(\d+)\s+seconds?/i);
       if (emailAuthMode === 'signup' && (waitMatch || /rate.?limit|too many requests|email.*sent/i.test(message))) {
         const wait = waitMatch ? Math.max(1, Number(waitMatch[1])) : 60;
         const deadline = Date.now() + wait * 1000;
@@ -1506,7 +1506,7 @@ function App() {
       setNotice('A new verification email has been requested. Check your inbox and spam folder.');
     } catch (error: any) {
       const message = error?.message || 'We could not resend the verification email. Please try again later.';
-      const waitMatch = message.match(/after\\s+(\\d+)\\s+seconds?/i);
+      const waitMatch = message.match(/after\s+(\d+)\s+seconds?/i);
       const wait = waitMatch ? Math.max(1, Number(waitMatch[1])) : (/rate.?limit|too many requests/i.test(message) ? 60 : 0);
       if (wait) {
         const deadline = Date.now() + wait * 1000;
