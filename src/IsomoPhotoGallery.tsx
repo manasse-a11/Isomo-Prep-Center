@@ -27,12 +27,19 @@ function trustedImage(value: unknown): string | null {
     return url.protocol === 'https:' && url.hostname === 'www.isomo-rw.com' ? url.href : null;
   } catch { return null; }
 }
-function isRealPhoto(photo: Pick<OfficialPhoto, 'image' | 'alt' | 'title'>): boolean {\n  const description = `${photo.image} ${photo.alt} ${photo.title}`.toLowerCase();\n  return !/(partnership|partners|sponsor|logo|brandmark|wordmark|banner|badge|certificate|brochure|flyer|icon|thumbnail-placeholder)/i.test(description);\n}\nfunction pageImages(page: any, label: string, url: string): OfficialPhoto[] {
+function isRealPhoto(photo: Pick<OfficialPhoto, 'image' | 'alt' | 'title'>): boolean {
+  const description = `${photo.image} ${photo.alt} ${photo.title}`.toLowerCase();
+  return !/(partnership|partners|sponsor|logo|brandmark|wordmark|banner|badge|certificate|brochure|flyer|icon|thumbnail-placeholder)/i.test(description);
+}
+function pageImages(page: any, label: string, url: string): OfficialPhoto[] {
   const result: OfficialPhoto[] = [];
   const media = page?._embedded?.['wp:featuredmedia']?.[0];
   const featured = trustedImage(media?.media_details?.sizes?.large?.source_url || media?.media_details?.sizes?.medium_large?.source_url || media?.source_url);
   const title = plainText(page?.title?.rendered || label);
-  if (featured) {\n    const photo = { image: featured, alt: media?.alt_text || title, title, url, label };\n    if (isRealPhoto(photo)) result.push(photo);\n  }
+  if (featured) {
+    const photo = { image: featured, alt: media?.alt_text || title, title, url, label };
+    if (isRealPhoto(photo)) result.push(photo);
+  }
   const html = String(page?.content?.rendered || '');
   const matches = [...html.matchAll(/<img[^>]+(?:src|data-src)=["']([^"']+)["'][^>]*>/gi)];
   for (const match of matches) {
@@ -40,7 +47,8 @@ function isRealPhoto(photo: Pick<OfficialPhoto, 'image' | 'alt' | 'title'>): boo
     if (!image || result.some(item => item.image === image)) continue;
     const tag = match[0];
     const alt = tag.match(/alt=["']([^"']*)["']/i)?.[1] || title;
-    const photo = { image, alt: plainText(alt), title, url, label };\n    if (isRealPhoto(photo)) result.push(photo);
+    const photo = { image, alt: plainText(alt), title, url, label };
+    if (isRealPhoto(photo)) result.push(photo);
   }
   return result;
 }
@@ -69,13 +77,15 @@ export default function IsomoPhotoGallery() {
             const image = trustedImage(media?.media_details?.sizes?.large?.source_url || media?.media_details?.sizes?.medium_large?.source_url || media?.source_url);
             if (!image) return [];
             const title = plainText(post?.title?.rendered || 'ISOMO scholars');
-            const photo = { image, alt: media?.alt_text || title, title, url: post?.link || 'https://www.isomo-rw.com/', label: /circles/i.test(term) ? 'ISOMO CIRCLES' : /university|campus/i.test(term) ? 'UNIVERSITY ACCESS' : 'ISOMO ACADEMY' };\n            return isRealPhoto(photo) ? [photo] : [];
+            const photo = { image, alt: media?.alt_text || title, title, url: post?.link || 'https://www.isomo-rw.com/', label: /circles/i.test(term) ? 'ISOMO CIRCLES' : /university|campus/i.test(term) ? 'UNIVERSITY ACCESS' : 'ISOMO ACADEMY' };
+            return isRealPhoto(photo) ? [photo] : [];
           });
         });
         const groups = await Promise.all([...pageRequests, ...postRequests]);
         const collected = groups.flat();
         const seen = new Set<string>();
-        const unique = collected.filter(photo => {\n          if (!isRealPhoto(photo)) return false;
+        const unique = collected.filter(photo => {
+          if (!isRealPhoto(photo)) return false;
           if (!photo.image || seen.has(photo.image)) return false;
           seen.add(photo.image);
           return true;
