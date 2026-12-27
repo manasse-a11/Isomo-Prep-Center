@@ -190,12 +190,19 @@ export default function ListenTypePractice({ onComplete }: { onComplete: (attemp
         questionId: question.id, attemptId: question.attemptId, ticket: question.ticket, answer, playsUsed: plays,
       });
       if (!alive.current) return;
-      const scored: Result = data.result;
+      const scored: Result | undefined = data?.result;
+      if (!scored?.attempt || typeof scored.accuracy !== 'number') {
+        throw new Error(data?.error || 'The server did not return a saved result. Your answer is still here; please try again.');
+      }
       setResult(scored);
       setScores(previous => [...previous, scored.accuracy]);
       onComplete(scored.attempt);
-    } catch {
-      if (alive.current) setError('The submission could not be confirmed. Retry to retrieve your saved result or finish submitting the same answer.');
+    } catch (submissionError) {
+      if (alive.current) {
+        setSubmissionStarted(false);
+        const message = submissionError instanceof Error ? submissionError.message : '';
+        setError(message || 'We could not save your answer. Your transcription is still here. Check your connection and try submitting again.');
+      }
     } finally {
       submitRef.current = false;
       if (alive.current) setSubmitting(false);
@@ -238,10 +245,10 @@ export default function ListenTypePractice({ onComplete }: { onComplete: (attemp
                   }}
                   onError={() => stopWithError('The audio could not load. Check your connection and try again.')}
                 />
-                <button type="button" className="audio-play" onClick={play} disabled={playing || plays > 0 || submissionStarted}>
+                <button type="button" className="audio-play" onClick={play} disabled={playing || plays > 0 || submitting}>
                   <Volume2 size={17} /> Play
                 </button>
-                <button type="button" className="btn outline" onClick={play} disabled={playing || !plays || plays >= question.maxPlays || submissionStarted}>
+                <button type="button" className="btn outline" onClick={play} disabled={playing || !plays || plays >= question.maxPlays || submitting}>
                   <RotateCcw size={16} /> Replay
                 </button>
                 <span role="status"><Headphones size={16} aria-hidden="true" /> {playing ? 'Playing audio…' : (question.maxPlays - plays) + (question.maxPlays - plays === 1 ? ' play remaining' : ' plays remaining')}</span>
@@ -253,7 +260,7 @@ export default function ListenTypePractice({ onComplete }: { onComplete: (attemp
                 value={answer}
                 onChange={event => setAnswer(event.target.value)}
                 maxLength={MAX_ANSWER_LENGTH}
-                readOnly={submissionStarted}
+                readOnly={submitting}
                 spellCheck={false}
                 autoComplete="off"
                 autoCapitalize="off"
@@ -264,7 +271,7 @@ export default function ListenTypePractice({ onComplete }: { onComplete: (attemp
                 <button className="btn primary" type="submit" disabled={!heard || playing || submitting || !answer.trim()}>
                   {submitting ? 'Submitting…' : submissionStarted ? 'Retry submission' : 'Submit Answer'}
                 </button>
-                <button className="btn outline" type="button" onClick={() => { setAnswer(''); setError(''); }} disabled={!answer || submissionStarted}>
+                <button className="btn outline" type="button" onClick={() => { setAnswer(''); setError(''); }} disabled={!answer || submitting}>
                   Clear Answer
                 </button>
               </div>
