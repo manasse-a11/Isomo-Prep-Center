@@ -77,3 +77,30 @@ body{top:0!important}.goog-te-banner-frame{display:none!important}#goog-gt-tt,.g
   .app-settings-toggle input[type="checkbox"] { animation:none!important;transition:none!important; }
 }
 :root[data-reduce-motion="true"] .app-settings-toggle input[type="checkbox"] { animation:none!important;transition:none!important; }
+
+/* High-contrast mode: reinforce text, boundaries, focus and control states. */
+:root[data-high-contrast="true"] {
+  --ink: #050b12;
+  --muted: #263746;
+  --line: #536575;
+  --outline: #34495b;
+}
+:root[data-theme="dark"][data-high-contrast="true"],
+:root[data-theme="mild"][data-high-contrast="true"] {
+  --ink: #ffffff;
+  --muted: #e1eaf2;
+  --line: #a9bac9;
+  --outline: #d2e0ec;
+}
+:root[data-high-contrast="true"] :is(button,a,input,select,textarea,[role="button"]):focus-visible {
+  outline: 3px solid var(--app-gold) !important;
+  outline-offset: 3px !important;
+}
+:root[data-high-contrast="true"] :is(.panel,.card,.app-settings-section,.app-settings-field select,.app-settings-action) {
+  border-color: var(--line) !important;
+}
+:root[data-high-contrast="true"] :is(.app-settings-toggle small,.app-settings-section>p,.app-settings-note) {
+  color: var(--ink) !important;
+}
+:root[data-sound-effects="false"] { --isomo-sound-effects: 0; }
+:root[data-sound-effects="true"] { --isomo-sound-effects: 1; }
