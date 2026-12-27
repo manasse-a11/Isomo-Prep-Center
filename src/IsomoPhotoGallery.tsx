@@ -143,10 +143,5 @@ export default function IsomoPhotoGallery() {
         <button type="button" onClick={next} aria-label="Next photograph"><ArrowRight size={16}/></button>
       </div>
     </div>
-    <div className="isomo-gallery-thumbnails">
-      {photos.slice(0,4).map((photo,index)=><button key={photo.image} type="button" onClick={()=>setActive(index)} className={index===active?'selected':''} aria-label={`Select ${photo.title}`}>
-        <img src={photo.image} alt="" loading="lazy"/><span>{photo.label}</span>
-      </button>)}
-    </div>
   </section>;
 }
