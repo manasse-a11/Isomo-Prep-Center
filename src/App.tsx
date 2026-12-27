@@ -7,6 +7,7 @@ import { interactiveSpeakingPrompt, interactiveSpeakingFollowUp, buildInteractiv
 import { buildAdaptiveMockBank } from './detMockBank.js';
 import { interactiveWritingFollowUp } from './interactiveWriting.js';
 import IsomoPhotoGallery from './IsomoPhotoGallery';
+import CohortPhotoGallery from './CohortPhotoGallery';
 import ListenTypePractice from './ListenTypePractice';
 import InteractiveListeningPractice from './InteractiveListeningPractice';
 const loadTeacherDashboard = () => import('./TeacherDashboard');
@@ -73,6 +74,7 @@ import {
   Headphones,
   Library,
   Home,
+  Images,
   Menu,
   Mic,
   Play,
@@ -2445,14 +2447,18 @@ function App() {
     speechSynthesis.speak(u);
   };
   const navGroups = isTeacher
-    ? [{ title: 'TEACHING SPACE', items: [['Teacher dashboard', GraduationCap], ['Cohort chat', MessageCircle], ['Projects', FolderKanban]] as const }]
+    ? [
+        { title: 'TEACHING SPACE', items: [['Teacher dashboard', GraduationCap], ['Cohort chat', MessageCircle], ['Projects', FolderKanban]] as const },
+        { title: 'PLATFORM', items: [['About ISOMO', Info]] as const },
+      ]
     : guestMode
-      ? [{ title: 'EXPLORE', items: [['Home', Home], ['Learning library', Library], ['About', Info]] as const }]
+      ? [{ title: 'EXPLORE', items: [['Home', Home], ['Learning library', Library], ['About ISOMO', Info]] as const }]
       : [
           { title: 'START HERE', items: [['Home', Home], ['My dashboard', BarChart3]] as const },
-          { title: 'LEARN', items: [['DET', BookOpen], ['SAT World', GraduationCap], ['Language Learning', Languages], ['Fluency Studio', Sparkles]] as const },
-          { title: 'BUILD & EXPLORE', items: [['Projects', FolderKanban], ['Game Zone', Gamepad2], ['Learning library', Library], ['Study toolkit', Sparkles]] as const },
-          { title: 'SUPPORT & COMMUNITY', items: [['Study Coach', GeminiMark], ['Results', BarChart3], ['Cohort chat', MessageCircle], ['Contact teacher', ExternalLink]] as const },
+          { title: 'LEARNING PROGRAMMES', items: [['DET', BookOpen], ['SAT World', GraduationCap], ['Language Learning', Languages], ['Fluency Studio', Sparkles]] as const },
+          { title: 'PRACTICE & DISCOVER', items: [['Learning library', Library], ['Study toolkit', Sparkles], ['Game Zone', Gamepad2], ['Projects', FolderKanban]] as const },
+          { title: 'YOUR COMMUNITY', items: [['Cohort photos', Images], ['Cohort chat', MessageCircle], ['Contact teacher', ExternalLink]] as const },
+          { title: 'PROGRESS & SUPPORT', items: [['Results', BarChart3], ['Study Coach', GeminiMark], ['About ISOMO', Info]] as const },
         ];
   const goBack = (confirmed = false) => {
     if (!confirmed && listeningExitGuard.current?.(() => goBack(true))) return;
@@ -2517,7 +2523,7 @@ function App() {
   const go = (name: string, confirmed = false) => {
     if (studentPreview && ['Skill practice','Mock test','Results'].includes(name)) { setNotice('Student preview is read-only. Sign in with a student account to practise, take tests and view private progress.'); return; }
     if (isTeacher && !['Teacher dashboard','Cohort chat','Language Learning','Fluency Studio','Projects'].includes(name)) { setNotice('The teacher workspace is separate. Teachers manage learners and assign materials here; tests and student lessons are not available on teacher accounts.'); return; }
-    if (['DET','SAT World','Cohort chat','Skill practice','Mock test','Results','My dashboard','Study toolkit','Study Coach','Game Zone','Projects'].includes(name) && !user) { setNotice('Create a student account or sign in to practise and save your private progress.'); return; }
+    if (['DET','SAT World','Cohort chat','Cohort photos','Skill practice','Mock test','Results','My dashboard','Study toolkit','Study Coach','Game Zone','Projects'].includes(name) && !user) { setNotice('Create a student account or sign in to practise and save your private progress.'); return; }
     if (!confirmed && listeningExitGuard.current?.(() => go(name, true))) return;
     if (['Skill practice','Mock test','Results'].includes(name) && ['baseline','midline','endline'].includes(assessmentStage)) { beginMock(assessmentStage); return; }
     setTab(name);
@@ -2748,6 +2754,15 @@ function App() {
                 <IsomoPhotoGallery />
               </div>
             </section>
+            <section className="home-programmes" aria-labelledby="home-programmes-title">
+              <div className="home-section-heading"><div><div className="eyebrow dark">YOUR NEXT STEP STARTS HERE</div><h2 id="home-programmes-title">Explore your learning programmes.</h2><p>Choose a pathway, build a skill and keep moving forward.</p></div></div>
+              <div className="home-programme-grid">
+                <button className="home-programme-card home-programme-det" onClick={()=>go('DET')}><span className="home-programme-icon"><BookOpen size={21}/></span><small>ENGLISH PROFICIENCY</small><strong>DET Preparation</strong><p>Build reading, writing, listening and speaking skills through focused practice and full mock tests.</p><span className="home-programme-link">Explore DET <ArrowRight size={15}/></span></button>
+                <button className="home-programme-card home-programme-sat" onClick={()=>go('SAT World')}><span className="home-programme-icon"><GraduationCap size={21}/></span><small>UNIVERSITY READINESS</small><strong>SAT Preparation</strong><p>Strengthen mathematics, reading and writing with guided lessons, practice and challenges.</p><span className="home-programme-link">Explore SAT <ArrowRight size={15}/></span></button>
+                <button className="home-programme-card home-programme-language" onClick={()=>go('Language Learning')}><span className="home-programme-icon"><Languages size={21}/></span><small>LANGUAGE & FLUENCY</small><strong>Language Learning</strong><p>Grow vocabulary, build fluency and develop confidence through structured learning.</p><span className="home-programme-link">Explore languages <ArrowRight size={15}/></span></button>
+                <button className="home-programme-card home-programme-games" onClick={()=>go('Game Zone')}><span className="home-programme-icon"><Gamepad2 size={21}/></span><small>LEARN BY PLAYING</small><strong>Game Zone</strong><p>Turn practice into playful challenges that keep your learning active and engaging.</p><span className="home-programme-link">Enter Game Zone <ArrowRight size={15}/></span></button>
+              </div>
+            </section>
             <section className="home-story" aria-label="The ISOMO learning approach">
               <div className="home-story-intro">
                 <div className="eyebrow dark">A CULTURE OF LEARNING</div>
@@ -2792,6 +2807,14 @@ function App() {
                 <article><span>03 / REFLECT</span><h3>Recognise your progress</h3><p>Use feedback and learning records to notice what is improving and decide what deserves attention next.</p></article>
               </div>
               <div className="home-community-note"><strong>Learning is a shared effort.</strong><span>Every question, contribution and act of encouragement helps build a stronger learning community.</span></div>
+            </section>
+            <section className="home-isomo-discover" aria-labelledby="home-isomo-discover-title">
+              <div className="home-section-heading"><div><div className="eyebrow dark">GET TO KNOW OUR COMMUNITY</div><h2 id="home-isomo-discover-title">Discover the wider ISOMO story.</h2><p>Explore the programmes, people and opportunities that shape the ISOMO learning community.</p></div></div>
+              <div className="home-discover-grid">
+                <a className="home-discover-card" href="https://www.isomo-rw.com/isomo-academy/" target="_blank" rel="noreferrer"><span>01 / ACADEMIC PREPARATION</span><strong>ISOMO Academy</strong><p>Explore academic preparation, leadership development and holistic scholar support.</p><em>Visit official website <ExternalLink size={13}/></em></a>
+                <a className="home-discover-card" href="https://www.isomo-rw.com/university-access/" target="_blank" rel="noreferrer"><span>02 / GLOBAL OPPORTUNITIES</span><strong>University Access</strong><p>Learn about college counseling and pathways to universities and scholarships.</p><em>Visit official website <ExternalLink size={13}/></em></a>
+                <a className="home-discover-card" href="https://www.isomo-rw.com/isomo-circles/" target="_blank" rel="noreferrer"><span>03 / LEARNING COMMUNITIES</span><strong>ISOMO Circles</strong><p>Discover high-school learning communities focused on excellence, language and readiness.</p><em>Visit official website <ExternalLink size={13}/></em></a>
+              </div>
             </section>
           </div>
         )}
@@ -3139,6 +3162,7 @@ function App() {
           </div>
         )}
         {user && !guestMode && tab === 'Cohort chat' && <CohortChat user={{...user, cohort}} isTeacher={isTeacher} />}
+        {!isTeacher && !guestMode && tab === 'Cohort photos' && user && <div className="page"><CohortPhotoGallery cohort={cohort} /></div>}
         {!isTeacher && tab === 'Learning library' && (
           <div className="page">
             <div className="page-intro">
