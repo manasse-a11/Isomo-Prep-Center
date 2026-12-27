@@ -2924,8 +2924,8 @@ a svg,
 
 /* Keep official Isomo photography prominent on every screen size. */
 .hero-art.isomo-hero-gallery-wrap {
-  width: min(49%, 570px);
-  right: 2.5%;
+  width: min(56%, 650px);
+  right: 1.5%;
   top: 50%;
   bottom: auto;
   transform: translateY(-50%);
@@ -2936,17 +2936,17 @@ a svg,
   justify-content: center;
   pointer-events: auto;
 }
-.hero-copy { max-width: 51%; }
-.isomo-photo-gallery { width: min(100%, 550px); }
+.hero-copy { max-width: 43%; }
+.isomo-photo-gallery { width: min(100%, 630px); }
 .isomo-gallery-image-link { aspect-ratio: 1.28 / 1; }
 .isomo-gallery-main-image { object-position: center 38%; }
 @media (max-width: 1100px) and (min-width: 781px) {
   .hero-art.isomo-hero-gallery-wrap {
-    width: 46%;
-    right: 1.5%;
+    width: 51%;
+    right: 1%;
     transform: translateY(-50%);
   }
-  .hero-copy { max-width: 52%; }
+  .hero-copy { max-width: 47%; }
   .isomo-photo-gallery { padding: 10px; }
 }
 @media (max-width: 780px) {
