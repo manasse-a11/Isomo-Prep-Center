@@ -1392,12 +1392,30 @@ function App() {
   const [authEmail, setAuthEmail] = useState('');
   const [authPassword, setAuthPassword] = useState('');
   const [authBusy, setAuthBusy] = useState(false);
+  const [verificationEmail, setVerificationEmail] = useState('');
+  const [verificationDeadline, setVerificationDeadline] = useState(0);
+  const [verificationCooldown, setVerificationCooldown] = useState(0);
   const [teacherEmails, setTeacherEmails] = useState<string[]>([]);
   const [contactTeacher, setContactTeacher] = useState('');
   const [contactSubject, setContactSubject] = useState('');
   const [contactMessage, setContactMessage] = useState('');
   const [teachersLoading, setTeachersLoading] = useState(false);
   const [contactNotice, setContactNotice] = useState('');
+  useEffect(() => {
+    if (!verificationEmail) { setVerificationCooldown(0); return; }
+    const key = 'isomo_verification_resend_at:' + verificationEmail.trim().toLowerCase();
+    const storedDeadline = Number(window.localStorage.getItem(key) || 0);
+    const deadline = Math.max(verificationDeadline, storedDeadline);
+    if (deadline && deadline !== verificationDeadline) setVerificationDeadline(deadline);
+    const update = () => {
+      const remaining = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+      setVerificationCooldown(remaining);
+      if (remaining === 0) window.localStorage.removeItem(key);
+    };
+    update();
+    const timer = window.setInterval(update, 1000);
+    return () => window.clearInterval(timer);
+  }, [verificationEmail, verificationDeadline]);
   useEffect(() => {
     if (tab !== 'Contact teacher' || !user || user.role === 'teacher' || user.role === 'admin') return;
     let active = true;
@@ -1445,17 +1463,59 @@ function App() {
         });
         if (error) throw error;
         if (!data.session) {
-          setNotice('Your account has been created. Supabase requires email verification for new accounts on this platform; please verify your address once, then return here and sign in with your password.');
+          setVerificationEmail(email);
+          const deadline = Date.now() + 60000;
+          setVerificationDeadline(deadline);
+          setVerificationCooldown(60);
+          window.localStorage.setItem('isomo_verification_resend_at:' + email, String(deadline));
+          setNotice('Your account has been created. Check your inbox and spam folder for the verification email. You can request another email when the countdown finishes.');
         } else {
           setNotice('Your account is created. Your access will follow ISOMO approval rules.');
         }
       }
     } catch (error: any) {
       const message = error?.message || 'Email sign-in could not be completed. Please check your details and try again.';
-      setNotice(message.toLowerCase().includes('invalid login credentials') ? 'Email or password is incorrect. If your account was previously created using a sign-in link, use Google or contact the administrator to arrange a password setup.' : message);
+      const waitMatch = message.match(/after\\s+(\\d+)\\s+seconds?/i);
+      if (emailAuthMode === 'signup' && (waitMatch || /rate.?limit|too many requests|email.*sent/i.test(message))) {
+        const wait = waitMatch ? Math.max(1, Number(waitMatch[1])) : 60;
+        const deadline = Date.now() + wait * 1000;
+        setVerificationEmail(email);
+        setVerificationDeadline(deadline);
+        setVerificationCooldown(wait);
+        window.localStorage.setItem('isomo_verification_resend_at:' + email, String(deadline));
+        setNotice('A verification email was requested recently. Please wait for the countdown before trying again.');
+      } else {
+        setNotice(message.toLowerCase().includes('invalid login credentials') ? 'Email or password is incorrect. If your account was previously created using a sign-in link, use Google or contact the administrator to arrange a password setup.' : message);
+      }
     } finally {
       setAuthBusy(false);
     }
+  };
+  const resendVerificationEmail = async () => {
+    const email = verificationEmail.trim().toLowerCase();
+    if (!email || authBusy || verificationCooldown > 0) return;
+    setAuthBusy(true);
+    setNotice('');
+    try {
+      const { error } = await supabase.auth.resend({ type: 'signup', email, options: { emailRedirectTo: window.location.origin } });
+      if (error) throw error;
+      const deadline = Date.now() + 60000;
+      setVerificationDeadline(deadline);
+      setVerificationCooldown(60);
+      window.localStorage.setItem('isomo_verification_resend_at:' + email, String(deadline));
+      setNotice('A new verification email has been requested. Check your inbox and spam folder.');
+    } catch (error: any) {
+      const message = error?.message || 'We could not resend the verification email. Please try again later.';
+      const waitMatch = message.match(/after\\s+(\\d+)\\s+seconds?/i);
+      const wait = waitMatch ? Math.max(1, Number(waitMatch[1])) : (/rate.?limit|too many requests/i.test(message) ? 60 : 0);
+      if (wait) {
+        const deadline = Date.now() + wait * 1000;
+        setVerificationDeadline(deadline);
+        setVerificationCooldown(wait);
+        window.localStorage.setItem('isomo_verification_resend_at:' + email, String(deadline));
+        setNotice('For security, please wait before requesting another email.');
+      } else setNotice(message);
+    } finally { setAuthBusy(false); }
   };
   const handleAvatarSelection = (event: any) => {
     const file = event.target.files?.[0] as File | undefined;
@@ -2532,7 +2592,7 @@ function App() {
     setResult(null);
   };
   if (!accountReady) return <div className="entry-screen"><div className="entry-card"><a href="https://www.isomo-rw.com/isomo-academy/" aria-label="Visit Isomo Academy website"><img className="entry-logo" src="https://www.isomo-rw.com/wp-content/uploads/2024/01/isomo_academy_white-logo-1024x471.png" alt="Isomo Academy"/></a><p>Preparing your learning space…</p></div></div>;
-  if (!user && !guestMode) return <div className="entry-screen"><div className="entry-card"><div className="entry-appearance"><ThemeSelector {...appearance}/></div><a href="https://www.isomo-rw.com/isomo-academy/" aria-label="Visit Isomo Academy website"><img className="entry-logo" src="https://www.isomo-rw.com/wp-content/uploads/2024/01/isomo_academy_white-logo-1024x471.png" alt="Isomo Academy"/></a><div className="eyebrow dark">ISOMO ACADEMY · DET · SAT · LEARNING</div><h1>Welcome to ISOMO Prep Center</h1><p>Your home for DET and SAT preparation, learning games, study resources and scholar community. Students and teachers can sign in using Google or an email address and password.</p><label className="profile-field-label" htmlFor="requested-role">I want to join as</label><select id="requested-role" className="teacher-input" value={selectedRole} onChange={e => setSelectedRole(e.target.value)}><option value="student">Student</option><option value="teacher">Teacher</option></select><div className="entry-options"><button className="entry-option" onClick={async () => { try { await auth.signInWithGoogle(selectedRole); } catch (error: any) { setNotice(error?.message || 'Google sign-in could not start. Please retry.'); } }}><strong>Continue with Google</strong><span>Use your Google account to sign in or request access.</span></button></div><form className="auth-form" onSubmit={submitEmailAuth}><div className="auth-mode-switch"><button type="button" className={emailAuthMode === 'login' ? 'active' : ''} onClick={() => { setEmailAuthMode('login'); setNotice(''); }}>Sign in</button><button type="button" className={emailAuthMode === 'signup' ? 'active' : ''} onClick={() => { setEmailAuthMode('signup'); setNotice(''); }}>Create account</button></div>{emailAuthMode === 'signup' && selectedRole === 'student' && <><label className="profile-field-label" htmlFor="signup-cohort">Your cohort</label><select id="signup-cohort" className="teacher-input" required value={cohort} onChange={e => setCohort(e.target.value)}><option value="">Choose your cohort</option>{['Cohort I','Cohort II','Cohort III','Cohort IV','Cohort V','Cohort VI','Cohort VII','Isomo Circles','IRIS'].map(x=><option key={x} value={x}>{x}</option>)}</select><p className="score-disclaimer">Your cohort is submitted with your access request. You will not enter the class until the administrator approves you.</p></>}<label className="profile-field-label" htmlFor="auth-email">Email address</label><input id="auth-email" className="teacher-input" type="email" autoComplete="email" required value={authEmail} onChange={e => setAuthEmail(e.target.value)} placeholder="you@example.com"/><label className="profile-field-label" htmlFor="auth-password">Password</label><input id="auth-password" className="teacher-input" type="password" autoComplete={emailAuthMode === 'login' ? 'current-password' : 'new-password'} minLength={8} required value={authPassword} onChange={e => setAuthPassword(e.target.value)} placeholder={emailAuthMode === 'signup' ? 'At least 8 characters' : 'Enter your password'}/><button className="btn primary full" type="submit" disabled={authBusy} aria-busy={authBusy}>{authBusy ? 'Please wait…' : emailAuthMode === 'login' ? 'Sign in with email' : 'Create student / teacher account'}</button></form>{notice && <div className="note-box" role="status">{notice}</div>}<div className="entry-options"><button className="entry-option guest-option" onClick={() => { setGuestMode(true); setTab('Home'); }}><strong>Use without logging in</strong><span>Explore the public learning library. Personal progress and assessments require an approved account.</span></button></div><small>Anyone may register using a valid email address or Google account, as a student or teacher. Every non-admin account must be approved by the ISOMO administrator before lessons, assessments and personal records become available. New email accounts may require one-time email verification under the current security settings.</small></div></div>;
+  if (!user && !guestMode) return <div className="entry-screen"><div className="entry-card"><div className="entry-appearance"><ThemeSelector {...appearance}/></div><a href="https://www.isomo-rw.com/isomo-academy/" aria-label="Visit Isomo Academy website"><img className="entry-logo" src="https://www.isomo-rw.com/wp-content/uploads/2024/01/isomo_academy_white-logo-1024x471.png" alt="Isomo Academy"/></a><div className="eyebrow dark">ISOMO ACADEMY · DET · SAT · LEARNING</div><h1>Welcome to ISOMO Prep Center</h1><p>Your home for DET and SAT preparation, learning games, study resources and scholar community. Students and teachers can sign in using Google or an email address and password.</p><label className="profile-field-label" htmlFor="requested-role">I want to join as</label><select id="requested-role" className="teacher-input" value={selectedRole} onChange={e => setSelectedRole(e.target.value)}><option value="student">Student</option><option value="teacher">Teacher</option></select><div className="entry-options"><button className="entry-option" onClick={async () => { try { await auth.signInWithGoogle(selectedRole); } catch (error: any) { setNotice(error?.message || 'Google sign-in could not start. Please retry.'); } }}><strong>Continue with Google</strong><span>Use your Google account to sign in or request access.</span></button></div><form className="auth-form" onSubmit={submitEmailAuth}><div className="auth-mode-switch"><button type="button" className={emailAuthMode === 'login' ? 'active' : ''} onClick={() => { setEmailAuthMode('login'); setNotice(''); }}>Sign in</button><button type="button" className={emailAuthMode === 'signup' ? 'active' : ''} onClick={() => { setEmailAuthMode('signup'); setNotice(''); }}>Create account</button></div>{emailAuthMode === 'signup' && selectedRole === 'student' && <><label className="profile-field-label" htmlFor="signup-cohort">Your cohort</label><select id="signup-cohort" className="teacher-input" required value={cohort} onChange={e => setCohort(e.target.value)}><option value="">Choose your cohort</option>{['Cohort I','Cohort II','Cohort III','Cohort IV','Cohort V','Cohort VI','Cohort VII','Isomo Circles','IRIS'].map(x=><option key={x} value={x}>{x}</option>)}</select><p className="score-disclaimer">Your cohort is submitted with your access request. You will not enter the class until the administrator approves you.</p></>}<label className="profile-field-label" htmlFor="auth-email">Email address</label><input id="auth-email" className="teacher-input" type="email" autoComplete="email" required value={authEmail} onChange={e => setAuthEmail(e.target.value)} placeholder="you@example.com"/><label className="profile-field-label" htmlFor="auth-password">Password</label><input id="auth-password" className="teacher-input" type="password" autoComplete={emailAuthMode === 'login' ? 'current-password' : 'new-password'} minLength={8} required value={authPassword} onChange={e => setAuthPassword(e.target.value)} placeholder={emailAuthMode === 'signup' ? 'At least 8 characters' : 'Enter your password'}/><button className="btn primary full" type="submit" disabled={authBusy} aria-busy={authBusy}>{authBusy ? 'Please wait…' : emailAuthMode === 'login' ? 'Sign in with email' : 'Create student / teacher account'}</button></form>{notice && <div className="note-box" role="status">{notice}</div>}{verificationEmail && <div className="verification-resend" aria-live="polite"><p>Verification email for <strong>{verificationEmail}</strong></p><button className="btn outline full" type="button" onClick={resendVerificationEmail} disabled={authBusy || verificationCooldown > 0}>{authBusy ? 'Sending…' : verificationCooldown > 0 ? 'Resend available in ' + verificationCooldown + 's' : 'Resend verification email'}</button><small>Only request another email if you cannot find the first one. Check your spam folder too.</small></div>}<div className="entry-options"><button className="entry-option guest-option" onClick={() => { setGuestMode(true); setTab('Home'); }}><strong>Use without logging in</strong><span>Explore the public learning library. Personal progress and assessments require an approved account.</span></button></div><small>Anyone may register using a valid email address or Google account, as a student or teacher. Every non-admin account must be approved by the ISOMO administrator before lessons, assessments and personal records become available. New email accounts may require one-time email verification under the current security settings.</small></div></div>;
   if (user && accessStatus !== 'approved') return <div className="entry-screen"><div className="entry-card"><div className="entry-appearance"><ThemeSelector {...appearance}/></div><div className="eyebrow dark">ISOMO ACCOUNT ACCESS</div><h1>{accessStatus === 'archived' ? 'Your ISOMO access has been removed' : accessStatus === 'rejected' ? 'Access not approved' : accessStatus === 'error' ? 'Approval check unavailable' : 'Your account is awaiting approval'}</h1><p>{accessStatus === 'archived' ? 'The administrator has removed this account from ISOMO. Your learning history is being retained. Contact the administrator if you need your access restored.' : accessStatus === 'rejected' ? 'Your request was not approved. Please contact the ISOMO Academy administrator if you believe this is a mistake.' : accessStatus === 'error' ? 'We could not confirm your account status. Please try again.' : 'Your sign-in was successful, but access to lessons, assessments and personal records is restricted until the ISOMO administrator approves your account.'}</p><p><strong>Signed in as:</strong> {user.email}</p>{user.role === 'student' && accessStatus !== 'archived' && accessStatus !== 'rejected' && <><label className="profile-field-label" htmlFor="pending-cohort">Requested cohort</label><select id="pending-cohort" className="teacher-input" value={cohort} onChange={e => setCohort(e.target.value)}><option value="">Choose your cohort</option>{['Cohort I','Cohort II','Cohort III','Cohort IV','Cohort V','Cohort VI','Cohort VII','Isomo Circles','IRIS'].map(x=><option key={x} value={x}>{x}</option>)}</select><button className="btn outline full" disabled={!cohort} onClick={async()=>{try{await api.post('/api/profile',{cohort});setNotice('Your cohort request has been saved for administrator review.');}catch(e:any){setNotice(e?.message||'Your cohort request could not be saved.');}}}>Save cohort request</button>{notice&&<div className="note-box">{notice}</div>}</>}<button className="btn primary full" onClick={async () => { try { const { data } = await api.get('/api/access/status?role=' + encodeURIComponent(user?.role || 'student')); setAccessStatus(data.status); if(data.cohort)setCohort(data.cohort); setUser((current:any) => current ? {...current, role:data.role} : current); if (data.status === 'approved') window.location.reload(); } catch (error:any) { setNotice(error?.message || 'Approval status could not be refreshed.'); } }}>Check approval status</button><button className="btn outline full" onClick={async () => { await auth.signOut(); setUser(null); setAccessStatus('checking'); setAccountReady(true); }}>Sign out</button></div></div>;
   if (user && !isTeacher && needsCohort) return <div className="entry-screen"><div className="entry-card"><div className="entry-appearance"><ThemeSelector {...appearance}/></div><div className="eyebrow dark">STUDENT PROFILE · REQUIRED</div><h1>Which cohort are you part of?</h1><p>Select your programme group to help your teacher organise learning and support. Your individual records remain private to you and the authorised teacher.</p><select className="teacher-input" value={cohort} onChange={e => setCohort(e.target.value)}><option value="">Select your cohort</option>{['Cohort I','Cohort II','Cohort III','Cohort IV','Cohort V','Cohort VI','Cohort VII','Isomo Circles','IRIS'].map(x => <option key={x} value={x}>{x}</option>)}</select><button className="btn primary full" disabled={!cohort} onClick={saveCohort}>Continue to learning</button></div></div>;
   return (
