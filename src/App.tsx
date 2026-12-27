@@ -2449,16 +2449,16 @@ function App() {
   const navGroups = isTeacher
     ? [
         { title: 'TEACHING SPACE', items: [['Teacher dashboard', GraduationCap], ['Cohort chat', MessageCircle], ['Projects', FolderKanban]] as const },
-        { title: 'PLATFORM', items: [['About ISOMO', Info]] as const },
+        { title: 'PLATFORM', items: [['About', Info]] as const },
       ]
     : guestMode
-      ? [{ title: 'EXPLORE', items: [['Home', Home], ['Learning library', Library], ['About ISOMO', Info]] as const }]
+      ? [{ title: 'EXPLORE', items: [['Home', Home], ['Learning library', Library], ['About', Info]] as const }]
       : [
           { title: 'START HERE', items: [['Home', Home], ['My dashboard', BarChart3]] as const },
           { title: 'LEARNING PROGRAMMES', items: [['DET', BookOpen], ['SAT World', GraduationCap], ['Language Learning', Languages], ['Fluency Studio', Sparkles]] as const },
           { title: 'PRACTICE & DISCOVER', items: [['Learning library', Library], ['Study toolkit', Sparkles], ['Game Zone', Gamepad2], ['Projects', FolderKanban]] as const },
           { title: 'YOUR COMMUNITY', items: [['Cohort photos', Images], ['Cohort chat', MessageCircle], ['Contact teacher', ExternalLink]] as const },
-          { title: 'PROGRESS & SUPPORT', items: [['Results', BarChart3], ['Study Coach', GeminiMark], ['About ISOMO', Info]] as const },
+          { title: 'PROGRESS & SUPPORT', items: [['Results', BarChart3], ['Study Coach', GeminiMark], ['About', Info]] as const },
         ];
   const goBack = (confirmed = false) => {
     if (!confirmed && listeningExitGuard.current?.(() => goBack(true))) return;
