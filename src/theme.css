@@ -59,14 +59,15 @@ button, .btn, [role="button"] {
 
 /* ISOMO appearance tokens. Components use the same roles in all three modes. */
 :root {
-  --app-bg: #FEFCE8;
-  --surface: #F8FAFC;
+  /* Light theme: warm ivory canvas, crisp white surfaces, blue-led actions. */
+  --app-bg: #FFF9E6;
+  --surface: #FFFFFF;
   --raised: #FFFFFF;
-  --soft: #F1F5F9;
-  --inset: #F8FAFC;
-  --ink: #111827;
-  --muted: #64748B;
-  --line: #E2E8F0;
+  --soft: #FFF1C2;
+  --inset: #FFFCF2;
+  --ink: #172033;
+  --muted: #586579;
+  --line: #E8E1D0;
   --outline: #64748B;
   --primary: #2563EB;
   --primary-hover: #1D4ED8;
@@ -81,14 +82,14 @@ button, .btn, [role="button"] {
   --app-teal: #2563EB;
   --app-teal-soft: #EFF6FF;
   --app-gold: #64748B;
-  --app-gold-soft: #F1F5F9;
+  --app-gold-soft: #FFF4D6;
   --app-blue: #2563EB;
   --app-blue-soft: #EFF6FF;
   --app-red: #933e38;
   --app-red-soft: #fbecea;
   --app-violet: #63458b;
   --app-violet-soft: #f0ebfa;
-  --shadow: #1E3A8A18;
+  --shadow: #1E3A8A12;
   color-scheme: light;
   --scrim: #121914a6;
   --media-backdrop: #16231b;
@@ -248,7 +249,7 @@ button, .btn, [role="button"] {
   border: 1px solid currentColor;
   border-radius: 7px;
 }
-.theme-preview[data-preview="light"] { background: #FEFCE8; color: #2563EB; }
+.theme-preview[data-preview="light"] { background: #FFF9E6; color: #2563EB; }
 .theme-preview[data-preview="mild"] { background: #FDE68A; color: #2563EB; }
 .theme-preview[data-preview="dark"] { background: #0D3C6A; color: #38BDF8; }
 .theme-check { position: absolute; top: 5px; right: 5px; color: var(--app-teal); }
