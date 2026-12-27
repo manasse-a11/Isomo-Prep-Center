@@ -1,6 +1,6 @@
 /* ISOMO appearance tokens. Components use the same roles in all three modes. */
 :root {
-  --app-bg: #FFFFFF;
+  --app-bg: #FEFCE8;
   --surface: #F8FAFC;
   --raised: #FFFFFF;
   --soft: #F1F5F9;
@@ -65,11 +65,11 @@
 }
 
 :root[data-theme="mild"] {
-  --app-bg: #FEFCE8;
+  --app-bg: #F0FDF4;
   --surface: #F8FAFC;
   --raised: #FFFFFF;
-  --soft: #E2E8F0;
-  --inset: #F1F5F9;
+  --soft: #DCFCE7;
+  --inset: #F0FDF4;
   --ink: #111827;
   --muted: #64748B;
   --line: #E2E8F0;
@@ -85,9 +85,9 @@
   --on-feature-accent: #e0dc9d;
   --feature-border: #93C5FD;
   --app-teal: #2563EB;
-  --app-teal-soft: #DBEAFE;
+  --app-teal-soft: #DCFCE7;
   --app-gold: #64748B;
-  --app-gold-soft: #E2E8F0;
+  --app-gold-soft: #ECFDF5;
   --app-blue: #2563EB;
   --app-blue-soft: #DBEAFE;
   --app-red: #87403a;
@@ -187,8 +187,8 @@
   border: 1px solid currentColor;
   border-radius: 7px;
 }
-.theme-preview[data-preview="light"] { background: #FFFFFF; color: #2563EB; }
-.theme-preview[data-preview="mild"] { background: #FEFCE8; color: #2563EB; }
+.theme-preview[data-preview="light"] { background: #FEFCE8; color: #2563EB; }
+.theme-preview[data-preview="mild"] { background: #F0FDF4; color: #2563EB; }
 .theme-preview[data-preview="dark"] { background: #1E293B; color: #60A5FA; }
 .theme-check { position: absolute; top: 5px; right: 5px; color: var(--app-teal); }
 .entry-appearance { margin: 0 0 24px auto; max-width: 260px; }
