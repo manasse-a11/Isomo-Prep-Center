@@ -5,7 +5,6 @@ type OfficialPhoto = { image: string; alt: string; title: string; url: string; l
 const API = 'https://www.isomo-rw.com/wp-json/wp/v2';
 const PAGE_SLUGS = [
   { slug: 'isomo-academy', label: 'ISOMO ACADEMY', url: 'https://www.isomo-rw.com/isomo-academy/' },
-  { slug: 'university-access', label: 'UNIVERSITY ACCESS', url: 'https://www.isomo-rw.com/university-access/' },
   { slug: 'isomo-circles', label: 'ISOMO CIRCLES', url: 'https://www.isomo-rw.com/isomo-circles/' },
 ];
 const SEARCHES = [
@@ -13,13 +12,12 @@ const SEARCHES = [
   'Isomo Academy scholars learning',
   'Isomo Academy cohort students',
   'Isomo Circles students activities',
-  'Isomo scholars university campus',
   'Isomo scholars community activities',
   'Isomo students group learning',
   'Isomo Academy events students',
   'Isomo scholars education activities',
 ];
-const MEDIA_SEARCHES = ['students', 'scholars', 'classroom', 'learning', 'community', 'cohort', 'university', 'activities', 'ISOMO'];
+const MEDIA_SEARCHES = ['students', 'scholars', 'classroom', 'learning', 'community', 'cohort', 'activities', 'ISOMO'];
 
 function plainText(value: string) {
   return value.replace(/<[^>]*>/g, '').replace(/&#8217;|&#8216;/g, "'").replace(/&amp;/g, '&').trim();
@@ -84,7 +82,7 @@ export default function IsomoPhotoGallery() {
             const width = Number(media?.media_details?.width || 0);
             const height = Number(media?.media_details?.height || 0);
             if ((width && width < 480) || (height && height < 300)) return [];
-            const photo = { image, alt, title, url: media?.link || 'https://www.isomo-rw.com/', label: /university|campus/i.test(`${title} ${alt}`) ? 'UNIVERSITY ACCESS' : /circles/i.test(`${title} ${alt}`) ? 'ISOMO CIRCLES' : 'ISOMO ACADEMY' };
+            const photo = { image, alt, title, url: media?.link || 'https://www.isomo-rw.com/', label: /circles/i.test(`${title} ${alt}`) ? 'ISOMO CIRCLES' : 'ISOMO ACADEMY' };
             return isRealPhoto(photo) ? [photo] : [];
           });
         });
@@ -97,7 +95,7 @@ export default function IsomoPhotoGallery() {
             const image = trustedImage(media?.media_details?.sizes?.large?.source_url || media?.media_details?.sizes?.medium_large?.source_url || media?.source_url);
             if (!image) return [];
             const title = plainText(post?.title?.rendered || 'ISOMO scholars');
-            const photo = { image, alt: media?.alt_text || title, title, url: post?.link || 'https://www.isomo-rw.com/', label: /circles/i.test(term) ? 'ISOMO CIRCLES' : /university|campus/i.test(term) ? 'UNIVERSITY ACCESS' : 'ISOMO ACADEMY' };
+            const photo = { image, alt: media?.alt_text || title, title, url: post?.link || 'https://www.isomo-rw.com/', label: /circles/i.test(term) ? 'ISOMO CIRCLES' : 'ISOMO ACADEMY' };
             return isRealPhoto(photo) ? [photo] : [];
           });
         });
