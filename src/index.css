@@ -3570,3 +3570,40 @@ button, input, select, textarea { accent-color: var(--app-teal); }
   animation:none!important;
   transition:none!important;
 }
+
+
+/* ISOMO homepage programme discovery and cohort photo space. */
+.home-section-heading { display:flex; justify-content:space-between; align-items:end; gap:20px; margin:34px 0 16px; }
+.home-section-heading h2 { margin:7px 0 5px; color:var(--ink); font:700 clamp(22px,2.6vw,30px)/1.15 "Plus Jakarta Sans",sans-serif; letter-spacing:-.03em; }
+.home-section-heading p { margin:0; color:var(--muted); font-size:13px; line-height:1.65; max-width:650px; }
+.home-programme-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:13px; }
+.home-programme-card { min-width:0; min-height:242px; display:flex; flex-direction:column; align-items:flex-start; text-align:left; padding:20px; border:1px solid var(--line); border-radius:17px; background:var(--surface); color:var(--ink); box-shadow:0 7px 22px var(--shadow); transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease; }
+.home-programme-card:hover { transform:translateY(-4px); border-color:var(--primary); box-shadow:0 14px 30px var(--shadow); }
+.home-programme-icon { width:43px; height:43px; display:grid; place-items:center; border-radius:13px; margin-bottom:19px; background:var(--app-teal-soft); color:var(--primary); }
+.home-programme-card small { font-size:9px; font-weight:800; letter-spacing:.12em; color:var(--muted); }
+.home-programme-card strong { margin-top:7px; font:700 17px/1.2 "Plus Jakarta Sans",sans-serif; letter-spacing:-.02em; }
+.home-programme-card p { margin:9px 0 16px; color:var(--muted); font-size:11px; line-height:1.65; }
+.home-programme-link { margin-top:auto; display:inline-flex; align-items:center; gap:7px; color:var(--primary); font-size:11px; font-weight:800; }
+.home-discover-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:13px; }
+.home-discover-card { display:flex; flex-direction:column; min-height:190px; padding:21px; border:1px solid var(--line); border-radius:16px; text-decoration:none; color:var(--ink); background:var(--surface); transition:transform .2s ease,border-color .2s ease; }
+.home-discover-card:hover { transform:translateY(-3px); border-color:var(--primary); }
+.home-discover-card > span { color:var(--muted); font-size:9px; font-weight:800; letter-spacing:.1em; }
+.home-discover-card strong { margin-top:16px; font:700 19px "Plus Jakarta Sans",sans-serif; }
+.home-discover-card p { color:var(--muted); font-size:12px; line-height:1.65; }
+.home-discover-card em { display:inline-flex; align-items:center; gap:7px; margin-top:auto; color:var(--primary); font-size:11px; font-style:normal; font-weight:800; }
+.cohort-gallery-page { max-width:1160px; margin:0 auto; }
+.cohort-gallery-heading { padding:28px 0 22px; }
+.cohort-gallery-kicker { display:inline-flex; align-items:center; gap:7px; color:var(--primary); font-size:10px; font-weight:800; letter-spacing:.12em; }
+.cohort-gallery-heading h1 { margin:12px 0 8px; color:var(--ink); font:700 clamp(28px,4vw,42px)/1.1 "Plus Jakarta Sans",sans-serif; letter-spacing:-.035em; }
+.cohort-gallery-heading p { max-width:650px; color:var(--muted); font-size:13px; line-height:1.7; }
+.cohort-gallery-state { min-height:230px; display:flex; flex-direction:column; justify-content:center; align-items:center; gap:12px; padding:30px; border:1px dashed var(--line); border-radius:18px; color:var(--muted); background:var(--surface); text-align:center; }
+.cohort-gallery-state strong { color:var(--ink); font-size:16px; }
+.cohort-gallery-state span { max-width:520px; font-size:12px; line-height:1.7; }
+.cohort-gallery-error { color:var(--app-red); }
+.cohort-gallery-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; }
+.cohort-gallery-grid figure { overflow:hidden; margin:0; border:1px solid var(--line); border-radius:15px; background:var(--surface); }
+.cohort-gallery-grid img { display:block; width:100%; aspect-ratio:4/3; object-fit:cover; }
+.cohort-gallery-grid figcaption { padding:10px 12px; color:var(--muted); font-size:11px; }
+.cohort-gallery-spin { animation:isomo-button-spin .9s linear infinite; }
+@media(max-width:1000px) { .home-programme-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media(max-width:700px) { .home-section-heading { margin-top:27px; } .home-programme-grid,.home-discover-grid,.cohort-gallery-grid { grid-template-columns:1fr; } .home-programme-card { min-height:205px; } .home-discover-card { min-height:165px; } }
