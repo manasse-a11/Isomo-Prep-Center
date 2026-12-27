@@ -1,6 +1,6 @@
 /* ISOMO appearance tokens. Components use the same roles in all three modes. */
 :root {
-  --app-bg: #FFFFFF;
+  --app-bg: #FEFCE8;
   --surface: #F8FAFC;
   --raised: #FFFFFF;
   --soft: #F1F5F9;
