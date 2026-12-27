@@ -3687,3 +3687,16 @@ button, input, select, textarea { accent-color: var(--app-teal); }
     aspect-ratio:1.35 / 1!important;
   }
 }
+
+
+/* Teacher dashboard: distinct cohort workspaces and compact cohort navigation. */
+.teacher-cohort-switcher{display:grid;grid-template-columns:minmax(190px,.72fr) minmax(0,2fr);gap:16px;align-items:center;margin:0 0 22px;padding:17px 18px;border:1px solid var(--line);border-radius:17px;background:color-mix(in srgb,var(--surface) 94%,transparent);box-shadow:0 8px 24px var(--shadow)}
+.teacher-cohort-switcher-copy{display:flex;flex-direction:column;gap:5px;min-width:0}
+.teacher-cohort-switcher-copy strong{color:var(--ink);font:700 15px/1.3 "Montserrat",sans-serif}
+.teacher-cohort-switcher-copy small,.teacher-cohort-hint{color:var(--muted);font-size:11px;line-height:1.55}
+.teacher-cohort-tabs{display:flex;flex-wrap:wrap;gap:7px;align-items:center}
+.teacher-cohort-tabs button{min-height:39px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--raised);color:var(--ink);font:700 11px "Poppins",sans-serif;cursor:pointer;transition:background .18s ease,color .18s ease,border-color .18s ease,transform .18s ease}
+.teacher-cohort-tabs button:hover{transform:translateY(-2px);border-color:var(--primary)}
+.teacher-cohort-tabs button.active{background:var(--feature);border-color:var(--feature);color:var(--on-feature);box-shadow:0 5px 15px var(--shadow)}
+.teacher-cohort-hint{grid-column:1/-1}
+@media(max-width:760px){.teacher-cohort-switcher{grid-template-columns:1fr;padding:14px}.teacher-cohort-tabs{gap:6px}.teacher-cohort-tabs button{min-height:42px;padding:8px 10px}}
