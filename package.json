@@ -18,7 +18,7 @@
     "@sentry/react": "^11.29.0"
   },
   "optionalDependencies": {
-    "@rollup/rollup-linux-x64-gnu": "^4.0.0"
+    "@rollup/rollup-linux-x64-gnu": "^5.2.1"
   },
   "devDependencies": {
     "@types/react": "^19.0.0",
