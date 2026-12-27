@@ -65,11 +65,12 @@
 }
 
 :root[data-theme="mild"] {
-  --app-bg: #F0FDF4;
-  --surface: #F8FAFC;
-  --raised: #FFFFFF;
-  --soft: #DCFCE7;
-  --inset: #F0FDF4;
+  /* Deep warm yellow mild theme; blue remains the primary action color. */
+  --app-bg: #FDE68A;
+  --surface: #FEF3C7;
+  --raised: #FFFBEB;
+  --soft: #FCD34D;
+  --inset: #FBBF24;
   --ink: #111827;
   --muted: #64748B;
   --line: #E2E8F0;
@@ -85,9 +86,9 @@
   --on-feature-accent: #e0dc9d;
   --feature-border: #93C5FD;
   --app-teal: #2563EB;
-  --app-teal-soft: #DCFCE7;
+  --app-teal-soft: #FDE68A;
   --app-gold: #64748B;
-  --app-gold-soft: #ECFDF5;
+  --app-gold-soft: #FEF3C7;
   --app-blue: #2563EB;
   --app-blue-soft: #DBEAFE;
   --app-red: #87403a;
@@ -189,7 +190,7 @@
   border-radius: 7px;
 }
 .theme-preview[data-preview="light"] { background: #FEFCE8; color: #2563EB; }
-.theme-preview[data-preview="mild"] { background: #F0FDF4; color: #2563EB; }
+.theme-preview[data-preview="mild"] { background: #FDE68A; color: #2563EB; }
 .theme-preview[data-preview="dark"] { background: #0D3C6A; color: #38BDF8; }
 .theme-check { position: absolute; top: 5px; right: 5px; color: var(--app-teal); }
 .entry-appearance { margin: 0 0 24px auto; max-width: 260px; }
