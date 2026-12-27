@@ -99,36 +99,37 @@
 }
 
 :root[data-theme="dark"] {
-  --app-bg: #0F172A;
-  --surface: #1E293B;
-  --raised: #273449;
-  --soft: #334155;
-  --inset: #0F172A;
+  /* Blue-led dark theme inspired by the supplied RCIL screenshot. */
+  --app-bg: #0D3C6A;
+  --surface: #134677;
+  --raised: #185587;
+  --soft: #1B5B8F;
+  --inset: #0A3158;
   --ink: #F8FAFC;
-  --muted: #CBD5E1;
-  --line: #334155;
-  --outline: #94A3B8;
-  --primary: #2563EB;
-  --primary-hover: #60A5FA;
-  --on-primary: #FFFFFF;
-  --focus: #60A5FA;
-  --feature: #0B1F3A;
-  --feature-end: #1E40AF;
-  --on-feature: #f0f7ec;
-  --on-feature-muted: #c5d7c5;
-  --on-feature-accent: #93C5FD;
-  --feature-border: #3B82F6;
-  --app-teal: #60A5FA;
-  --app-teal-soft: #1E3A5F;
-  --app-gold: #CBD5E1;
-  --app-gold-soft: #334155;
-  --app-blue: #93C5FD;
-  --app-blue-soft: #1E3A5F;
-  --app-red: #ffc2b8;
-  --app-red-soft: #492e2c;
-  --app-violet: #d8c1fa;
-  --app-violet-soft: #3b324b;
-  --shadow: #02061780;
+  --muted: #D1E7F8;
+  --line: #356A96;
+  --outline: #7CC8F2;
+  --primary: #38BDF8;
+  --primary-hover: #0EA5E9;
+  --on-primary: #082F49;
+  --focus: #67E8F9;
+  --feature: #0B3158;
+  --feature-end: #12639A;
+  --on-feature: #F0F9FF;
+  --on-feature-muted: #C8E7F8;
+  --on-feature-accent: #67E8F9;
+  --feature-border: #38BDF8;
+  --app-teal: #38BDF8;
+  --app-teal-soft: #164F7B;
+  --app-gold: #BAE6FD;
+  --app-gold-soft: #1A527D;
+  --app-blue: #7DD3FC;
+  --app-blue-soft: #164F7B;
+  --app-red: #FFC2B8;
+  --app-red-soft: #593B42;
+  --app-violet: #D8C1FA;
+  --app-violet-soft: #423B68;
+  --shadow: #03182B99;
   color-scheme: dark;
 }
 
@@ -189,7 +190,7 @@
 }
 .theme-preview[data-preview="light"] { background: #FEFCE8; color: #2563EB; }
 .theme-preview[data-preview="mild"] { background: #F0FDF4; color: #2563EB; }
-.theme-preview[data-preview="dark"] { background: #1E293B; color: #60A5FA; }
+.theme-preview[data-preview="dark"] { background: #0D3C6A; color: #38BDF8; }
 .theme-check { position: absolute; top: 5px; right: 5px; color: var(--app-teal); }
 .entry-appearance { margin: 0 0 24px auto; max-width: 260px; }
 .theme-save-message { color: var(--app-gold); font-size: 12px; line-height: 1.4; }
