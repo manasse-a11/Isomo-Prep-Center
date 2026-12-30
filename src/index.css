@@ -3790,3 +3790,20 @@ button, input, select, textarea { accent-color: var(--app-teal); }
 .topbar .mobile-brand {
   background: transparent !important;
 }
+
+
+/* Theme-specific logo header accents: green in Light, orange in Mild; preserve Dark. */
+:root:not([data-theme="dark"]) .topbar {
+  background: var(--primary) !important;
+  background-color: var(--primary) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+:root[data-theme="mild"] .topbar {
+  background: #EA580C !important;
+  background-color: #EA580C !important;
+}
+:root:not([data-theme="dark"]):not([data-theme="mild"]) .topbar {
+  background: #16A34A !important;
+  background-color: #16A34A !important;
+}
