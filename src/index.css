@@ -3706,18 +3706,47 @@ button, input, select, textarea { accent-color: var(--app-teal); }
 .teacher-cohort-badge{display:inline-grid;place-items:center;min-width:19px;height:19px;margin-left:7px;padding:0 5px;border-radius:999px;background:#d94b3d;color:#fff;font:800 10px/1 "Poppins",sans-serif;box-shadow:0 2px 7px color-mix(in srgb,#d94b3d 30%,transparent)}
 .teacher-cohort-tabs button.active .teacher-cohort-badge{background:#fff;color:#b83227}
 
-/* ISOMO logo: keep the supplied transparent white artwork readable on both light and dark surfaces. */
+/* Preserve the original ISOMO website logo artwork without filters or colour blending.
+   Theme colour belongs to the surrounding brand band, never to the logo image. */
 .isomo-logo,
 .entry-logo,
-.mobile-logo,
-.mobile-brand,
-.entry-card .entry-logo,
-.sidebar .isomo-logo {
+.mobile-logo {
   background: transparent !important;
   border: 0 !important;
   box-shadow: none !important;
   border-radius: 0 !important;
   padding: 0 !important;
-  mix-blend-mode: difference;
-  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 16%));
+  mix-blend-mode: normal !important;
+  filter: none !important;
+  opacity: 1 !important;
+}
+.brand {
+  background: var(--feature) !important;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px 10px 18px !important;
+}
+.brand .isomo-logo {
+  margin: 0 auto !important;
+  object-position: center !important;
+}
+.mobile-brand {
+  background: var(--feature) !important;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 5px 10px !important;
+}
+.entry-card > a:has(.entry-logo) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 14px;
+  margin: 0 auto 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--feature);
+}
+.entry-card .entry-logo {
+  display: block;
+  object-fit: contain;
 }
