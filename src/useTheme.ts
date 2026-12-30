@@ -64,7 +64,7 @@ export function useTheme() {
     window.addEventListener('focus', onForeground);
     window.addEventListener('pageshow', onForeground);
     document.addEventListener('visibilitychange', onForeground);
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       const user = session?.user;
       setAccount(user ? { id: user.id, theme: asTheme(user.user_metadata?.[accountField]) } : null);
       if (currentId !== user?.id) {
@@ -72,6 +72,11 @@ export function useTheme() {
         const stored = user ? read(accountKey(user.id)) : null;
         setPending(user && stored ? { id: user.id, theme: stored } : null);
         setSaveFailed(false);
+      }
+      // Run after the auth callback completes to avoid awaiting network work
+      // inside Supabase's auth event handler.
+      if (event === 'INITIAL_SESSION' || event === 'SIGNED_IN') {
+        window.setTimeout(() => { if (active) void syncAccountTheme(); }, 0);
       }
     });
     return () => {
