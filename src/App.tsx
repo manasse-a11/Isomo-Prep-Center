@@ -2603,7 +2603,7 @@ function App() {
     <div className="shell">
       <aside className="sidebar">
         <div className="brand">
-          <img className="isomo-logo" src="https://www.isomo-rw.com/wp-content/uploads/2024/01/isomo_academy_white-logo-1024x471.png" alt="Isomo Academy" />
+          <div className="isomo-logo-wrap"><img className="isomo-logo" src="https://www.isomo-rw.com/wp-content/uploads/2024/01/isomo_academy_white-logo-1024x471.png" alt="ISOMO Prep Center" /><span className="isomo-logo-subtitle">Prep Center</span></div>
         </div>
         <div className="side-navigation">
           {navGroups.map(group => <section className="side-nav-group" key={group.title}>
@@ -2652,7 +2652,7 @@ function App() {
         <header className="topbar">
           <div className="mobile-brand">
             <button className="mobile-menu-trigger" type="button" onClick={() => setMobileMenuOpen(true)} aria-label="Open all sections" aria-expanded={mobileMenuOpen}><Menu size={21}/><span>Menu</span></button>
-            <img className="isomo-logo mobile-logo" src="https://www.isomo-rw.com/wp-content/uploads/2024/01/isomo_academy_white-logo-1024x471.png" alt="Isomo Academy" />
+            <div className="isomo-logo-wrap mobile-logo-wrap"><img className="isomo-logo mobile-logo" src="https://www.isomo-rw.com/wp-content/uploads/2024/01/isomo_academy_white-logo-1024x471.png" alt="ISOMO Prep Center" /><span className="isomo-logo-subtitle">Prep Center</span></div>
             {tab === 'DET' && <div className="target-popover-wrap">
               <button className="target-popover-trigger" type="button" onClick={() => setTargetPopoverOpen(open => !open)} aria-expanded={targetPopoverOpen} aria-controls="det-target-popover"><Target size={16}/><span>Your target</span><ChevronRight size={14} className={targetPopoverOpen ? 'target-popover-chevron open' : 'target-popover-chevron'}/></button>
               {targetPopoverOpen && <div className="target-popover" id="det-target-popover" role="dialog" aria-label="Your DET target"><strong>Your target</strong><div className="goal-number">145–160</div><p>Build the skills. Trust your preparation.</p></div>}
