@@ -3765,3 +3765,16 @@ button, input, select, textarea { accent-color: var(--app-teal); }
   border: 0 !important;
   box-shadow: none !important;
 }
+
+
+/* Light and mild: make the full logo header match the page canvas, not the white/raised card surface. */
+:root:not([data-theme="dark"]) .topbar {
+  background: var(--app-bg) !important;
+  background-color: var(--app-bg) !important;
+  border-bottom-color: var(--line) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+:root:not([data-theme="dark"]) .topbar .mobile-brand {
+  background: transparent !important;
+}
