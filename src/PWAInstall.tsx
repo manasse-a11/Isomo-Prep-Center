@@ -9,11 +9,18 @@ export default function PWAInstall() {
   const [installPrompt, setInstallPrompt] = useState<InstallPromptEvent | null>(null);
   const [helpOpen, setHelpOpen] = useState(false);
   const [installed, setInstalled] = useState(false);
-  const [ios, setIos] = useState(false);
+  const [platform, setPlatform] = useState<'ios' | 'mac' | 'windows' | 'other'>('other');
+  const [browser, setBrowser] = useState<'safari' | 'supported' | 'other'>('other');
 
   useEffect(() => {
-    const isIOS = /iphone|ipad|ipod/i.test(window.navigator.userAgent);
-    setIos(isIOS);
+    const ua = window.navigator.userAgent;
+    const isIOS = /iphone|ipad|ipod/i.test(ua);
+    const isMac = /macintosh|mac os x/i.test(ua);
+    const isWindows = /windows/i.test(ua);
+    const isSafari = /safari/i.test(ua) && !/chrome|chromium|crios|edg/i.test(ua);
+    setPlatform(isIOS ? 'ios' : isMac ? 'mac' : isWindows ? 'windows' : 'other');
+    setBrowser(isSafari ? 'safari' : /chrome|chromium|edg/i.test(ua) ? 'supported' : 'other');
+
     const isStandalone =
       window.matchMedia('(display-mode: standalone)').matches ||
       (window.navigator as Navigator & { standalone?: boolean }).standalone === true;
@@ -39,22 +46,55 @@ export default function PWAInstall() {
   if (installed) return null;
 
   const install = async () => {
-    if (!installPrompt) {
-      setHelpOpen(true);
+    // Chromium exposes this event when the site is installable. Calling prompt()
+    // directly from the click handler opens the native OS/browser install flow.
+    if (installPrompt) {
+      const promptEvent = installPrompt;
+      setInstallPrompt(null);
+      await promptEvent.prompt();
+      const choice = await promptEvent.userChoice;
+      if (choice.outcome === 'accepted') setInstalled(true);
       return;
     }
-    await installPrompt.prompt();
-    const choice = await installPrompt.userChoice;
-    if (choice.outcome === 'accepted') setInstalled(true);
-    setInstallPrompt(null);
+    // Safari does not expose beforeinstallprompt; its Add to Dock flow must be
+    // initiated from Safari's own menu and cannot be launched by a website.
+    setHelpOpen(true);
   };
+
+  const instructions = platform === 'ios'
+    ? <>
+        <p>On your iPhone or iPad:</p>
+        <ol style={{ paddingLeft: 22, lineHeight: 1.7 }}>
+          <li>Open this page in Safari.</li>
+          <li>Tap the Share button.</li>
+          <li>Choose <strong>Add to Home Screen</strong>, then tap <strong>Add</strong>.</li>
+        </ol>
+      </>
+    : platform === 'mac' && browser === 'safari'
+      ? <>
+          <p>Safari on macOS does not allow websites to open the install dialog automatically.</p>
+          <ol style={{ paddingLeft: 22, lineHeight: 1.7 }}>
+            <li>In Safari, open the <strong>File</strong> menu.</li>
+            <li>Select <strong>Add to Dock</strong>.</li>
+            <li>Confirm to add ISOMO Prep Center to your Dock.</li>
+          </ol>
+          <p>For one-click installation, open ISOMO in Chrome or Microsoft Edge and click Install app.</p>
+        </>
+      : <>
+          <p>ISOMO's automatic install prompt is not available in this browser session.</p>
+          <ol style={{ paddingLeft: 22, lineHeight: 1.7 }}>
+            <li>Open ISOMO Prep Center in the latest <strong>Google Chrome</strong> or <strong>Microsoft Edge</strong>.</li>
+            <li>Click <strong>Install app</strong> again and confirm the browser prompt.</li>
+          </ol>
+          <p>On Windows and macOS, Chrome and Edge can install ISOMO as a desktop app. If the prompt still does not appear, the browser may not currently consider the site installable.</p>
+        </>;
 
   return (
     <>
       <button
         type="button"
         onClick={install}
-        aria-label="Install ISOMO Academy Prep Center"
+        aria-label="Install ISOMO Prep Center"
         style={{
           position: 'fixed', right: 18, bottom: 18, zIndex: 1000,
           border: 0, borderRadius: 999, padding: '12px 17px',
@@ -87,26 +127,7 @@ export default function PWAInstall() {
             <h2 id="isomo-install-title" style={{ margin: '0 0 10px', fontSize: 21 }}>
               Install ISOMO Prep Center
             </h2>
-            {ios ? (
-              <>
-                <p>On your iPhone or iPad:</p>
-                <ol style={{ paddingLeft: 22, lineHeight: 1.7 }}>
-                  <li>Open this page in Safari.</li>
-                  <li>Tap the Share button.</li>
-                  <li>Choose <strong>Add to Home Screen</strong>.</li>
-                  <li>Tap <strong>Add</strong>.</li>
-                </ol>
-              </>
-            ) : (
-              <>
-                <p>Use your browser menu to install the app on this device.</p>
-                <ol style={{ paddingLeft: 22, lineHeight: 1.7 }}>
-                  <li>Open the browser menu (⋮ or ⋯).</li>
-                  <li>Choose <strong>Install app</strong> or <strong>Add to Home Screen</strong>.</li>
-                  <li>Confirm the installation.</li>
-                </ol>
-              </>
-            )}
+            {instructions}
             <button
               type="button"
               onClick={() => setHelpOpen(false)}
