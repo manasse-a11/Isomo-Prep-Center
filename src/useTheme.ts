@@ -46,6 +46,24 @@ export function useTheme() {
     const onOnline = () => retry(attempt => attempt + 1);
     window.addEventListener('online', onOnline);
     let currentId: string | undefined;
+    let active = true;
+    // Re-fetch the signed-in user's latest theme when a second device changes it.
+    // This runs on foreground/resume rather than polling Auth continuously.
+    const syncAccountTheme = async () => {
+      try {
+        const { data: { user }, error } = await supabase.auth.getUser();
+        if (!active || error || !user || currentId !== user.id) return;
+        setAccount({ id: user.id, theme: asTheme(user.user_metadata?.[accountField]) });
+      } catch {
+        // Keep the last known theme if the device is offline.
+      }
+    };
+    const onForeground = () => {
+      if (document.visibilityState === 'visible') void syncAccountTheme();
+    };
+    window.addEventListener('focus', onForeground);
+    window.addEventListener('pageshow', onForeground);
+    document.addEventListener('visibilitychange', onForeground);
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       const user = session?.user;
       setAccount(user ? { id: user.id, theme: asTheme(user.user_metadata?.[accountField]) } : null);
@@ -57,9 +75,13 @@ export function useTheme() {
       }
     });
     return () => {
+      active = false;
       media.removeEventListener('change', update);
       window.removeEventListener('storage', syncGuest);
       window.removeEventListener('online', onOnline);
+      window.removeEventListener('focus', onForeground);
+      window.removeEventListener('pageshow', onForeground);
+      document.removeEventListener('visibilitychange', onForeground);
       subscription.unsubscribe();
     };
   }, []);
