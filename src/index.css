@@ -3722,7 +3722,7 @@ button, input, select, textarea { accent-color: var(--app-teal); }
   opacity: 1 !important;
 }
 .brand {
-  background: transparent !important;
+  background: var(--surface) !important;
   border: 0 !important;
   border-radius: 0 !important;
   padding: 0 8px 38px !important;
@@ -3732,7 +3732,7 @@ button, input, select, textarea { accent-color: var(--app-teal); }
   object-position: left center !important;
 }
 .mobile-brand {
-  background: transparent !important;
+  background: var(--surface) !important;
   border: 0 !important;
   border-radius: 0 !important;
   padding: 0 !important;
