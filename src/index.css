@@ -3778,3 +3778,15 @@ button, input, select, textarea { accent-color: var(--app-teal); }
 :root:not([data-theme="dark"]) .topbar .mobile-brand {
   background: transparent !important;
 }
+
+
+/* Match the logo header to the ISOMO homepage photo-slide frame in every theme. */
+.topbar {
+  background: color-mix(in srgb, var(--on-feature) 11%, var(--feature)) !important;
+  background-color: color-mix(in srgb, var(--on-feature) 11%, var(--feature)) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+.topbar .mobile-brand {
+  background: transparent !important;
+}
